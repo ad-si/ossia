@@ -152,7 +152,16 @@ Classify entries as follows:
 - Improvements: enhancements to existing behavior, usability, performance, reliability, or public documentation.
 - Bug Fixes: incorrect behavior that was corrected.
 
-Omit a section entirely when it has no changes. Do not create any other section or heading. Write for someone using Ossia, not someone maintaining its code: describe what they can do or what problem they will encounter less often, using plain, natural language. For fixes, name the affected action or symptom when the commits support it; do not claim a broader fix or invent a symptom. Keep necessary music terminology, but explain the change rather than translating implementation terminology literally. Use one short bullet per distinct change; split unrelated changes and leave out details that do not help users understand or use the change. Prefer the commit body when the subject is broad, but select relevant facts rather than summarizing every detail. Avoid vague statements such as "improved the workflow", "refined the update process", or "updated documentation" unless the bullet also states what changed. Do not copy a vague subject verbatim.
+Omit a section entirely when it has no changes. Do not create any other section or heading.
+
+Write for someone using Ossia, not someone maintaining its code. For each change, lead with what users can now do or the problem they encountered; name the affected action and relevant conditions when supported by the commits. Keep each bullet to one short, natural sentence about one change. Do not claim a broader fix, invent a symptom, or turn an uncertain improvement into a guarantee.
+
+Choose details that help users recognize or use the change. Omit implementation mechanisms, configuration internals, diagnostic behavior, accessibility implementation, layout minutiae, and other details that do not change what the reader needs to know. Keep product names and technical or music terms when users need them; otherwise use ordinary words. In Chinese, write natural, concise Chinese rather than translating technical phrasing literally. Apply the same standard to English. Avoid vague statements such as "improved the workflow" or "updated documentation"; say what changed instead. Prefer relevant facts from the commit body over copying a vague subject or summarizing every detail.
+
+Examples of the desired level of detail (illustrations only; do not include them unless supported by the release commits):
+- Instead of explaining login shell PATH retries when an Agent runtime is missing, write: "Fix an issue where Agent or Pi could not be found or started in some cases." / "修复部分情况下无法找到或启动 Agent、Pi 的问题。"
+- Instead of listing copyable configuration, resource paths, localization, and error states, write: "Use the guide to connect an Agent manually when automatic setup is unavailable." / "无法自动连接 Agent 时，可按指引手动配置。"
+- Instead of describing how a fallback dialog is positioned, write: "Fix dialog display issues on older macOS versions." / "修复旧版 macOS 上部分对话框显示异常的问题。"
 
 Merge related commits into one bullet. Omit repository-only, build-only, test-only, CI-only, and internal agent or contributor configuration changes. Omit details that only help a maintainer locate, debug, or verify a change, including commit hashes, file paths, implementation details, and tests.
 
