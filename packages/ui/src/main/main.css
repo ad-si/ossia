@@ -2389,6 +2389,15 @@ button.service-badge:hover {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.skills-agent-hint {
+  margin: 0 0 12px;
+}
+.skills-content-with-hint {
+  padding-top: 16px;
+}
+.skills-form-fields .skills-agent-hint {
+  margin-bottom: 0;
+}
 .skills-empty {
   display: grid;
   justify-items: center;
@@ -2427,6 +2436,9 @@ button.service-badge:hover {
 }
 .skills-form-fields label:not(:first-child) {
   margin-top: 8px;
+}
+.skills-form-fields .skills-agent-hint + label {
+  margin-top: 4px;
 }
 .skills-form-dialog .ui-textarea {
   min-height: 160px;

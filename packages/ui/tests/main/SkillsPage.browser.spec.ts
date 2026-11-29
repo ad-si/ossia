@@ -192,7 +192,7 @@ test('editing an unchanged built-in translation preserves the installed instruct
   const editor = page.getByRole('dialog', { name: '编辑技能' });
   await expect(editor.getByLabel('内容')).toHaveValue(/根据指定作品或提供的资料创建乐谱/);
   await expect(editor.getByLabel('描述')).toHaveValue('技能描述');
-  await editor.getByRole('button', { name: '保存技能' }).click();
+  await editor.getByRole('button', { name: '保存', exact: true }).click();
   await expect(editor).not.toBeVisible();
   const saved = await page.evaluate(async () => {
     const internals = (
@@ -232,7 +232,7 @@ test('demonstrates, adds and removes built-in skills in my skills', async ({ pag
   const details = page.getByRole('dialog', { name: '技能详情' });
   await expect(details.getByLabel('技能名称')).toHaveAttribute('readonly');
   await expect(details.getByLabel('内容')).toHaveValue(/\S/);
-  await expect(details.getByRole('button', { name: '保存技能' })).toHaveCount(0);
+  await expect(details.getByRole('button', { name: '保存', exact: true })).toHaveCount(0);
   const close = details.getByRole('button', { name: '关闭' });
   await page.keyboard.press('Tab');
   await close.focus();
@@ -278,6 +278,7 @@ test('demonstrates, adds and removes built-in skills in my skills', async ({ pag
   await expect(prompt.locator('..').getByRole('button', { name: '撤回' })).toHaveCount(0);
   await page.getByRole('button', { name: '我的技能', exact: true }).click();
   const mine = page.getByRole('dialog', { name: '我的技能' });
+  await expect(mine.getByText('可以让 Agent 创建、修改、删除、启停技能。')).toBeVisible();
   await expect(mine.getByText('创建乐谱', { exact: true })).toBeVisible();
   await expect(mine.getByText('技能描述')).toBeVisible();
   const builtinToggle = mine.getByRole('switch', { name: '创建乐谱' });
@@ -289,13 +290,14 @@ test('demonstrates, adds and removes built-in skills in my skills', async ({ pag
   await expect(builtinToggle).toHaveAttribute('aria-checked', 'false');
   await mine.getByRole('button', { name: '创建乐谱 技能描述' }).click();
   const editBuiltin = page.getByRole('dialog', { name: '编辑技能' });
+  await expect(editBuiltin.getByText('可以让 Agent 替你总结、修改、优化技能。')).toBeVisible();
   await expect(editBuiltin.getByLabel('技能名称')).toHaveValue('创建乐谱');
   await expect(editBuiltin.getByLabel('内容')).toHaveValue('Built-in instructions');
   await expect(editBuiltin.getByRole('button', { name: '案例演示' })).toHaveCount(0);
   await editBuiltin.getByLabel('技能名称').fill('我的创建技能');
   await editBuiltin.getByLabel('描述').fill('自定义内置描述');
   await editBuiltin.getByLabel('内容').fill('Updated built-in instructions');
-  await editBuiltin.getByRole('button', { name: '保存技能' }).click();
+  await editBuiltin.getByRole('button', { name: '保存', exact: true }).click();
   await expect(editBuiltin).not.toBeVisible();
   await expect(mine.getByText('自定义内置描述')).toBeVisible();
   const renamedToggle = mine.getByRole('switch', { name: '我的创建技能' });
@@ -304,7 +306,8 @@ test('demonstrates, adds and removes built-in skills in my skills', async ({ pag
   await expect(renamedToggle).toHaveAttribute('aria-checked', 'true');
   await mine.getByRole('button', { name: '删除技能 我的创建技能' }).click();
   await mine.getByRole('button', { name: '确认删除 我的创建技能' }).click();
-  await expect(mine.getByText('你可以添加技能到此处，或自定义技能。')).toBeVisible();
+  await expect(mine.getByText('可以让 Agent 添加技能到此处。')).toBeVisible();
+  await expect(mine.getByText('可以让 Agent 创建、修改、删除、启停技能。')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(prompt.locator('..').getByRole('button', { name: '添加' })).toBeVisible();
 });
@@ -334,11 +337,11 @@ test('category navigation and actions stick while headings scroll', async ({ pag
   expect(Math.abs(bar!.y - box!.y)).toBeLessThan(2);
   expect(title!.y).toBeLessThan(bar!.y);
   await expect(page.getByRole('button', { name: '我的技能', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '自定义技能' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '自定义技能' })).toHaveCount(0);
 });
 
 test('overflowing categories stay scrollable and keyboard accessible', async ({ page }) => {
-  await page.setViewportSize({ width: 860, height: 560 });
+  await page.setViewportSize({ width: 600, height: 560 });
   await openSkills(page);
   await page.evaluate(() =>
     (window as unknown as { emitLanguage: (language: string) => void }).emitLanguage('en-US'),
@@ -426,26 +429,27 @@ test('clicking a category keeps it active during smooth scrolling', async ({ pag
   }
 });
 
-test('custom skill keeps input on failure and can be disabled and deleted', async ({ page }) => {
+test('agent-created skill can be edited, disabled and deleted', async ({ page }) => {
   await openSkills(page);
-  await page.getByRole('button', { name: '自定义技能' }).click();
-  const dialog = page.getByRole('dialog', { name: '自定义技能' });
-  const input = dialog.getByLabel('技能名称');
-  const description = dialog.getByLabel('描述');
-  const content = dialog.getByLabel('内容');
-  await expect(input).toBeFocused();
-  await input.fill('bad');
-  await description.fill('A test skill');
-  await content.fill('Instructions');
-  await dialog.getByRole('button', { name: '保存技能' }).click();
-  await expect(dialog.getByRole('alert')).toContainText('Storage failure');
-  await expect(input).toHaveValue('bad');
-  await expect(content).toHaveValue('Instructions');
-  await input.fill('我的技能');
-  await dialog.getByRole('button', { name: '保存技能' }).click();
-  await expect(dialog).not.toBeVisible();
+  await page.evaluate(async () => {
+    const internals = (
+      window as unknown as {
+        __TAURI_INTERNALS__: { invoke: (command: string, args: unknown) => Promise<unknown> };
+      }
+    ).__TAURI_INTERNALS__;
+    await internals.invoke('management_skills_change', {
+      change: {
+        action: 'create-managed',
+        title: '我的技能',
+        description: 'A test skill',
+        body: 'Instructions',
+      },
+    });
+    window.dispatchEvent(new Event('focus'));
+  });
+  await page.getByRole('button', { name: '我的技能', exact: true }).click();
   const mine = page.getByRole('dialog', { name: '我的技能' });
-  await expect(mine.locator('.skills-list strong').getByText('我的技能')).toBeVisible();
+  await expect(mine.getByText('我的技能', { exact: true }).last()).toBeVisible();
   await page.keyboard.press('Escape');
   await page
     .getByRole('button', { name: '创建乐谱 技能描述' })
@@ -464,7 +468,7 @@ test('custom skill keeps input on failure and can be disabled and deleted', asyn
   const edit = page.getByRole('dialog', { name: '编辑技能' });
   await expect(edit.getByLabel('内容')).toHaveValue('Instructions');
   await edit.getByLabel('描述').fill('Updated description');
-  await edit.getByRole('button', { name: '保存技能' }).click();
+  await edit.getByRole('button', { name: '保存', exact: true }).click();
   await expect(edit).not.toBeVisible();
   await expect(page.getByText('Updated description')).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
@@ -475,8 +479,17 @@ test('custom skill keeps input on failure and can be disabled and deleted', asyn
 
 test('refreshes external skill changes without overwriting an open form', async ({ page }) => {
   await openSkills(page);
-  await page.getByRole('button', { name: '自定义技能' }).click();
-  const form = page.getByRole('dialog', { name: '自定义技能' });
+  await page
+    .getByRole('button', { name: '创建乐谱 技能描述' })
+    .locator('..')
+    .getByRole('button', { name: '添加' })
+    .click();
+  await page.getByRole('button', { name: '我的技能', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: '我的技能' })
+    .getByRole('button', { name: '创建乐谱 技能描述' })
+    .click();
+  const form = page.getByRole('dialog', { name: '编辑技能' });
   await form.getByLabel('技能名称').fill('未保存的名称');
   await form.getByLabel('内容').fill('未保存的内容');
   await page.evaluate(async () => {
@@ -486,30 +499,23 @@ test('refreshes external skill changes without overwriting an open form', async 
       }
     ).__TAURI_INTERNALS__;
     await internals.invoke('management_skills_change', {
-      change: { action: 'add', name: 'create-score' },
+      change: { action: 'add', name: 'import-image' },
     });
     window.dispatchEvent(new Event('focus'));
   });
-  await expect(page.getByText('已添加', { exact: true })).toBeAttached();
+  await expect(page.getByText('已添加', { exact: true })).toHaveCount(2);
   await expect(form.getByLabel('技能名称')).toHaveValue('未保存的名称');
   await expect(form.getByLabel('内容')).toHaveValue('未保存的内容');
 });
 
-test('empty my skills opens the custom skill form and returns after saving', async ({ page }) => {
+test('empty my skills offers agent guidance without a custom skill form', async ({ page }) => {
   await openSkills(page);
+  await expect(page.getByRole('button', { name: '自定义技能' })).toHaveCount(0);
   await page.getByRole('button', { name: '我的技能', exact: true }).click();
   const mine = page.getByRole('dialog', { name: '我的技能' });
-  await expect(mine.getByText('你可以添加技能到此处，或自定义技能。')).toBeVisible();
-  await mine.getByRole('button', { name: '自定义技能' }).click();
-  await expect(mine).not.toBeVisible();
-  const form = page.getByRole('dialog', { name: '自定义技能' });
-  await expect(form.getByLabel('技能名称')).toBeFocused();
-  await form.getByLabel('技能名称').fill('my-skill');
-  await form.getByLabel('描述').fill('A test skill');
-  await form.getByLabel('内容').fill('Instructions');
-  await form.getByRole('button', { name: '保存技能' }).click();
-  await expect(form).not.toBeVisible();
-  await expect(mine.getByText('my-skill')).toBeVisible();
+  await expect(mine.getByText('可以让 Agent 创建、修改、删除、启停技能。')).toHaveCount(0);
+  await expect(mine.getByText('可以让 Agent 添加技能到此处。')).toBeVisible();
+  await expect(mine.getByRole('button', { name: '自定义技能' })).toHaveCount(0);
 });
 
 test('my skills keeps its heading visible while the list scrolls', async ({ page }) => {
@@ -638,12 +644,12 @@ test('renders the minimum desktop size in both themes and languages', async ({ p
   await page.setViewportSize({ width: 860, height: 560 });
   await page.emulateMedia({ colorScheme: 'light' });
   await openSkills(page);
-  await expect(page.getByRole('button', { name: '自定义技能' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '自定义技能' })).toHaveCount(0);
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.evaluate(() =>
     (window as unknown as { emitLanguage: (language: string) => void }).emitLanguage('en-US'),
   );
-  await expect(page.getByRole('button', { name: 'Custom skill' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Custom skill' })).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('button', { name: 'create-score Skill description' }).click();
   await page

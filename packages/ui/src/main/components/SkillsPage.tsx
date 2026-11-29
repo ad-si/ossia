@@ -270,23 +270,6 @@ export function SkillsPage({
   const scrollTimer = useRef<number | undefined>(undefined);
   const groups = useRef<Partial<Record<Category, HTMLElement | null>>>({});
 
-  function openNewSkill(invoker: HTMLElement) {
-    setFormError('');
-    setEditing(null);
-    setEditingBuiltin(false);
-    setViewing(false);
-    setFormExample(null);
-    setEditingDefaultTitle(null);
-    setEditingTranslation(null);
-    setTitle('');
-    setDescription('');
-    setContent('');
-    if (form.current) {
-      openDialog(form.current, invoker);
-      formInput.current?.focus();
-    }
-  }
-
   async function load() {
     if (!native || busyRef.current) return;
     const version = ++requestVersion.current;
@@ -491,14 +474,6 @@ export function SkillsPage({
             <Library aria-hidden="true" />
             {t('skillsMine')}
           </button>
-          <button
-            type="button"
-            disabled={!native || busy}
-            onClick={(event) => openNewSkill(event.currentTarget)}
-          >
-            <Plus aria-hidden="true" />
-            {t('skillsNew')}
-          </button>
         </div>
       </div>
       {loadError && (
@@ -597,7 +572,12 @@ export function SkillsPage({
             <X />
           </button>
         </div>
-        <div className="dialog-content">
+        <div
+          className={`dialog-content${snapshot && (snapshot.added.length > 0 || snapshot.custom.length > 0) ? ' skills-content-with-hint' : ''}`}
+        >
+          {snapshot && (snapshot.added.length > 0 || snapshot.custom.length > 0) && (
+            <p className="page-description skills-agent-hint">{t('skillsMineAgentHint')}</p>
+          )}
           {snapshot && snapshot.added.length === 0 && snapshot.custom.length === 0 ? (
             <div className="skills-empty">
               <svg className="skills-empty-art" viewBox="0 0 120 88" fill="none" aria-hidden="true">
@@ -635,16 +615,6 @@ export function SkillsPage({
                 />
               </svg>
               <p className="page-description">{t('skillsEmpty')}</p>
-              <button
-                type="button"
-                onClick={async () => {
-                  if (mySkills.current) await closeDialog(mySkills.current);
-                  if (mySkillsButton.current) openNewSkill(mySkillsButton.current);
-                }}
-              >
-                <Plus aria-hidden="true" />
-                {t('skillsNew')}
-              </button>
             </div>
           ) : (
             <ul className="skills-list">
@@ -752,7 +722,7 @@ export function SkillsPage({
       >
         <div className="dialog-heading">
           <h2 id="skills-form-title" ref={formHeading} tabIndex={-1}>
-            {t(viewing ? 'skillsDetail' : editing ? 'skillsEdit' : 'skillsNew')}
+            {t(viewing ? 'skillsDetail' : 'skillsEdit')}
           </h2>
           <button
             type="button"
@@ -766,33 +736,23 @@ export function SkillsPage({
         <form
           onSubmit={async (event) => {
             event.preventDefault();
-            if (viewing) return;
+            if (viewing || !editing) return;
             if (
               await change(
-                editing
-                  ? {
-                      action: 'update-managed',
-                      name: editing,
-                      title:
-                        editingBuiltin && title.trim() === editingDefaultTitle
-                          ? null
-                          : title.trim(),
-                      description:
-                        editingTranslation &&
-                        description === editingTranslation.displayedDescription
-                          ? editingTranslation.originalDescription
-                          : description.trim(),
-                      body:
-                        editingTranslation && content === editingTranslation.displayedBody
-                          ? editingTranslation.originalBody
-                          : content,
-                    }
-                  : {
-                      action: 'create-managed',
-                      title: title.trim(),
-                      description: description.trim(),
-                      body: content,
-                    },
+                {
+                  action: 'update-managed',
+                  name: editing,
+                  title:
+                    editingBuiltin && title.trim() === editingDefaultTitle ? null : title.trim(),
+                  description:
+                    editingTranslation && description === editingTranslation.displayedDescription
+                      ? editingTranslation.originalDescription
+                      : description.trim(),
+                  body:
+                    editingTranslation && content === editingTranslation.displayedBody
+                      ? editingTranslation.originalBody
+                      : content,
+                },
                 true,
               )
             ) {
@@ -800,13 +760,15 @@ export function SkillsPage({
               setDescription('');
               setContent('');
               if (form.current) await closeDialog(form.current);
-              if (!editing && mySkills.current && mySkillsButton.current) {
-                openDialog(mySkills.current, mySkillsButton.current);
-              }
             }
           }}
         >
-          <div className="dialog-content skills-form-fields">
+          <div
+            className={`dialog-content skills-form-fields${viewing ? '' : ' skills-content-with-hint'}`}
+          >
+            {!viewing && (
+              <p className="page-description skills-agent-hint">{t('skillsEditAgentHint')}</p>
+            )}
             <label htmlFor="skill-title">{t('skillsTitle')}</label>
             <Input
               ref={formInput}
