@@ -107,13 +107,17 @@
   inline-size: 100%;
   min-block-size: 2.35rem;
   padding: 0.38rem 0.55rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule, var(--line));
   border-radius: 8px;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--paper, var(--surface));
+  color: var(--ink, var(--text));
   font: inherit;
   font-size: max(1rem, 1em);
   font-weight: 400;
+}
+.ui-textarea {
+  min-block-size: 8rem;
+  resize: none;
 }
 .ui-checkbox,
 .ui-checkbox:hover:not(:disabled) {

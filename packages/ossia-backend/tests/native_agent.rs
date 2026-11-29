@@ -95,6 +95,69 @@ impl Drop for Stop {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "requires OSSIA_TEST_EXECUTABLE and OSSIA_TEST_LILYPOND_ROOT"]
+async fn skill_management_cli_and_mcp_share_a_custom_home() {
+    let bin = PathBuf::from(std::env::var_os("OSSIA_TEST_EXECUTABLE").unwrap());
+    let work = tempfile::tempdir().unwrap();
+    let home = work.path().join("custom-home");
+    let engine = PathBuf::from(std::env::var_os("OSSIA_TEST_LILYPOND_ROOT").unwrap());
+    let docs = work.path();
+    let created = cli(
+        &bin,
+        &home,
+        &engine,
+        docs,
+        "skills-change",
+        json!({"action":"create","title":"和声助手","description":"分析和声","body":"检查和声"}),
+    )
+    .await;
+    let id = created["skill"]["id"].as_str().unwrap();
+    let discovery = ipc::connect(&home.canonicalize().unwrap()).await.unwrap();
+    let _stop = Stop(discovery.endpoint.clone());
+    let mut process = command(&bin, &home, &engine, docs);
+    process.arg("mcp");
+    let client = ClientConfig::default()
+        .serve(TokioChildProcess::new(process).unwrap())
+        .await
+        .unwrap();
+    let read = call(&client, "ossia_skills_read", json!({"id":id})).await;
+    assert_eq!(read, created);
+    let updated = call(&client, "ossia_skills_change", json!({"action":"update","id":id,"expectedContentHash":read["contentHash"],"body":"新内容"})).await;
+    let reread = cli(&bin, &home, &engine, docs, "skills-read", json!({"id":id})).await;
+    assert_eq!(reread, updated);
+    assert!(reread["content"].as_str().unwrap().contains("新内容"));
+    let listed = call(&client, "ossia_skills_list", json!({})).await;
+    assert!(listed
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| item["id"] == id));
+    let stale = client
+        .call_tool(
+            CallToolRequestParams::new("ossia_skills_change").with_arguments(
+                json!({"action":"delete","id":id,"expectedContentHash":read["contentHash"]})
+                    .as_object()
+                    .unwrap()
+                    .clone(),
+            ),
+        )
+        .await
+        .unwrap();
+    assert_eq!(stale.is_error, Some(true));
+    let mut schema = command(&bin, &home, &engine, docs);
+    let output = schema
+        .arg("schema")
+        .arg("skills-read")
+        .output()
+        .await
+        .unwrap();
+    assert!(output.status.success());
+    let schema: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(schema["name"], "ossia_skills_read");
+    client.cancel().await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "requires native executable, LilyPond and prepared offline docs"]
 async fn offline_docs_cli_and_mcp_complete_the_agent_music_workflow() {
     let bin =
@@ -496,4 +559,58 @@ async fn offline_docs_cli_and_mcp_complete_the_agent_music_workflow() {
         std::fs::write(dir.join("workflow.json"),serde_json::to_vec_pretty(&json!({"platform":std::env::consts::OS,"arch":std::env::consts::ARCH,"version":version,"documentation":doctor["documentation"],"piano":music})).unwrap()).unwrap();
     }
     client.cancel().await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "requires native executable, LilyPond and prepared offline docs"]
+async fn mcp_agent_finds_added_skill_and_creates_score() {
+    let bin = PathBuf::from(std::env::var_os("OSSIA_TEST_EXECUTABLE").unwrap());
+    let engine = PathBuf::from(std::env::var_os("OSSIA_TEST_LILYPOND_ROOT").unwrap());
+    let docs = PathBuf::from(std::env::var_os("OSSIA_TEST_DOCS_ROOT").unwrap());
+    let work = tempfile::tempdir().unwrap();
+    let home = work.path().join("library");
+    skills::change(
+        &home,
+        SkillsChange::Add {
+            name: "create-score".into(),
+        },
+    )
+    .unwrap();
+    let mut process = command(&bin, &home, &engine, &docs);
+    process.arg("mcp");
+    let client = ClientConfig::default()
+        .serve(TokioChildProcess::new(process).unwrap())
+        .await
+        .unwrap();
+    let discovery = ipc::connect(&home.canonicalize().unwrap()).await.unwrap();
+    let _stop = Stop(discovery.endpoint.clone());
+    let guide = call(&client, "ossia_guide", json!({})).await;
+    assert!(guide["text"].as_str().unwrap().contains("../skills/"));
+    let guide_path = Path::new(guide["path"].as_str().unwrap());
+    let skill_path = guide_path
+        .parent()
+        .unwrap()
+        .join("../skills/create-score/SKILL.md");
+    assert!(std::fs::read_to_string(skill_path)
+        .unwrap()
+        .contains("name: create-score"));
+    let source = work.path().join("scale.ly");
+    std::fs::write(
+        &source,
+        "\\version \"2.26.0\"\n\\score { \\new Staff { c'4 d' e' f' } \\layout {} \\midi {} }\n",
+    )
+    .unwrap();
+    let imported = wait(
+        &client,
+        call(
+            &client,
+            "ossia_import",
+            json!({"path":source,"title":"Scale"}),
+        )
+        .await,
+    )
+    .await;
+    let outcome: ImportOutcome = serde_json::from_value(imported.result.unwrap()).unwrap();
+    assert!(outcome.document.is_some());
+    assert_eq!(outcome.music.unwrap().performance.notes.len(), 4);
 }

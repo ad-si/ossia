@@ -74,6 +74,187 @@
     }
   },
   {
+    "name": "ossia_skills_list",
+    "description": "List built-in and managed skills without their full content.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "title": "EmptyArgs",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ossia_skills_read",
+    "description": "Read a skill's SKILL.md and contentHash, including unadded built-in skills.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "A skill ID to read.",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "AgentSkillReadArgs",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ossia_skills_change",
+    "description": "Add, create, update, enable, disable or delete an Ossia-managed skill. Update and delete require the contentHash from skills_read; deletion removes the whole managed directory and any attached files. Mutate only on user request.",
+    "inputSchema": {
+      "$defs": {
+        "ContentHash": {
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "Agent operations on Ossia-managed skills.",
+      "oneOf": [
+        {
+          "properties": {
+            "action": {
+              "const": "add",
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "id"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "action": {
+              "const": "create",
+              "type": "string"
+            },
+            "body": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "title",
+            "description",
+            "body"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "action": {
+              "const": "update",
+              "type": "string"
+            },
+            "body": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "expectedContentHash": {
+              "$ref": "#/$defs/ContentHash"
+            },
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "action",
+            "id",
+            "expectedContentHash"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "action": {
+              "const": "set-enabled",
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "id",
+            "enabled"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "action": {
+              "const": "delete",
+              "type": "string"
+            },
+            "expectedContentHash": {
+              "$ref": "#/$defs/ContentHash"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "id",
+            "expectedContentHash"
+          ],
+          "type": "object"
+        }
+      ],
+      "title": "AgentSkillChange",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "ossia_update_metadata",
     "description": "Update one active score's library metadata. Currently supports title only. Trims surrounding whitespace, rejects blank, control-character and over-200-character titles, and does not modify source, rendered output or version history. Returns DocumentSummary.",
     "inputSchema": {

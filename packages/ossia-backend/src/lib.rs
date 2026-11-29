@@ -10,6 +10,7 @@ pub mod mcp;
 pub mod preferences;
 mod runtime_spawn;
 pub mod server;
+pub mod skills;
 mod starter;
 pub mod update_status;
 pub use core::*;

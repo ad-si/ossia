@@ -26,6 +26,24 @@ tool name); this does not start the backend.
 An operation error does not mean MCP is unavailable. If a write loses its
 response, inspect current state before retrying through another transport.
 
+## Managing skills
+
+Only change skills when the user requests it. `ossia_skills_list` lists built-in
+and managed skills without their instructions. `ossia_skills_read` accepts
+`{"id":"…"}` and returns the full SKILL.md and `contentHash`; unadded built-ins
+can also be read. Use `ossia_skills_change` to add an embedded skill with
+`{"action":"add","id":"…"}`, create a custom skill with `action:"create"`,
+`title`, `description` and `body`, or set its state with
+`{"action":"set-enabled","id":"…","enabled":false}`. Create generates a
+stable ID; use the returned ID for future operations.
+
+To edit, first read the skill, then send `action:"update"`, `id`,
+`expectedContentHash`, and any of `title`, `description`, or `body`. To delete,
+send `action:"delete"`, `id`, and `expectedContentHash`. If the content changed,
+read it again before deciding what to do. Deletion removes the entire
+Ossia-managed directory, including any additional files. These tools only edit
+SKILL.md; they do not manage auxiliary files or external skill directories.
+
 ## Background jobs and paged responses
 
 CLI/MCP `status` and `context` always return compact Agent responses. `status`

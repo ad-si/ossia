@@ -7,6 +7,10 @@ fn main() {
     let mut declarations = BTreeMap::new();
     macro_rules! register {($($ty:ty),+ $(,)?)=>{$(declarations.insert(<$ty>::ident(&cfg),<$ty>::decl(&cfg));)+};}
     register!(
+        AgentSkillSummary,
+        AgentSkillReadArgs,
+        AgentSkillDetail,
+        AgentSkillChange,
         SampleInstrument,
         ScoreSettings,
         DocsRequest,
@@ -135,6 +139,13 @@ fn main() {
         RuntimeHealth,
         DoctorReport,
         ManagementSnapshot,
+        CustomSkill,
+        SkillCategory,
+        SkillExampleText,
+        BuiltinSkillExample,
+        BuiltinSkillGroup,
+        SkillsSnapshot,
+        SkillsChange,
         UiTheme,
         UiLanguage,
         TrayClickAction,

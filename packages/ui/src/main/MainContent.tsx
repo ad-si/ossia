@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { ArrowUpCircle, Bot, Info, Library, Settings, X } from 'lucide-react';
+import { ArrowUpCircle, Bot, Info, Library, Settings, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
@@ -33,6 +33,7 @@ import { AgentsPage } from './components/AgentsPage.tsx';
 import { MyScoresPage } from './components/MyScoresPage.tsx';
 import { ServiceDialog } from './components/ServiceDialog.tsx';
 import { SettingsPage } from './components/SettingsPage.tsx';
+import { SkillsPage } from './components/SkillsPage.tsx';
 import { NavItem, formatBytes } from './components/ui.tsx';
 import { useUpdate } from './hooks/useUpdate.ts';
 import { platformName } from './types.ts';
@@ -50,7 +51,9 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
   const { t } = useI18n();
   const [page, setPage] = useState<Page>(() => {
     const saved = localStorage.getItem('ossia:management:last-page');
-    return saved === 'scores' || saved === 'general' || saved === 'about' ? saved : 'agents';
+    return saved === 'scores' || saved === 'skills' || saved === 'general' || saved === 'about'
+      ? saved
+      : 'agents';
   });
   const [state, setState] = useState<ManagementSnapshot | null>(null);
   const serviceDialog = useRef<HTMLDialogElement>(null);
@@ -541,6 +544,7 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
   const pages: Record<Page, { group: string; title: string }> = {
     agents: { group: t('integrationGroup'), title: t('agents') },
     scores: { group: t('libraryGroup'), title: t('myScores') },
+    skills: { group: t('libraryGroup'), title: t('skills') },
     general: { group: t('settings'), title: t('general') },
     about: { group: t('settings'), title: t('about') },
   };
@@ -600,6 +604,12 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
               icon={<Library />}
               label={t('myScores')}
               onClick={() => setPage('scores')}
+            />
+            <NavItem
+              active={page === 'skills'}
+              icon={<Sparkles />}
+              label={t('skills')}
+              onClick={() => setPage('skills')}
             />
           </div>
           <div className="nav-group">
@@ -717,6 +727,7 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
               onStartService={() => void action('management_start')}
             />
           )}
+          {page === 'skills' && <SkillsPage native={native} notify={notify} />}
           {page === 'general' && (
             <SettingsPage
               native={native}

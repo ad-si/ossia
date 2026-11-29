@@ -1,0 +1,15 @@
+import type { ComponentProps } from 'react';
+
+import { cn } from '../../lib/utils.ts';
+
+import './ui.css';
+
+export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
+  return (
+    <textarea
+      data-slot="textarea"
+      className={cn('ui-input', 'ui-textarea', className)}
+      {...props}
+    />
+  );
+}

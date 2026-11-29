@@ -6,6 +6,7 @@ import { MyScoresPage } from '../main/components/MyScoresPage.tsx';
 
 import '../main/main.css';
 import './library.css';
+import '../components/dialog-scrollbar.css';
 
 const language = matchSystemLanguage(navigator.languages);
 document.documentElement.lang = language;

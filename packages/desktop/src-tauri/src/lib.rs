@@ -9,8 +9,8 @@ use ossia_backend::{
     AgentsMutation, AgentsSnapshot, AppError, DoctorReport, DocumentIdArgs, DocumentSummary,
     ErrorCode, ListArgs, ManagementPreferences, ManagementPreferencesChange, ManagementScorePage,
     ManagementScorePreview, ManagementScorePreviewArgs, ManagementSnapshot, OmrService,
-    OmrSettingsChange, PurgedDocument, Result, StorageCleanupReport, StorageStatus,
-    TrashedDocumentSummary, TrayClickAction, UiLanguage, UiPreferences,
+    OmrSettingsChange, PurgedDocument, Result, SkillsChange, SkillsSnapshot, StorageCleanupReport,
+    StorageStatus, TrashedDocumentSummary, TrayClickAction, UiLanguage, UiPreferences,
 };
 use serde::de::DeserializeOwned;
 use serde_json::json;
@@ -207,6 +207,25 @@ pub(crate) fn request_quit(app: &tauri::AppHandle) {
 #[tauri::command]
 async fn management_status(state: tauri::State<'_, Management>) -> Result<ManagementSnapshot> {
     Ok(snapshot(&config(&state)?).await)
+}
+
+#[tauri::command]
+async fn management_skills_state(state: tauri::State<'_, Management>) -> Result<SkillsSnapshot> {
+    let home = config(&state)?.home;
+    tauri::async_runtime::spawn_blocking(move || ossia_backend::skills::state(&home))
+        .await
+        .map_err(storage)?
+}
+
+#[tauri::command]
+async fn management_skills_change(
+    state: tauri::State<'_, Management>,
+    change: SkillsChange,
+) -> Result<SkillsSnapshot> {
+    let home = config(&state)?.home;
+    tauri::async_runtime::spawn_blocking(move || ossia_backend::skills::change(&home, change))
+        .await
+        .map_err(storage)?
 }
 
 #[tauri::command]
@@ -688,6 +707,8 @@ pub fn run(config: Result<server::Config>, show_main_window: bool) {
         })
         .invoke_handler(tauri::generate_handler![
             management_status,
+            management_skills_state,
+            management_skills_change,
             management_open_data_directory,
             management_open_service,
             management_start,

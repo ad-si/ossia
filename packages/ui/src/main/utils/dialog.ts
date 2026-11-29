@@ -14,7 +14,11 @@ export function openDialog(dialog: HTMLDialogElement, invoker?: HTMLElement) {
     dialog.addEventListener('close', () => {
       const previousFocus = fallbackFocus.get(dialog);
       fallbackFocus.delete(dialog);
-      if (previousFocus) window.setTimeout(() => previousFocus.focus(), 0);
+      if (previousFocus) {
+        window.setTimeout(() => {
+          if (!document.activeElement?.closest('dialog[open]')) previousFocus.focus();
+        }, 0);
+      }
     });
   }
   const focused = invoker ?? document.activeElement;

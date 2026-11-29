@@ -5,6 +5,7 @@ import { matchSystemLanguage } from '../i18n.tsx';
 import { ScorePage } from './ScorePage.tsx';
 
 import './score.css';
+import '../components/dialog-scrollbar.css';
 
 const element = document.getElementById('root');
 if (!element) throw new Error('missing #root');

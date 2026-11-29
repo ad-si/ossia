@@ -1,6 +1,166 @@
 //! Management-window projections for browsing and maintaining the local score library.
 use crate::*;
 
+/// Category of an embedded skill.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum SkillCategory {
+    Create,
+    Learn,
+    Arrange,
+    Convert,
+    Compose,
+}
+
+/// Ordered category and the embedded skills it contains.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+pub struct BuiltinSkillGroup {
+    pub category: SkillCategory,
+    pub skills: Vec<BuiltinSkillExample>,
+}
+
+/// Localized text shown for an embedded skill example.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+pub struct SkillExampleText {
+    #[serde(rename = "zh-CN")]
+    pub zh_cn: String,
+    #[serde(rename = "en-US")]
+    pub en_us: String,
+}
+
+/// Prompt and simulated response for one embedded skill.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+pub struct BuiltinSkillExample {
+    pub id: String,
+    pub title: SkillExampleText,
+    pub description: SkillExampleText,
+    pub prompt: SkillExampleText,
+    pub reply: SkillExampleText,
+}
+
+/// A user-created skill managed by the desktop window.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomSkill {
+    pub name: String,
+    pub title: Option<String>,
+    pub description: String,
+    pub default_description: Option<String>,
+    pub content: String,
+    pub enabled: bool,
+}
+
+/// Current state of managed built-in and custom skills.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SkillsSnapshot {
+    pub added: Vec<String>,
+    pub builtin: Vec<CustomSkill>,
+    pub custom: Vec<CustomSkill>,
+    pub groups: Vec<BuiltinSkillGroup>,
+}
+
+/// A compact skill catalog entry for agent clients.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentSkillSummary {
+    pub id: String,
+    pub builtin: bool,
+    pub title: Option<String>,
+    pub description: String,
+    pub localized_title: Option<SkillExampleText>,
+    pub localized_description: Option<SkillExampleText>,
+    pub added: bool,
+    pub enabled: bool,
+}
+
+/// A skill ID to read.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+pub struct AgentSkillReadArgs {
+    pub id: String,
+}
+
+/// The exact skill file and its content version.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentSkillDetail {
+    pub skill: AgentSkillSummary,
+    pub content: String,
+    pub content_hash: ContentHash,
+}
+
+/// Agent operations on Ossia-managed skills.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+#[serde(
+    tag = "action",
+    rename_all = "kebab-case",
+    rename_all_fields = "camelCase"
+)]
+pub enum AgentSkillChange {
+    Add {
+        id: String,
+    },
+    Create {
+        title: String,
+        description: String,
+        body: String,
+    },
+    Update {
+        id: String,
+        expected_content_hash: ContentHash,
+        title: Option<String>,
+        description: Option<String>,
+        body: Option<String>,
+    },
+    SetEnabled {
+        id: String,
+        enabled: bool,
+    },
+    Delete {
+        id: String,
+        expected_content_hash: ContentHash,
+    },
+}
+
+/// One mutation to the local skill collection.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+#[serde(tag = "action", rename_all = "kebab-case")]
+pub enum SkillsChange {
+    Add {
+        name: String,
+    },
+    Remove {
+        name: String,
+    },
+    Create {
+        content: String,
+    },
+    Update {
+        name: String,
+        content: String,
+    },
+    CreateManaged {
+        title: String,
+        description: String,
+        body: String,
+    },
+    UpdateManaged {
+        name: String,
+        title: Option<String>,
+        description: String,
+        body: String,
+    },
+    SetEnabled {
+        name: String,
+        enabled: bool,
+    },
+    Delete {
+        name: String,
+    },
+}
+
 /// One active or archived score shown in the management window.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
 #[serde(rename_all = "camelCase")]

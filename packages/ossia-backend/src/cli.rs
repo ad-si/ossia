@@ -56,6 +56,16 @@ pub enum Command {
         #[arg(default_value = "{}")]
         json: String,
     },
+    SkillsList {
+        #[arg(default_value = "{}")]
+        json: String,
+    },
+    SkillsRead {
+        json: String,
+    },
+    SkillsChange {
+        json: String,
+    },
     UpdateMetadata {
         json: String,
     },
@@ -386,6 +396,9 @@ pub async fn run(args: Args) -> Result<Option<serde_json::Value>> {
             let (method, args) = match command {
                 Command::Status => ("status", "{}".into()),
                 Command::List { json } => ("list", json),
+                Command::SkillsList { json } => ("skills_list", json),
+                Command::SkillsRead { json } => ("skills_read", json),
+                Command::SkillsChange { json } => ("skills_change", json),
                 Command::UpdateMetadata { json } => ("update_metadata", json),
                 Command::WriteSource { json } => ("write_source", json),
                 Command::ReadSource { json } => ("read_source", json),
@@ -421,7 +434,7 @@ fn tool_schema(command: &str) -> Result<serde_json::Value> {
     let tool_name = if command.starts_with("ossia_") {
         command.to_owned()
     } else {
-        format!("ossia_{command}")
+        format!("ossia_{}", command.replace('-', "_"))
     };
     let tool = mcp::tools()
         .into_iter()

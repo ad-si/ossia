@@ -9,6 +9,12 @@ Read this guide first, then call `ossia_guide` with `document` set to each
 relevant linked path, such as `guide/editing.md`. Resolve links relative to
 the current document and read every document needed for the task.
 
+User-enabled task skills may be available in `../skills/` relative to this
+guide's absolute path. Inspect the `SKILL.md` files there and read relevant
+instructions when they can help with the user's request.
+For explicit requests to manage those skills, use the skill management tools
+described in [Operations](guide/operations.md).
+
 ## Task index
 
 - [Create and edit](guide/editing.md): score creation, editing, selection,

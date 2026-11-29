@@ -13,6 +13,8 @@ ossia-library = { path = "../ossia-library" }
 ossia-integrations = { path = "../ossia-integrations" }
 serde.workspace = true
 serde_json.workspace = true
+serde-saphyr = { version = "2", default-features = false, features = ["deserialize", "serialize"] }
+toml = "1.2.3"
 sha2.workspace = true
 uuid.workspace = true
 tokio = { version = "1", features = [
@@ -50,6 +52,7 @@ reqwest = { version = "0.13", default-features = false, features = [
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+rustix = { version = "1", features = ["fs"] }
 
 [target.'cfg(windows)'.dependencies]
 widestring = "1"

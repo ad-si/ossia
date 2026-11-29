@@ -12,6 +12,7 @@ import { MainContent } from './MainContent.tsx';
 import { platformName } from './types.ts';
 
 import './main.css';
+import '../components/dialog-scrollbar.css';
 
 if ('__TAURI_INTERNALS__' in window) {
   document.addEventListener('contextmenu', (event) => event.preventDefault());

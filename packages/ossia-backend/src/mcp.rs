@@ -93,6 +93,9 @@ pub fn tools() -> Vec<Tool> {
             "ossia_list",
             "List compact documents with limit/offset. Returns DocumentPage; does not load render or check history.",
         ),
+        read_tool::<EmptyArgs>("ossia_skills_list", "List built-in and managed skills without their full content."),
+        read_tool::<AgentSkillReadArgs>("ossia_skills_read", "Read a skill's SKILL.md and contentHash, including unadded built-in skills."),
+        write_tool::<AgentSkillChange>("ossia_skills_change", "Add, create, update, enable, disable or delete an Ossia-managed skill. Update and delete require the contentHash from skills_read; deletion removes the whole managed directory and any attached files. Mutate only on user request.", true),
         tool::<UpdateMetadataArgs>(
             "ossia_update_metadata",
             "Update one active score's library metadata. Currently supports title only. Trims surrounding whitespace, rejects blank, control-character and over-200-character titles, and does not modify source, rendered output or version history. Returns DocumentSummary.",
@@ -281,6 +284,9 @@ mod tests {
                 "ossia_guide",
                 "ossia_status",
                 "ossia_list",
+                "ossia_skills_list",
+                "ossia_skills_read",
+                "ossia_skills_change",
                 "ossia_update_metadata",
                 "ossia_convert",
                 "ossia_import",
@@ -310,7 +316,7 @@ mod tests {
         assert!(tools.iter().all(|tool| {
             tool.input_schema.get("type").and_then(Value::as_str) == Some("object")
         }));
-        for name in ["ossia_delete", "ossia_purge"] {
+        for name in ["ossia_delete", "ossia_purge", "ossia_skills_change"] {
             let tool = tools.iter().find(|tool| tool.name == name).unwrap();
             assert_eq!(
                 tool.annotations

@@ -5,6 +5,42 @@ use serde_json::json;
 use std::fs;
 
 #[tokio::test]
+async fn skill_operations_share_state_across_ipc_and_desktop() {
+    let f = Fixture::new(false).await;
+    let home = f.runtime.library.home();
+    let catalog = ipc::dispatch(&f.runtime, "skills_list", json!({})).unwrap();
+    assert!(catalog
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| item["id"] == "create-score"));
+    let created = ipc::dispatch(
+        &f.runtime,
+        "skills_change",
+        json!({"action":"create", "title":"和声助手", "description":"分析和声", "body":"执行分析"}),
+    )
+    .unwrap();
+    let id = created["skill"]["id"].as_str().unwrap();
+    let read = ipc::dispatch(&f.runtime, "skills_read", json!({"id":id})).unwrap();
+    assert_eq!(
+        skills::state(home).unwrap().custom[0].title.as_deref(),
+        Some("和声助手")
+    );
+    ipc::dispatch(&f.runtime, "skills_change", json!({"action":"update", "id":id, "expectedContentHash":read["contentHash"], "body":"新的步骤"})).unwrap();
+    let stale = ipc::dispatch(
+        &f.runtime,
+        "skills_change",
+        json!({"action":"delete", "id":id, "expectedContentHash":read["contentHash"]}),
+    )
+    .unwrap_err();
+    assert_eq!(stale.code, ErrorCode::Conflict);
+    assert!(skills::state(home).unwrap().custom[0]
+        .content
+        .contains("新的步骤"));
+    f.finish().await;
+}
+
+#[tokio::test]
 async fn status_includes_the_desktop_update_check() {
     let f = Fixture::new(false).await;
     let home = f.runtime.library.home();

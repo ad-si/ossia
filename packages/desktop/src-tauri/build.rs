@@ -49,6 +49,8 @@ fn main() {
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
             "management_status",
+            "management_skills_state",
+            "management_skills_change",
             "management_open_data_directory",
             "management_open_service",
             "management_start",
