@@ -2,6 +2,36 @@ import { expect, test } from '@playwright/test';
 
 import { mockManagement } from './management.ts';
 
+for (const fallback of [false, true]) {
+  test(`dialog backdrop remains a window drag region (fallback: ${fallback})`, async ({ page }) => {
+    if (fallback) {
+      await page.addInitScript(() => {
+        Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { value: undefined });
+      });
+    }
+    await mockManagement(page);
+    await page.goto('/main.html');
+    await page.getByRole('button', { name: '服务未连接' }).click();
+    const dialog = page.getByRole('dialog', { name: '本地服务' });
+    await expect(dialog).toBeVisible();
+    await page.evaluate(() => {
+      document.addEventListener('mousedown', (event) => {
+        const target = event.composedPath()[0];
+        document.body.dataset.dragTarget =
+          target instanceof HTMLElement && target.hasAttribute('data-tauri-drag-region')
+            ? 'drag'
+            : 'content';
+      });
+    });
+    await page.mouse.click(10, 10);
+    await expect(page.locator('body')).toHaveAttribute('data-drag-target', 'drag');
+    await dialog.getByRole('heading').click();
+    await expect(page.locator('body')).toHaveAttribute('data-drag-target', 'content');
+    await dialog.getByRole('button', { name: '关闭', exact: true }).click();
+    await expect(dialog).not.toBeVisible();
+  });
+}
+
 test('service dialog can be reopened without native dialog support', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { value: undefined });

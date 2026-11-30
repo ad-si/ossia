@@ -9,6 +9,8 @@ const fallbackFocus = new WeakMap<HTMLDialogElement, HTMLElement>();
 
 /** Open a modal on both native and older WebViews. */
 export function openDialog(dialog: HTMLDialogElement, invoker?: HTMLElement) {
+  // Backdrop events target the dialog, leaving its descendants interactive.
+  dialog.setAttribute('data-tauri-drag-region', '');
   if (registerDialogFallback(dialog)) {
     dialog.setAttribute('aria-modal', 'true');
     dialog.addEventListener('close', () => {
