@@ -97,7 +97,7 @@ sourceButtons.forEach((button) => {
     renderDownloads();
   });
 });
-detectInstallerTarget(navigator.userAgentData).then((target) => {
+void detectInstallerTarget(navigator.userAgentData).then((target) => {
   if (target) document.querySelector(`[data-current-chip="${target}"]`).hidden = false;
 });
 const oldAnchors = {
