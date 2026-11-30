@@ -10,6 +10,16 @@ import {
   secondId,
 } from './score-runtime.ts';
 
+test('score controls and menu choices show the pointer cursor', async ({ context, page }) => {
+  await mockScoreRuntime(context, { languageEvent: 'en-US' });
+  await page.goto(`/scores?documentId=${firstId}`);
+  const title = page.getByRole('button', { name: /Choose a score/ });
+  await expect(title).toHaveCSS('cursor', 'pointer');
+  await expect(page.getByRole('button', { name: 'Help' })).toHaveCSS('cursor', 'pointer');
+  await title.click();
+  await expect(page.getByRole('menuitemradio').first()).toHaveCSS('cursor', 'pointer');
+});
+
 test('score page focuses on one document, all pages and its title', async ({ context, page }) => {
   await mockScoreRuntime(context, { languageEvent: 'en-US' });
   await page.goto(`/scores?documentId=${firstId}`);

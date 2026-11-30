@@ -2,6 +2,17 @@ import { expect, test, type Locator } from '@playwright/test';
 
 import { mockManagement } from './management.ts';
 
+test('enabled settings selectors show the pointer cursor', async ({ page }) => {
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await expect(page.getByRole('button', { name: '常规', exact: true })).toHaveCSS(
+    'cursor',
+    'pointer',
+  );
+  await page.getByRole('button', { name: '常规', exact: true }).click();
+  await expect(page.getByLabel('语言')).toHaveCSS('cursor', 'pointer');
+});
+
 test('startup behavior is saved alongside other preferences', async ({ page }) => {
   await mockManagement(page);
   await page.goto('/main.html');

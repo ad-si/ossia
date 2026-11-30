@@ -138,6 +138,9 @@ button {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
+}
+button,
+select {
   cursor: pointer;
 }
 button:hover:not(:disabled),

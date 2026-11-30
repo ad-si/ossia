@@ -119,7 +119,8 @@ select {
   font: inherit;
 }
 
-button {
+button,
+select {
   cursor: pointer;
 }
 
