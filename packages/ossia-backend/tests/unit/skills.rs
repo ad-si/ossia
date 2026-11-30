@@ -8,7 +8,7 @@ fn agent_management_reads_changes_and_rejects_stale_writes() {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path();
     let catalog = agent_list(home).unwrap();
-    assert_eq!(catalog.len(), 10);
+    assert_eq!(catalog.len(), 37);
     assert!(catalog.iter().all(|item| !item.added));
     let original = agent_read(home, "create-score").unwrap();
     assert!(!original.skill.added);
@@ -347,7 +347,13 @@ fn every_builtin_has_valid_matching_metadata() {
         .iter()
         .flat_map(|group| group.skills.iter().map(|skill| skill.id.as_str()))
         .collect();
-    assert_eq!(BUILTIN_SKILLS.dirs().count(), 10);
+    assert_eq!(
+        groups
+            .iter()
+            .map(|group| group.skills.len())
+            .collect::<Vec<_>>(),
+        [5, 5, 5, 6, 4, 6, 6]
+    );
     for dir in BUILTIN_SKILLS.dirs() {
         let name = dir.path().file_name().unwrap().to_str().unwrap();
         assert!(indexed.contains(name));
@@ -358,10 +364,57 @@ fn every_builtin_has_valid_matching_metadata() {
             .unwrap();
         assert_eq!(parse(content).unwrap().name, name);
         assert!(BUILTIN_SKILLS
-            .get_file(format!("{name}/result.webp"))
+            .get_file(format!("{name}/SKILL.zh-CN.md"))
+            .and_then(|file| file.contents_utf8())
+            .is_some_and(|body| !body.trim().is_empty()));
+        assert!(BUILTIN_SKILLS
+            .get_file(format!("{name}/assets/result.webp"))
             .is_some());
     }
     assert_eq!(indexed.len(), BUILTIN_SKILLS.dirs().count());
+    let examples: Vec<_> = groups.iter().flat_map(|group| &group.skills).collect();
+    assert!(examples.iter().all(|skill| !skill.turns.is_empty()));
+    for id in [
+        "read-passage",
+        "analyze-phrasing",
+        "analyze-key",
+        "analyze-key-transpose",
+        "simplify-score",
+        "arrange-guitar",
+        "arrange-instrument-piano-duet",
+        "arrange-jianpu",
+        "transpose-instrument-part",
+        "change-clef",
+        "unfold-repeat",
+        "extend-passage",
+        "export-musicxml",
+    ] {
+        assert!(
+            examples
+                .iter()
+                .find(|skill| skill.id == id)
+                .unwrap()
+                .initial_score
+                .is_some(),
+            "{id}"
+        );
+    }
+    let guitar = examples
+        .iter()
+        .find(|skill| skill.id == "arrange-guitar")
+        .unwrap();
+    assert!(guitar.turns[1].prompt.zh_cn.contains("换把"));
+    let pdf = examples
+        .iter()
+        .find(|skill| skill.id == "export-pdf")
+        .unwrap();
+    assert!(pdf.turns[1]
+        .files
+        .iter()
+        .any(|file| file.contains("完整乐谱")));
+    let serialized = serde_json::to_value(pdf).unwrap();
+    assert_eq!(serialized["turns"][0]["files"][0], "校园晨曲-第二页.pdf");
+    assert_eq!(serialized["turns"].as_array().unwrap().len(), 2);
 }
 
 #[test]

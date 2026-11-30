@@ -27,6 +27,8 @@ const categoryKeys = {
   arrange: 'skillsArrange',
   convert: 'skillsConvert',
   compose: 'skillsCompose',
+  teach: 'skillsTeach',
+  export: 'skillsExport',
 } as const;
 
 export function SkillsPage({
@@ -46,12 +48,13 @@ export function SkillsPage({
   const [content, setContent] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [example, setExample] = useState<Example | null>(null);
+  const [demonstration, setDemonstration] = useState<{
+    example: Example;
+    invoker: HTMLButtonElement;
+  } | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [editingBuiltin, setEditingBuiltin] = useState(false);
-  const [viewing, setViewing] = useState(false);
-  const [formExample, setFormExample] = useState<Example | null>(null);
   const [editingDefaultTitle, setEditingDefaultTitle] = useState<string | null>(null);
   const [editingTranslation, setEditingTranslation] = useState<{
     displayedBody: string;
@@ -61,9 +64,7 @@ export function SkillsPage({
   } | null>(null);
   const [activeCategory, setActiveCategory] = useState<Category>('create');
   const form = useRef<HTMLDialogElement>(null);
-  const detailInvoker = useRef<HTMLElement | null>(null);
   const formInput = useRef<HTMLInputElement>(null);
-  const formHeading = useRef<HTMLHeadingElement>(null);
   const mySkills = useRef<HTMLDialogElement>(null);
   const mySkillsButton = useRef<HTMLButtonElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
@@ -108,12 +109,6 @@ export function SkillsPage({
       ),
     [snapshot?.groups],
   );
-  useEffect(() => {
-    if (!viewing || !formExample) return;
-    setTitle(formExample.title[language]);
-    setDescription(formExample.description[language]);
-    setContent(builtinBody(formExample.id, language));
-  }, [viewing, formExample, language]);
   const visibleCategories = (snapshot?.groups ?? [])
     .filter((group) => group.skills.length > 0)
     .map((group) => group.category);
@@ -239,8 +234,6 @@ export function SkillsPage({
   ) {
     setEditing(skill.name);
     setEditingBuiltin(builtin);
-    setViewing(false);
-    setFormExample(null);
     setEditingDefaultTitle(builtin && !skill.title ? label : null);
     setTitle(label);
     const originalBody = skillBody(skill.content);
@@ -338,50 +331,51 @@ export function SkillsPage({
                   .filter((item) => item.category === category)
                   .map((item) => {
                     const added = snapshot.added.includes(item.id);
-                    const title = snapshot.builtin.find((skill) => skill.name === item.id)?.title;
+                    const label =
+                      snapshot.builtin.find((skill) => skill.name === item.id)?.title ??
+                      item.title[language];
                     return (
                       <li key={item.id}>
                         <button
                           type="button"
                           className="skills-example-button"
-                          onClick={(event) => {
-                            setEditing(null);
-                            setEditingBuiltin(false);
-                            setEditingTranslation(null);
-                            setViewing(true);
-                            setFormExample(item);
-                            setTitle(item.title[language]);
-                            setDescription(item.description[language]);
-                            setContent(builtinBody(item.id, language));
-                            setFormError('');
-                            if (form.current) {
-                              detailInvoker.current = event.currentTarget;
-                              openDialog(form.current, event.currentTarget);
-                              formHeading.current?.focus();
-                            }
-                          }}
+                          onClick={(event) =>
+                            setDemonstration({ example: item, invoker: event.currentTarget })
+                          }
                         >
-                          <strong>{title ?? item.title[language]}</strong>
+                          <strong>{label}</strong>
                           <span>{item.description[language]}</span>
                         </button>
-                        {added ? (
-                          <span className="skills-added">
-                            <Check aria-hidden="true" />
-                            {t('skillsAdded')}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            className="skills-add"
-                            disabled={busy}
-                            onClick={async () => {
-                              if (await change({ action: 'add', name: item.id }))
-                                notify(t('skillsAddedToast'), 'success');
-                            }}
-                          >
-                            {t('skillsAdd')}
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          className="skills-list-action"
+                          data-added={added || undefined}
+                          aria-label={
+                            added
+                              ? `${t('skillsAdded')}, ${t('skillsWithdraw')} ${label}`
+                              : undefined
+                          }
+                          disabled={busy}
+                          onClick={async () => {
+                            if (added) await change({ action: 'remove', name: item.id });
+                            else if (await change({ action: 'add', name: item.id }))
+                              notify(t('skillsAddedToast'), 'success');
+                          }}
+                        >
+                          {added ? (
+                            <>
+                              <span className="skills-added" aria-hidden="true">
+                                <Check />
+                                {t('skillsAdded')}
+                              </span>
+                              <span className="skills-remove-label" aria-hidden="true">
+                                {t('skillsWithdraw')}
+                              </span>
+                            </>
+                          ) : (
+                            t('skillsAdd')
+                          )}
+                        </button>
                       </li>
                     );
                   })}
@@ -396,6 +390,7 @@ export function SkillsPage({
         cases={cases}
         busy={busy}
         deleting={deleting}
+        onClosed={() => setDeleting(null)}
         onEdit={editSkill}
         onToggle={(name, enabled) => void change({ action: 'set-enabled', name, enabled })}
         onRemove={(name, builtin) => void remove(name, builtin)}
@@ -407,9 +402,7 @@ export function SkillsPage({
         onCancel={cancelDialog}
       >
         <div className="dialog-heading">
-          <h2 id="skills-form-title" ref={formHeading} tabIndex={-1}>
-            {t(viewing ? 'skillsDetail' : 'skillsEdit')}
-          </h2>
+          <h2 id="skills-form-title">{t('skillsEdit')}</h2>
           <button
             type="button"
             className="icon-button"
@@ -422,7 +415,7 @@ export function SkillsPage({
         <form
           onSubmit={async (event) => {
             event.preventDefault();
-            if (viewing || !editing) return;
+            if (!editing) return;
             if (
               await change(
                 {
@@ -449,22 +442,17 @@ export function SkillsPage({
             }
           }}
         >
-          <div
-            className={`dialog-content skills-form-fields${viewing ? '' : ' skills-content-with-hint'}`}
-          >
-            {!viewing && (
-              <p className="page-description skills-agent-hint">{t('skillsEditAgentHint')}</p>
-            )}
+          <div className="dialog-content skills-form-fields skills-content-with-hint">
+            <p className="page-description skills-agent-hint">{t('skillsEditAgentHint')}</p>
             <label htmlFor="skill-title">{t('skillsTitle')}</label>
             <Input
               ref={formInput}
               id="skill-title"
               name="title"
               value={title}
-              readOnly={viewing}
               placeholder={t('skillsTitlePlaceholder')}
               onChange={(event) => setTitle(event.target.value)}
-              autoFocus={!viewing}
+              autoFocus
               required
             />
             <label htmlFor="skill-description">{t('skillsDescriptionLabel')}</label>
@@ -472,7 +460,6 @@ export function SkillsPage({
               id="skill-description"
               name="description"
               value={description}
-              readOnly={viewing}
               placeholder={t('skillsDescriptionPlaceholder')}
               onChange={(event) => setDescription(event.target.value)}
               required
@@ -482,7 +469,6 @@ export function SkillsPage({
               id="skill-content"
               name="content"
               value={content}
-              readOnly={viewing}
               placeholder={t('skillsContentPlaceholder')}
               onChange={(event) => setContent(event.target.value)}
               required
@@ -494,38 +480,14 @@ export function SkillsPage({
             )}
           </div>
           <footer className="dialog-footer action-row">
-            {formExample && (
-              <button
-                type="button"
-                className="skills-demo-open"
-                onClick={async () => {
-                  if (form.current) await closeDialog(form.current);
-                  setExample(formExample);
-                }}
-              >
-                {t('skillsDemo')}
-              </button>
-            )}
-            {!viewing && (
-              <button type="submit" disabled={busy}>
-                {t('skillsSave')}
-              </button>
-            )}
+            <button type="submit" disabled={busy}>
+              {t('skillsSave')}
+            </button>
           </footer>
         </form>
       </dialog>
-      {example && (
-        <SkillsExampleDialog
-          example={example}
-          invoker={detailInvoker.current}
-          onClose={() => {
-            setExample(null);
-            if (form.current) {
-              openDialog(form.current, detailInvoker.current ?? undefined);
-              formHeading.current?.focus();
-            }
-          }}
-        />
+      {demonstration && (
+        <SkillsExampleDialog {...demonstration} onClose={() => setDemonstration(null)} />
       )}
     </section>
   );

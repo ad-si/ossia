@@ -142,6 +142,7 @@ fn main() {
         CustomSkill,
         SkillCategory,
         SkillExampleText,
+        SkillExampleTurn,
         BuiltinSkillExample,
         BuiltinSkillGroup,
         SkillsSnapshot,

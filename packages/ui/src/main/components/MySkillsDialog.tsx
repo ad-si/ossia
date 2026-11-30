@@ -11,6 +11,7 @@ export function MySkillsDialog({
   cases,
   busy,
   deleting,
+  onClosed,
   onEdit,
   onToggle,
   onRemove,
@@ -20,6 +21,7 @@ export function MySkillsDialog({
   cases: BuiltinSkillExample[];
   busy: boolean;
   deleting: string | null;
+  onClosed: () => void;
   onEdit: (skill: CustomSkill, builtin: boolean, label: string, invoker: HTMLButtonElement) => void;
   onToggle: (name: string, enabled: boolean) => void;
   onRemove: (name: string, builtin: boolean) => void;
@@ -31,6 +33,7 @@ export function MySkillsDialog({
       className="service-dialog skills-my-dialog"
       aria-labelledby="skills-my-title"
       onCancel={cancelDialog}
+      onClose={onClosed}
     >
       <div className="dialog-heading">
         <h2 id="skills-my-title" tabIndex={-1} autoFocus>

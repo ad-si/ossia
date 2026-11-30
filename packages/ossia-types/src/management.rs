@@ -12,6 +12,8 @@ pub enum SkillCategory {
     Arrange,
     Convert,
     Compose,
+    Teach,
+    Export,
 }
 
 /// Ordered category and the embedded skills it contains.
@@ -30,14 +32,30 @@ pub struct SkillExampleText {
     pub en_us: String,
 }
 
-/// Prompt and simulated response for one embedded skill.
+/// One exchange in a simplified skill demonstration.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+pub struct SkillExampleTurn {
+    pub prompt: SkillExampleText,
+    pub reply: SkillExampleText,
+    #[serde(rename = "scoreImage")]
+    pub score_image: Option<String>,
+    #[serde(rename = "scoreTitle")]
+    pub score_title: Option<String>,
+    pub image: Option<String>,
+    #[serde(default)]
+    pub files: Vec<String>,
+}
+
+/// Embedded skill metadata and its demonstration.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
 pub struct BuiltinSkillExample {
     pub id: String,
     pub title: SkillExampleText,
     pub description: SkillExampleText,
-    pub prompt: SkillExampleText,
-    pub reply: SkillExampleText,
+    pub turns: Vec<SkillExampleTurn>,
+    pub attachment: Option<String>,
+    pub initial_score: Option<String>,
 }
 
 /// A user-created skill managed by the desktop window.

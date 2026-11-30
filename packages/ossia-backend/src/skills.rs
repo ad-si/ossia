@@ -39,10 +39,30 @@ fn skill_groups() -> Result<Vec<BuiltinSkillGroup>> {
         for skill in &group.skills {
             let name = &skill.id;
             validate_name(name)?;
+            if skill.turns.is_empty() {
+                return Err(storage(format!("Missing demonstration turns: {name}")));
+            }
+            if skill
+                .turns
+                .iter()
+                .any(|turn| turn.score_image.is_some() != turn.score_title.is_some())
+            {
+                return Err(storage(format!("Incomplete demonstration score: {name}")));
+            }
+            for path in skill.initial_score.iter().chain(
+                skill
+                    .turns
+                    .iter()
+                    .flat_map(|turn| turn.score_image.iter().chain(turn.image.iter())),
+            ) {
+                if BUILTIN_SKILLS.get_file(path).is_none() {
+                    return Err(storage(format!("Missing demonstration image: {path}")));
+                }
+            }
             if !skills.insert(name) {
                 return Err(storage("Duplicate skill in built-in skill index"));
             }
-            for file in ["SKILL.md", "result.webp"] {
+            for file in ["SKILL.md", "assets/result.webp"] {
                 if BUILTIN_SKILLS.get_file(format!("{name}/{file}")).is_none() {
                     return Err(storage(format!(
                         "Missing built-in skill file: {name}/{file}"
