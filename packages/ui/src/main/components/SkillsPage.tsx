@@ -1,27 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import {
-  ArrowUp,
-  Check,
-  ChevronDown,
-  CircleHelp,
-  Compass,
-  Download,
-  Eraser,
-  History,
-  Library,
-  LoaderCircle,
-  Maximize2,
-  Pencil,
-  Play,
-  Plus,
-  QrCode,
-  ScrollText,
-  Search,
-  Settings,
-  SquareDashedMousePointer,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Check, Library, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ToastKind } from '../../components/Toast.tsx';
@@ -30,37 +8,19 @@ import { Textarea } from '../../components/ui/textarea.tsx';
 import { describe } from '../../errors.ts';
 import type {
   BuiltinSkillExample,
+  CustomSkill,
   SkillCategory,
   SkillsChange,
   SkillsSnapshot,
 } from '../../generated/protocol.ts';
 import { useI18n } from '../../i18n.tsx';
+import { builtinBody, skillBody } from '../utils/builtinSkills.ts';
 import { cancelDialog, closeDialog, openDialog } from '../utils/dialog.ts';
+import { MySkillsDialog } from './MySkillsDialog.tsx';
+import { SkillsExampleDialog } from './SkillsExampleDialog.tsx';
 
 type Category = SkillCategory;
 type Example = BuiltinSkillExample & { category: Category };
-const imageFiles = import.meta.glob<string>(
-  '../../../../ossia-backend/resources/skills/*/result.webp',
-  { eager: true, query: '?url', import: 'default' },
-);
-const skillFiles = import.meta.glob<string>(
-  '../../../../ossia-backend/resources/skills/*/SKILL.md',
-  { eager: true, query: '?raw', import: 'default' },
-);
-const skillTranslations = import.meta.glob<string>(
-  '../../../../ossia-backend/resources/skills/*/SKILL.zh-CN.md',
-  { eager: true, query: '?raw', import: 'default' },
-);
-function skillBody(content: string) {
-  return content.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n(?:\r?\n)?/, '');
-}
-function builtinBody(id: string, language: string) {
-  const path = `../../../../ossia-backend/resources/skills/${id}`;
-  const original = skillBody(skillFiles[`${path}/SKILL.md`] ?? '');
-  return language === 'zh-CN'
-    ? (skillTranslations[`${path}/SKILL.zh-CN.md`] ?? original)
-    : original;
-}
 const categoryKeys = {
   create: 'skillsCreate',
   learn: 'skillsLearn',
@@ -68,164 +28,6 @@ const categoryKeys = {
   convert: 'skillsConvert',
   compose: 'skillsCompose',
 } as const;
-
-function ExampleDialog({
-  example,
-  invoker,
-  onClose,
-}: {
-  example: Example;
-  invoker: HTMLElement | null;
-  onClose: () => void;
-}) {
-  const { t, language } = useI18n();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [elapsed, setElapsed] = useState(0);
-  const [run, setRun] = useState(0);
-  const [skipped, setSkipped] = useState(false);
-  const prompt = `/ossia ${example.prompt[language]}`;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const typingDuration = Math.min(4000, Math.max(1200, prompt.length * 45));
-  const completeAt = typingDuration + 2000;
-  const progress = reduced || skipped ? completeAt : elapsed;
-  const sending = progress >= typingDuration && progress < typingDuration + 600;
-  const sent = progress >= typingDuration + 600;
-  const finished = progress >= completeAt;
-  const visibleText = prompt.slice(
-    0,
-    Math.floor(Math.min(1, progress / typingDuration) * prompt.length),
-  );
-  const image = imageFiles[`../../../../ossia-backend/resources/skills/${example.id}/result.webp`];
-
-  useEffect(() => {
-    if (dialog.current) openDialog(dialog.current, invoker ?? undefined);
-  }, [invoker]);
-  useEffect(() => {
-    if (reduced || skipped) return;
-    const start = performance.now();
-    setElapsed(0);
-    const timer = window.setInterval(() => {
-      const next = performance.now() - start;
-      setElapsed(next);
-      if (next >= completeAt) window.clearInterval(timer);
-    }, 40);
-    return () => window.clearInterval(timer);
-  }, [run, reduced, completeAt, skipped]);
-
-  return (
-    <dialog
-      ref={dialog}
-      className="service-dialog skills-example-dialog"
-      aria-labelledby="skills-example-title"
-      onCancel={cancelDialog}
-      onClose={onClose}
-    >
-      <div className="skills-demo-titlebar">
-        <span className="skills-demo-controls" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        <h2 id="skills-example-title" tabIndex={-1} autoFocus>
-          {t('skillsExampleTitle')}
-        </h2>
-        <button
-          type="button"
-          className="icon-button skills-demo-close"
-          aria-label={t('close')}
-          onClick={() => dialog.current && void closeDialog(dialog.current)}
-        >
-          <X />
-        </button>
-      </div>
-      <div className="skills-demo">
-        <div className="skills-demo-chat">
-          <div className="skills-demo-messages" aria-live="off">
-            {sent && <p className="skills-demo-user">{prompt}</p>}
-            {sent && !finished && (
-              <div className="skills-demo-waiting" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </div>
-            )}
-            {finished && <p className="skills-demo-reply">{example.reply[language]}</p>}
-          </div>
-          <div className="skills-demo-input">
-            <span className="skills-demo-input-text">{sent ? '' : visibleText}</span>
-            <div className="skills-demo-input-toolbar">
-              <Plus aria-hidden="true" />
-              <button
-                type="button"
-                tabIndex={-1}
-                aria-label={t('skillsSend')}
-                data-state={sending ? 'loading' : !sent && visibleText ? 'ready' : 'idle'}
-                disabled
-              >
-                {sending ? <LoaderCircle aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
-              </button>
-            </div>
-          </div>
-        </div>
-        <div className="skills-demo-browser">
-          {finished && (
-            <div className="skills-demo-score-header" aria-hidden="true">
-              <div className="skills-demo-score-title">
-                <ScrollText />
-                <span>{language === 'zh-CN' ? '乐谱' : 'Score'}</span>
-                <ChevronDown />
-              </div>
-              <div className="skills-demo-score-tools">
-                <Play fill="currentColor" />
-                <SquareDashedMousePointer />
-                <Pencil />
-                <Eraser />
-                <Maximize2 />
-              </div>
-              <div className="skills-demo-score-actions">
-                <History />
-                <span>{language === 'zh-CN' ? '版本 1' : 'Version 1'}</span>
-                <ChevronDown />
-                <Download />
-                <QrCode />
-                <Settings />
-                <CircleHelp />
-              </div>
-            </div>
-          )}
-          <div className="skills-demo-result">
-            {finished ? (
-              <img src={image} alt={t('skillsResult')} />
-            ) : (
-              <div className="skills-demo-browser-empty" aria-hidden="true">
-                <Compass className="skills-demo-browser-compass" />
-                <div className="skills-demo-address">
-                  <Search />
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-      <footer className="dialog-footer action-row">
-        <button
-          type="button"
-          onClick={() => {
-            setSkipped(false);
-            setRun((n) => n + 1);
-          }}
-        >
-          {t('skillsReplay')}
-        </button>
-        {!finished && (
-          <button type="button" onClick={() => setSkipped(true)}>
-            {t('skillsSkip')}
-          </button>
-        )}
-      </footer>
-    </dialog>
-  );
-}
 
 export function SkillsPage({
   native,
@@ -429,6 +231,41 @@ export function SkillsPage({
     }
   }
 
+  function editSkill(
+    skill: CustomSkill,
+    builtin: boolean,
+    label: string,
+    invoker: HTMLButtonElement,
+  ) {
+    setEditing(skill.name);
+    setEditingBuiltin(builtin);
+    setViewing(false);
+    setFormExample(null);
+    setEditingDefaultTitle(builtin && !skill.title ? label : null);
+    setTitle(label);
+    const originalBody = skillBody(skill.content);
+    const useTranslation =
+      builtin && language === 'zh-CN' && originalBody === builtinBody(skill.name, 'en-US');
+    const displayedBody = useTranslation ? builtinBody(skill.name, language) : originalBody;
+    const displayedDescription =
+      builtin && skill.description === skill.defaultDescription
+        ? (cases.find((item) => item.id === skill.name)?.description[language] ?? skill.description)
+        : skill.description;
+    setEditingTranslation({
+      displayedBody,
+      originalBody,
+      displayedDescription,
+      originalDescription: skill.description,
+    });
+    setDescription(displayedDescription);
+    setContent(displayedBody);
+    setFormError('');
+    if (form.current) {
+      openDialog(form.current, invoker);
+      formInput.current?.focus();
+    }
+  }
+
   return (
     <section className="page-section skills-page">
       <div className="page-intro">
@@ -553,167 +390,16 @@ export function SkillsPage({
           ))}
         </>
       )}
-      <dialog
-        ref={mySkills}
-        className="service-dialog skills-my-dialog"
-        aria-labelledby="skills-my-title"
-        onCancel={cancelDialog}
-      >
-        <div className="dialog-heading">
-          <h2 id="skills-my-title" tabIndex={-1} autoFocus>
-            {t('skillsMine')}
-          </h2>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={t('close')}
-            onClick={() => mySkills.current && void closeDialog(mySkills.current)}
-          >
-            <X />
-          </button>
-        </div>
-        <div
-          className={`dialog-content${snapshot && (snapshot.added.length > 0 || snapshot.custom.length > 0) ? ' skills-content-with-hint' : ''}`}
-        >
-          {snapshot && (snapshot.added.length > 0 || snapshot.custom.length > 0) && (
-            <p className="page-description skills-agent-hint">{t('skillsMineAgentHint')}</p>
-          )}
-          {snapshot && snapshot.added.length === 0 && snapshot.custom.length === 0 ? (
-            <div className="skills-empty">
-              <svg className="skills-empty-art" viewBox="0 0 120 88" fill="none" aria-hidden="true">
-                <ellipse cx="60" cy="78" rx="42" ry="5" fill="var(--line)" />
-                <path
-                  d="M22 28a6 6 0 0 1 6-6h20l6 6h38a6 6 0 0 1 6 6v33a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6V28Z"
-                  fill="var(--line)"
-                />
-                <rect
-                  x="40"
-                  y="13"
-                  width="40"
-                  height="48"
-                  rx="4"
-                  fill="var(--surface)"
-                  stroke="var(--muted)"
-                  strokeOpacity=".45"
-                />
-                <path
-                  d="M48 26h16M48 32h24M48 38h19"
-                  stroke="var(--muted)"
-                  strokeOpacity=".5"
-                  strokeWidth="1.2"
-                />
-                <path
-                  d="M20 44a5 5 0 0 1 5-5h70a5 5 0 0 1 5 5l-5 23a7 7 0 0 1-7 6H32a7 7 0 0 1-7-6l-5-23Z"
-                  fill="var(--surface)"
-                  stroke="var(--muted)"
-                  strokeOpacity=".45"
-                  strokeWidth="1.5"
-                />
-                <path
-                  d="m88 13 1.7 4.3L94 19l-4.3 1.7L88 25l-1.7-4.3L82 19l4.3-1.7L88 13ZM30 14l1.1 2.9L34 18l-2.9 1.1L30 22l-1.1-2.9L26 18l2.9-1.1L30 14Z"
-                  fill="var(--accent)"
-                />
-              </svg>
-              <p className="page-description">{t('skillsEmpty')}</p>
-            </div>
-          ) : (
-            <ul className="skills-list">
-              {[
-                ...(snapshot?.custom ?? []).map((skill) => ({
-                  skill,
-                  builtin: false,
-                  label: skill.title ?? skill.name,
-                })),
-                ...(snapshot?.builtin ?? []).map((skill) => ({
-                  skill,
-                  builtin: true,
-                  label:
-                    skill.title ??
-                    cases.find((item) => item.id === skill.name)?.title[language] ??
-                    skill.name,
-                })),
-              ].map(({ skill, builtin, label }) => (
-                <li key={skill.name}>
-                  <button
-                    type="button"
-                    className="skills-custom-description"
-                    disabled={busy}
-                    onClick={(event) => {
-                      setEditing(skill.name);
-                      setEditingBuiltin(builtin);
-                      setViewing(false);
-                      setFormExample(null);
-                      setEditingDefaultTitle(builtin && !skill.title ? label : null);
-                      setTitle(label);
-                      const originalBody = skillBody(skill.content);
-                      const useTranslation =
-                        builtin &&
-                        language === 'zh-CN' &&
-                        originalBody === builtinBody(skill.name, 'en-US');
-                      const displayedBody = useTranslation
-                        ? builtinBody(skill.name, language)
-                        : originalBody;
-                      const displayedDescription =
-                        builtin && skill.description === skill.defaultDescription
-                          ? (cases.find((item) => item.id === skill.name)?.description[language] ??
-                            skill.description)
-                          : skill.description;
-                      setEditingTranslation({
-                        displayedBody,
-                        originalBody,
-                        displayedDescription,
-                        originalDescription: skill.description,
-                      });
-                      setDescription(displayedDescription);
-                      setContent(displayedBody);
-                      setFormError('');
-                      if (form.current) {
-                        openDialog(form.current, event.currentTarget);
-                        formInput.current?.focus();
-                      }
-                    }}
-                  >
-                    <strong>{label}</strong>
-                    <span>
-                      {builtin && skill.description === skill.defaultDescription
-                        ? (cases.find((item) => item.id === skill.name)?.description[language] ??
-                          skill.description)
-                        : skill.description}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="switch"
-                    role="switch"
-                    aria-label={label}
-                    aria-checked={skill.enabled}
-                    disabled={busy}
-                    onClick={() =>
-                      void change({
-                        action: 'set-enabled',
-                        name: skill.name,
-                        enabled: !skill.enabled,
-                      })
-                    }
-                  >
-                    <span />
-                  </button>
-                  <button
-                    type="button"
-                    className={`score-icon-button score-delete-button${deleting === skill.name ? ' is-confirming' : ''}`}
-                    aria-label={`${t(deleting === skill.name ? 'confirmDelete' : 'skillsDelete')} ${label}`}
-                    disabled={busy}
-                    onClick={() => void remove(skill.name, builtin)}
-                  >
-                    <Trash2 />
-                    {deleting === skill.name && <span>{t('confirmDelete')}</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </dialog>
+      <MySkillsDialog
+        dialogRef={mySkills}
+        snapshot={snapshot}
+        cases={cases}
+        busy={busy}
+        deleting={deleting}
+        onEdit={editSkill}
+        onToggle={(name, enabled) => void change({ action: 'set-enabled', name, enabled })}
+        onRemove={(name, builtin) => void remove(name, builtin)}
+      />
       <dialog
         ref={form}
         className="service-dialog skills-form-dialog"
@@ -829,7 +515,7 @@ export function SkillsPage({
         </form>
       </dialog>
       {example && (
-        <ExampleDialog
+        <SkillsExampleDialog
           example={example}
           invoker={detailInvoker.current}
           onClose={() => {

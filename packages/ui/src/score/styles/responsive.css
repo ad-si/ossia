@@ -1,0 +1,221 @@
+.export-dialog::backdrop {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.shared-dialog::backdrop {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.shared-dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .shared-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+.export-dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .export-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+@media (max-width: 900px) {
+  .compare {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+  .compare-pane {
+    min-block-size: 70dvh;
+  }
+  .export-dialog-body {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+  .export-formats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--rule);
+  }
+  .export-format {
+    grid-template-columns: 1.3rem minmax(0, 1fr);
+  }
+  .export-settings {
+    overflow: visible;
+  }
+  .export-preview {
+    min-block-size: 26rem;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rule);
+  }
+}
+@media (max-width: 680px) {
+  .score-title-copy {
+    display: none;
+  }
+  .bar {
+    padding: 0.7rem;
+    gap: 0.5rem;
+  }
+  .score-topbar {
+    display: grid;
+    gap: 0.45rem 0.75rem;
+    padding-block: 0.65rem;
+    padding-inline: 0.85rem;
+  }
+  .shared-dialog-header {
+    padding: 0.9rem;
+  }
+  .shared-dialog-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.55rem 0.9rem 1rem;
+  }
+  .help-row {
+    grid-template-columns: subgrid;
+    gap: 0.22rem;
+  }
+  .score-controls {
+    inset-inline-end: 10px;
+    inset-block-end: 10px;
+  }
+  .export-dialog-header {
+    padding: 0.85rem;
+  }
+  .export-formats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .export-settings,
+  .export-preview {
+    padding: 0.85rem;
+  }
+  .export-preview-stage {
+    min-block-size: 18rem;
+    padding: 1rem 2rem 2.8rem;
+  }
+}
+@media (max-width: 560px) {
+  .score-topbar {
+    gap: 0.15rem;
+  }
+}
+@media (hover: none) {
+  .score-title-copy {
+    display: none;
+  }
+  .score-controls {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .score-topbar .topbar-action[data-tooltip]::after,
+  .score-annotation-badge-action[data-tooltip]::after,
+  .score-feature-toggle[data-tooltip]::after,
+  .score-annotation-pin-tooltip {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .score-feature-toggle {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+  .score-drawing-size {
+    inline-size: 44px;
+    block-size: 44px;
+    min-block-size: 44px;
+  }
+  .score-drawing-color {
+    inline-size: 44px;
+    block-size: 44px;
+    min-block-size: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto;
+  }
+  .score-loading-note,
+  .score-title-loading-spinner {
+    animation-duration: 3.2s;
+  }
+  .score-controls {
+    transition: none;
+  }
+  .export-dialog {
+    transition: none;
+  }
+  .shared-dialog {
+    transition: none;
+  }
+  .confirm-dialog {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .score-image {
+    --sel: Highlight;
+    --playback: Highlight;
+  }
+  .selection-box,
+  .annotation-box {
+    stroke: Highlight;
+    fill: transparent;
+  }
+}
+
+.export-error {
+  margin-block-end: 0.85rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem;
+  border: 1px solid color-mix(in srgb, #c43b31 30%, var(--rule));
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, #c43b31 7%, var(--paper));
+  color: #b52e25;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+.export-error svg {
+  flex: none;
+}
+.export-error p {
+  margin: 0;
+}
+.export-error button {
+  margin-block-start: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.export-preview-error {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  max-inline-size: 26rem;
+  margin: auto;
+  color: var(--ink-soft);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.export-preview-error svg {
+  color: #b52e25;
+}
+.export-preview-error p {
+  margin: 0;
+}

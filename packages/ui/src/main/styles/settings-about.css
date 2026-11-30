@@ -1,0 +1,362 @@
+
+.settings-page {
+  gap: 14px;
+}
+
+.about-mark {
+  width: 54px;
+  height: 54px;
+}
+
+.about-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.about-list {
+  margin-block-start: 2px;
+}
+
+@media (max-width: 840px) {
+  .app-shell {
+    grid-template-columns: 206px minmax(0, 1fr);
+  }
+
+  .page-content {
+    padding-inline: 22px;
+  }
+
+  .page-header {
+    padding-inline: 22px;
+  }
+}
+
+@container (max-width: 640px) {
+  .settings-row,
+  .agent-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .setting-value {
+    text-align: start;
+  }
+
+  code.setting-value {
+    max-inline-size: 100%;
+  }
+}
+
+@container (max-width: 720px) {
+  .scores-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .score-search {
+    width: 100%;
+  }
+
+  .score-collection.is-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 500px) {
+  .scores-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .score-view-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .score-collection.is-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .score-collection.is-list .score-card {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .score-collection.is-list .score-preview {
+    width: 88px;
+  }
+
+  .score-collection.is-list .score-card-info {
+    gap: 4px;
+  }
+
+  .score-collection.is-list .score-card-actions {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto;
+    transition: none !important;
+  }
+}
+
+.update-version-actions {
+  display: flex;
+  flex: none;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.text-button {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent-text);
+  cursor: pointer;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.text-button:not(:disabled):hover {
+  color: color-mix(in srgb, var(--accent) 72%, var(--text));
+}
+
+.text-button:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.text-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.update-action-icon {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -2px;
+}
+
+.update-action-icon svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+
+.update-header-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.update-header-cancel {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.update-header-cancel::before {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #805900;
+  content: '';
+}
+
+.update-header-cancel svg {
+  position: relative;
+  width: 10px;
+  height: 10px;
+}
+
+.update-header-action {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.update-header-action:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--accent) 52%, transparent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent-text);
+}
+
+.update-header-action:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.secondary-button {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+
+.secondary-button:not(:disabled):hover {
+  background: var(--hover-surface);
+}
+
+.secondary-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.github-token-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 320px);
+  align-items: flex-start;
+}
+
+.update-token-row {
+  align-items: center;
+}
+
+.github-token-control {
+  display: grid;
+  min-inline-size: 0;
+  gap: 6px;
+}
+
+.github-token-row .setting-copy {
+  min-width: 0;
+}
+
+.github-token-heading {
+  display: flex;
+  align-items: center;
+}
+
+.github-token-link {
+  display: grid;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.github-token-link:hover {
+  color: var(--text);
+}
+
+.github-token-link svg {
+  width: 14px;
+  height: 14px;
+}
+
+.github-token-form,
+.github-token-configured {
+  display: flex;
+  min-inline-size: 0;
+  min-height: 30px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.github-token-input {
+  inline-size: 240px;
+  min-inline-size: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.github-token-input:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 1px;
+}
+
+.github-token-input:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.github-token-masked {
+  display: inline-flex;
+  height: 30px;
+  align-items: center;
+  color: var(--text);
+  font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 12px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.github-token-error {
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--danger);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.omr-settings-input {
+  inline-size: 100%;
+}
+
+.omr-settings-inline {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 7px;
+}
+
+.omr-settings-inline .omr-settings-input {
+  flex: 1 1 auto;
+  inline-size: auto;
+}
+
+.omr-settings-actions {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 7px;
+}

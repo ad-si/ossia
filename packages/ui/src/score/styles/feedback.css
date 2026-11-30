@@ -1,0 +1,198 @@
+.score-loading {
+  display: grid;
+  place-items: center;
+  min-block-size: 12rem;
+  margin: 0;
+  padding: 2rem;
+  color: var(--ink-soft);
+}
+.score-loading-state {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 12rem;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.7rem;
+  padding: 2rem;
+  background: var(--score-bed);
+  color: var(--ink-soft);
+}
+.score-scroll > .score-loading-state {
+  block-size: 100%;
+  min-block-size: 100%;
+}
+.page-host > .score-loading-state {
+  position: absolute;
+  inset: 0;
+}
+.score-page-error {
+  position: absolute;
+  inset: 1rem 1rem auto;
+  z-index: 5;
+  margin: 0;
+  padding: 0.75rem;
+  background: var(--paper);
+}
+.score-loading-melody {
+  position: relative;
+  min-inline-size: 6rem;
+  block-size: 48px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.75rem;
+  padding-inline: 1rem;
+}
+.score-loading-melody::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 7px;
+  block-size: 1px;
+  background: color-mix(in srgb, var(--ink-soft) 28%, transparent);
+}
+.score-loading-note {
+  position: relative;
+  z-index: 1;
+  display: block;
+  color: var(--ink-soft);
+  font: 600 24px/1 var(--serif);
+  transform-origin: 50% 100%;
+  animation: score-loading-hop 1.15s ease-in-out infinite;
+}
+.score-loading-note:nth-child(2) {
+  color: var(--accent-text);
+  font-size: 29px;
+  animation-delay: 140ms;
+}
+.score-loading-note:nth-child(3) {
+  animation-delay: 280ms;
+}
+.score-loading-label {
+  font-size: 0.84rem;
+  letter-spacing: 0.015em;
+}
+.score-loading-progress {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@keyframes score-loading-hop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  45% {
+    transform: translateY(-12px) rotate(3deg);
+  }
+  68% {
+    transform: translateY(-5px) rotate(1deg);
+  }
+}
+@keyframes score-loading-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.compare {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: var(--page);
+}
+.compare-pane {
+  min-inline-size: 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.pane-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.45rem 0.65rem;
+  border-block-end: 1px solid var(--rule);
+}
+.pane-bar strong {
+  font-size: 0.86rem;
+}
+.pane-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--score-bed);
+}
+.pane-body > .score-view {
+  flex: 1;
+}
+.pane-body > .score-loading,
+.pane-body > .error {
+  margin: 0;
+  padding: 1rem;
+}
+.score-empty {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+.score-empty-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 4rem;
+  block-size: 4rem;
+  margin-block-end: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+  border-radius: 1.15rem;
+  background: color-mix(in srgb, var(--paper) 68%, transparent);
+  color: var(--accent-text);
+}
+.score-empty h2 {
+  margin: 0;
+  color: var(--ink);
+  font: 650 1.05rem/1.4 var(--sans);
+}
+.score-empty p {
+  max-inline-size: 28rem;
+  margin: 0.5rem 0 0;
+  color: color-mix(in srgb, var(--ink) 68%, var(--score-bed));
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.not-found {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 2rem;
+  text-align: center;
+}
+.not-found-code {
+  margin: 0.5rem 0 0;
+  color: var(--ink-soft);
+  font: 600 0.9rem/1 var(--sans);
+  letter-spacing: 0.18em;
+}
+.not-found h1 {
+  font-size: 1.5rem;
+}
+.not-found a {
+  color: var(--accent-text);
+}

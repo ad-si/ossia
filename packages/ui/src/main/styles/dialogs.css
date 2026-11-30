@@ -1,0 +1,215 @@
+
+.service-dialog {
+  width: min(720px, calc(100% - 40px));
+  max-height: calc(100% - 48px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--page);
+  color: var(--text);
+  box-shadow: 0 20px 70px rgb(0 0 0 / 20%);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-behavior: allow-discrete;
+}
+
+.service-dialog[open]:not([data-closing]) {
+  opacity: 1;
+}
+
+.service-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.service-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 0%);
+  transition-property: background-color, display, overlay;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+.service-dialog[open]:not([data-closing])::backdrop {
+  background: rgb(0 0 0 / 28%);
+}
+
+.service-dialog + .backdrop {
+  background: rgb(0 0 0 / 28%);
+}
+
+@starting-style {
+  .service-dialog[open]:not([data-closing]) {
+    opacity: 0;
+  }
+
+  .service-dialog[open]:not([data-closing])::backdrop {
+    background: rgb(0 0 0 / 0%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .service-dialog {
+    transform: translateY(6px) scale(0.98);
+  }
+
+  .service-dialog[open]:not([data-closing]) {
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    .service-dialog[open]:not([data-closing]) {
+      transform: translateY(6px) scale(0.98);
+    }
+  }
+}
+
+.dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.dialog-heading h2:focus {
+  outline: none;
+}
+
+.dialog-footer {
+  justify-content: flex-end;
+  padding: 12px 24px;
+  border-block-start: 1px solid var(--line);
+}
+.dialog-footer.action-row button {
+  font-size: 14px;
+}
+
+.icon-button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+}
+
+.icon-button:hover {
+  background: var(--hover-surface);
+}
+.icon-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dialog-content {
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+}
+
+.dialog-content .settings-row {
+  flex-wrap: wrap;
+}
+
+.settings-page .settings-row,
+.about-page .settings-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-page .setting-copy,
+.about-page .setting-copy {
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.settings-page .setting-label,
+.about-page .setting-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-page .setting-note,
+.about-page .setting-note {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.settings-page .setting-note[data-tone='warn'] {
+  color: var(--warn);
+}
+
+.settings-page .settings-row > .setting-label,
+.about-page .settings-row > .setting-label {
+  min-inline-size: 0;
+}
+
+.settings-page .segmented,
+.settings-page .settings-select,
+.about-page .segmented {
+  flex: none;
+}
+
+@container (max-width: 640px) {
+  .setting-value-actions {
+    max-width: 100%;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .settings-row {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 580px) {
+  .app-shell {
+    grid-template-columns: 148px minmax(0, 1fr);
+  }
+  .page-header,
+  .page-content {
+    padding-inline: 16px;
+  }
+  .breadcrumb > span {
+    display: none;
+  }
+  .service-dialog .settings-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .service-dialog .setting-value-actions {
+    max-width: 100%;
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service-dialog,
+  .service-dialog::backdrop {
+    transition:
+      opacity 80ms ease-out,
+      background-color 80ms ease-out,
+      display 80ms,
+      overlay 80ms !important;
+    transition-behavior: allow-discrete !important;
+  }
+
+  .spinner {
+    animation: none;
+  }
+}

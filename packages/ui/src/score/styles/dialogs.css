@@ -1,0 +1,180 @@
+.export-dialog {
+  inline-size: min(70rem, calc(100% - 2rem));
+  max-inline-size: 70rem;
+  max-block-size: min(90dvh, 54rem);
+  block-size: min(54rem, calc(100dvh - 2rem));
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(8px) scale(0.985);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    display 160ms allow-discrete,
+    overlay 160ms allow-discrete;
+}
+.shared-dialog {
+  inline-size: min(36rem, calc(100% - 2rem));
+  max-inline-size: 36rem;
+  max-block-size: min(90dvh, 46rem);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(8px) scale(0.985);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    display 160ms allow-discrete,
+    overlay 160ms allow-discrete;
+}
+.shared-dialog:not([open]) {
+  display: none;
+}
+.shared-dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+@starting-style {
+  .shared-dialog[open] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+.shared-dialog-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.05rem 1.2rem 0.9rem;
+  border-block-end: 1px solid var(--rule);
+}
+.shared-dialog-header h2 {
+  margin: 0;
+  outline: none;
+}
+.shared-dialog-close {
+  inline-size: 1.9rem;
+  min-block-size: 1.9rem;
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+}
+.shared-dialog-close:hover {
+  background: color-mix(in srgb, var(--ink) 7%, var(--paper));
+  color: var(--ink);
+}
+.shared-dialog-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
+  align-content: start;
+  column-gap: 0.8rem;
+  padding: 0.7rem 1.2rem 1.2rem;
+  overflow: auto;
+}
+.shared-dialog-group,
+.help-list {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.shared-dialog-group + .shared-dialog-group {
+  margin-block-start: 1rem;
+}
+.shared-dialog-group h3 {
+  grid-column: 1 / -1;
+  margin: 0.75rem 0 0.35rem;
+  color: var(--ink-soft);
+  font: 680 0.7rem/1.2 var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.score-settings-language {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding-block: 0.75rem;
+}
+.score-settings-language select {
+  width: 100%;
+}
+.score-settings-parts {
+  grid-column: 1 / -1;
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.score-settings-parts th,
+.score-settings-parts td {
+  width: 50%;
+  padding: 0.5rem 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.score-settings-parts thead th {
+  color: var(--ink-soft);
+  font: 680 0.7rem/1.2 var(--sans);
+}
+.score-settings-parts tbody tr {
+  border-block-start: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+}
+.score-settings-parts tbody th {
+  font-weight: normal;
+  padding-inline-end: 0.75rem;
+}
+.score-settings-parts select {
+  width: 100%;
+}
+.shared-dialog:modal {
+  overscroll-behavior: contain;
+}
+.shared-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.help-list {
+  margin: 0;
+}
+.help-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding-block: 0.48rem;
+  border-block-start: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+}
+.help-row dt,
+.help-row dd {
+  margin: 0;
+}
+.help-trigger {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.55rem;
+  padding: 0.12rem 0.42rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
+  color: var(--ink);
+  font: 650 0.72rem/1.2 var(--sans);
+  white-space: nowrap;
+}
+.help-row dd {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  text-align: left;
+}

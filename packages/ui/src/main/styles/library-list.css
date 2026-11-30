@@ -1,0 +1,88 @@
+
+.score-collection.is-list .score-card {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.score-collection.is-list .score-preview {
+  width: 116px;
+  aspect-ratio: 4 / 3;
+  padding: 7px;
+  border-radius: 11px;
+}
+
+.score-collection.is-list .score-preview-message {
+  font-size: 10px;
+}
+
+.score-collection.is-list .score-preview-message svg {
+  width: 19px;
+  height: 19px;
+}
+
+.score-collection.is-list .score-card-info {
+  min-height: 44px;
+  padding: 0;
+}
+
+.scores-state {
+  display: grid;
+  min-height: 330px;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.scores-state > svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.4;
+}
+
+.scores-state h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 620;
+}
+
+.scores-state p {
+  max-width: 52ch;
+  margin: 0;
+  font-size: 12px;
+}
+
+.scores-state.is-error > svg,
+.scores-state.is-error h2 {
+  color: var(--danger);
+}
+
+.score-primary-action {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 7px;
+  margin-block-start: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.score-primary-action:hover:not(:disabled) {
+  background: var(--hover-surface);
+}
+
+.score-primary-action svg {
+  width: 15px;
+  height: 15px;
+}
+
+.settings-lan-confirm {
+  margin-block-start: 10px;
+}

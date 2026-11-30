@@ -1,0 +1,238 @@
+
+.skills-page {
+  max-width: 980px;
+  margin: 0 auto;
+  gap: 24px;
+}
+
+.skills-toolbar {
+  position: sticky;
+  top: calc(-1 * var(--page-content-padding-top));
+  z-index: 2;
+  background: var(--page);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+.skills-toolbar-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 6px 0;
+}
+
+.skills-toolbar-actions > button,
+.skills-empty > button,
+.skills-list
+  > li
+  > button:not(
+    .skills-example-button,
+    .skills-custom-description,
+    .icon-button,
+    .switch,
+    .score-delete-button
+  ) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.skills-toolbar-actions > button:hover:not(:disabled),
+.skills-empty > button:hover:not(:disabled),
+.skills-list
+  > li
+  > button:not(
+    .skills-example-button,
+    .skills-custom-description,
+    .icon-button,
+    .switch,
+    .score-delete-button
+  ):hover:not(:disabled) {
+  background: var(--hover-surface);
+}
+
+.skills-list > li > button.skills-add {
+  border-radius: 999px;
+  font-size: 12px;
+}
+.skills-added {
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.skills-added svg {
+  width: 16px;
+  height: 16px;
+}
+.skills-toolbar svg {
+  width: 16px;
+  height: 16px;
+}
+.skills-categories {
+  align-self: stretch;
+  margin-bottom: -1px;
+  display: flex;
+  gap: 24px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.skills-categories::-webkit-scrollbar {
+  display: none;
+}
+.skills-categories button {
+  flex: none;
+  white-space: nowrap;
+  padding: 8px 0 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+}
+.skills-categories button[aria-current] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 650;
+}
+.skills-group {
+  scroll-margin-top: 64px;
+  min-width: 0;
+}
+.skills-group h2 {
+  margin: 0;
+  padding: 8px 0 12px;
+  background: var(--page);
+  font-size: 16px;
+}
+.skills-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.skills-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  min-width: 0;
+}
+.skills-list li + li {
+  border-top: 1px solid var(--line);
+}
+.skills-example-button {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.skills-example-button span,
+.skills-custom-description span,
+.skills-custom-status {
+  color: var(--muted);
+  font-size: 12px;
+}
+.skills-example-button strong {
+  font-weight: 500;
+  line-height: 1.5;
+}
+.skills-example-button:hover strong {
+  color: var(--accent-text);
+}
+.skills-my-dialog .score-delete-button,
+.skills-my-dialog .score-delete-button.is-confirming {
+  border: 0;
+}
+.skills-my-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.skills-my-dialog > .dialog-heading {
+  flex: none;
+}
+.skills-my-dialog > .dialog-content {
+  display: block;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.skills-agent-hint {
+  margin: 0 0 12px;
+}
+.skills-content-with-hint {
+  padding-top: 16px;
+}
+.skills-form-fields .skills-agent-hint {
+  margin-bottom: 0;
+}
+.skills-empty {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px 0;
+  text-align: center;
+}
+.skills-empty p {
+  margin: 0;
+}
+.skills-empty > button svg {
+  width: 16px;
+  height: 16px;
+}
+.skills-empty .skills-empty-art {
+  width: 120px;
+  height: 88px;
+}
+.skills-custom-description {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.skills-custom-description:hover strong {
+  color: var(--accent-text);
+}
+.skills-form-fields {
+  display: grid;
+  gap: 8px;
+}
+.skills-form-fields label:not(:first-child) {
+  margin-top: 8px;
+}
+.skills-form-fields .skills-agent-hint + label {
+  margin-top: 4px;
+}
+.skills-form-dialog .ui-textarea {
+  min-height: 160px;
+}
+.skills-form-dialog label {
+  font-weight: 600;
+}
+.skills-error {
+  color: var(--danger);
+}

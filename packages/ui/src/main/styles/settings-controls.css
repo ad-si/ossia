@@ -1,0 +1,250 @@
+
+.page-content {
+  --page-content-padding-top: 26px;
+  container-type: inline-size;
+  min-height: 0;
+  flex: 1;
+  padding: var(--page-content-padding-top) 32px 40px;
+  overflow-y: auto;
+  scrollbar-color: color-mix(in srgb, var(--text) 18%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+.page-section {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+  width: 100%;
+}
+
+.page-intro {
+  display: grid;
+  gap: 7px;
+}
+
+.page-intro h1,
+.settings-page > h1,
+.page-section > h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 660;
+  letter-spacing: -0.025em;
+}
+
+.page-intro p,
+.page-description {
+  margin: 0;
+  max-inline-size: 68ch;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.page-section h1 svg,
+.settings-page > h1 svg {
+  vertical-align: -2px;
+}
+
+.settings-groups {
+  display: grid;
+  gap: 24px;
+}
+
+.settings-group-title {
+  margin: 0 0 8px 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.settings-list {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.settings-row {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 9px 16px;
+}
+
+.settings-row + .settings-row {
+  border-block-start: 1px solid var(--line);
+}
+
+.setting-label {
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.setting-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.setting-note,
+.hint,
+.settings-note-block {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.settings-note-block {
+  margin: 8px 2px 0;
+}
+
+.setting-value {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+code.setting-value {
+  max-inline-size: 100%;
+  color: var(--text);
+  font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+
+.settings-select {
+  min-width: 132px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--switch-off);
+  box-shadow: var(--switch-ring);
+}
+
+.switch[aria-checked='true'] {
+  background: var(--switch-on);
+}
+
+:root[data-theme='dark'] .switch[aria-checked='true'] span {
+  background: #242017;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .switch[aria-checked='true'] span {
+    background: #242017;
+  }
+}
+
+.switch span {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--switch-thumb);
+  box-shadow: var(--switch-thumb-shadow);
+  transition: transform 160ms ease;
+}
+
+.switch[aria-checked='true'] span {
+  transform: translateX(16px);
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.action-row button {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12px;
+  transition:
+    background-color 120ms ease,
+    transform 100ms ease;
+}
+
+.action-row button:hover:not(:disabled) {
+  background: var(--hover-surface);
+}
+
+.action-row button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.action-row button.text-action {
+  padding-inline: 8px;
+  border-color: transparent;
+  background: transparent;
+  cursor: pointer;
+}
+
+.action-row button.text-action:hover:not(:disabled) {
+  background: var(--hover-surface);
+}
+
+.action-row button.text-action:disabled {
+  cursor: not-allowed;
+}
+
+.storage-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.action-row button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.action-row button.primary {
+  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent-text);
+}
+
+.action-row button.danger {
+  border-color: color-mix(in srgb, var(--danger) 34%, transparent);
+  color: var(--danger);
+}
+
+.confirm-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 5%, var(--surface));
+}
+
+.confirm-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}

@@ -1,0 +1,268 @@
+
+.agent-list {
+  padding: 16px;
+}
+
+.agent-list > .hint {
+  margin-block-end: 0;
+}
+
+.agent-list > .hint:first-child {
+  margin-block-start: 0;
+}
+
+.agent-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding-block-end: 14px;
+}
+
+.agent-heading h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.agent-heading p {
+  margin: 4px 0 0;
+}
+
+.agent-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.agent-chip {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.agent-chip:not(.is-on):hover:not(:disabled) {
+  background: var(--hover-surface);
+}
+
+.agent-chip[aria-disabled='true'] {
+  cursor: default;
+}
+
+.agent-chip.is-on {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+
+.agent-chip.is-selected {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.agent-chip.is-conflict,
+.agent-chip.is-broken,
+.agent-chip.is-update-required {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+}
+
+.agent-chip-icon {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.agent-chip-icon img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.agent-monochrome-icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  forced-color-adjust: none;
+}
+
+.agent-chip-state {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.agent-details {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.agent-guide-entry {
+  margin: 18px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.agent-guide-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.agent-guide-dialog .dialog-content {
+  gap: 12px;
+  padding: 16px 24px;
+}
+
+.agent-guide-load-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.agent-guide-load-error p {
+  margin: 0;
+}
+
+.agent-guide-load-error svg,
+.agent-guide-copy-error svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.agent-guide-copy-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-end: auto;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.agent-guide-prompt {
+  margin: 0;
+  max-height: min(45vh, 420px);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.6;
+  user-select: text;
+}
+
+.agent-details summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.agent-details summary svg {
+  width: 14px;
+  height: 14px;
+}
+
+.agent-detail {
+  display: grid;
+  gap: 9px;
+  margin-block-start: 12px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--page);
+}
+
+.agent-detail.is-selected {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.agent-detail > .hint {
+  margin: 0;
+}
+
+.agent-detail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.agent-detail-head > span,
+.agent-detail-status {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.agent-detail-status {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: help;
+}
+
+.agent-detail-status:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 2px;
+}
+
+.agent-detail dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.agent-detail dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.agent-detail code {
+  font-size: 10px;
+}
+
+.warn {
+  color: var(--warn);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.agent-problems {
+  color: var(--warn);
+  font-size: 12px;
+}
