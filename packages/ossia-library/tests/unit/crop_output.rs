@@ -60,7 +60,25 @@ fn single_file_crop_publishes_to_output_path_without_overwriting() {
     assert_eq!(outcome.files.len(), 1);
     assert_eq!(Path::new(&outcome.files[0].path), target);
     assert_eq!(Path::new(&outcome.directory), target.parent().unwrap());
-    assert!(fs::read_to_string(&target).unwrap().contains("<svg"));
+    let svg = fs::read_to_string(&target).unwrap();
+    let root_start = svg.find("<svg").unwrap();
+    let root_end = root_start + svg[root_start..].find('>').unwrap();
+    let root = &svg[root_start..root_end];
+    let bounds = &outcome.files[0].bounds;
+    let view_box = format!(
+        "viewBox=\"{} {} {} {}\"",
+        bounds.x0,
+        bounds.y0,
+        bounds.x1 - bounds.x0,
+        bounds.y1 - bounds.y0,
+    );
+    assert!(
+        root.contains(&view_box),
+        "crop viewBox missing from SVG root: {root}"
+    );
+    assert!(root.contains(" width=\"") && root.contains(" height=\""));
+    assert!(svg.contains("<clipPath id=\"ossia-crop-clip\" clipPathUnits=\"userSpaceOnUse\">"));
+    assert!(svg.contains("<g clip-path=\"url(#ossia-crop-clip)\">"));
     let original = fs::read(&target).unwrap();
     let error = fixture
         .library

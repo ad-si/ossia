@@ -22,6 +22,7 @@
     "test:ui:native": "pnpm --filter @ossia/ui test:native",
     "verify": "node scripts/verify/verify.mjs",
     "verify:audition": "node scripts/verify/audition-cases.mjs",
+    "verify:crop": "node scripts/verify/crop-cases.mjs",
     "verify:jianpu": "node scripts/verify/jianpu-cases.mjs",
     "verify:musicxml": "node scripts/verify/musicxml-cases.mjs",
     "verify:playback": "node scripts/verify/playback-cases.mjs",

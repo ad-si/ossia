@@ -1,5 +1,13 @@
 [
   {
+    "id": "schumann-melodie",
+    "source": "schumann-melodie.ly",
+    "expect": {
+      "measures": 24,
+      "staves": 2
+    }
+  },
+  {
     "id": "piano-prelude",
     "source": "../playback/piano-prelude.ly",
     "expect": {

@@ -66,6 +66,20 @@ An expected rejection must fail both visual formats and produce no visual pages.
 Run `pnpm build:backend` and `pnpm test:ui:native --grep Jianpu` to check measure
 selection and cross-page playback in the browser.
 
+## Score excerpts
+
+Run `pnpm verify:crop` to render and crop fixed examples covering numbered
+notation, staff notation, guitar tablature and passages across systems. The
+checks compare the exported SVG clipping regions
+with engraved noteheads, chord names and headings in the original pages, and
+check crop bounds and output structure. Inspect the images when changing crop
+logic: these checks share Ossia's measure mapping, do not establish that every
+notation mark is intact, and do not compare the PNG pixels. The suite also runs
+as part of `pnpm verify`.
+Cases are defined in `tests/fixtures/crop/cases.json`; the Rust fixture renderer
+exports the images and geometry, while `scripts/verify/crop-audit.mjs` performs
+the checks. Pass case IDs to `pnpm verify:crop` to run individual cases.
+
 ## Playback fixtures
 
 Each case in `tests/fixtures/playback/cases.json` references a LilyPond source

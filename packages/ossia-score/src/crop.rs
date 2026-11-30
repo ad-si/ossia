@@ -17,6 +17,8 @@ pub struct CropRegion {
     pub page: u32,
     pub bounds: BBox,
     pub staff_space: f64,
+    /// Visible portions of the source within the padded output bounds.
+    pub clip_bounds: Vec<BBox>,
 }
 
 /// Resolve measure or system requests to ink-inclusive page bounds.
@@ -69,6 +71,7 @@ pub fn crop_regions(layout: &ScoreLayout, query: &CropQuery) -> Result<Vec<CropR
             ));
         }
         let mut bounds = None::<BBox>;
+        let mut clip_bounds = Vec::new();
         for (system_index, system) in matching {
             let selected_staff = query.staff.map(|index| {
                 system.staves.get(index).ok_or_else(|| {
@@ -132,12 +135,73 @@ pub fn crop_regions(layout: &ScoreLayout, query: &CropQuery) -> Result<Vec<CropR
                     && element.bbox.y1 >= candidate.y0
                     && element.bbox.y0 <= candidate.y1
                 {
-                    ink.x0 = ink.x0.min(element.bbox.x0);
-                    ink.x1 = ink.x1.max(element.bbox.x1);
+                    if query.measure_range.is_none() {
+                        ink.x0 = ink.x0.min(element.bbox.x0);
+                        ink.x1 = ink.x1.max(element.bbox.x1);
+                    }
                     ink.y0 = ink.y0.min(element.bbox.y0);
                     ink.y1 = ink.y1.max(element.bbox.y1);
                 }
             }
+            let padding = query.padding_staff_spaces * staff_space;
+            ink.y0 -= padding;
+            ink.y1 += padding;
+            // Page headings are not part of the first system's musical ink.
+            for heading in page.objects.iter().filter(|object| {
+                object.kind.starts_with("header-")
+                    && object.bbox.x1 >= x0
+                    && object.bbox.x0 <= x1
+                    && object.bbox.y1 < y0
+            }) {
+                ink.y0 = ink.y0.max(heading.bbox.y1);
+            }
+            // Keep padding and nearby ink from spilling into adjacent systems.
+            if let Some(previous) = system_index
+                .checked_sub(1)
+                .and_then(|i| page.systems.get(i))
+            {
+                if previous.bot < system.top {
+                    ink.y0 = ink.y0.max((previous.bot + system.top) / 2.0);
+                }
+            }
+            if let Some(next) = page.systems.get(system_index + 1) {
+                if system.bot < next.top {
+                    ink.y1 = ink.y1.min((system.bot + next.top) / 2.0);
+                }
+            }
+            // An annotation can straddle the midpoint between systems. Keep its
+            // full bounds when its centre belongs to this system.
+            for object in page.objects.iter().filter(|object| {
+                !object.hit_only && object.kind == "ChordName" && {
+                    let (x, y) = object.bbox.center();
+                    x >= x0
+                        && x <= x1
+                        && y < system.top
+                        && page
+                            .systems
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, other)| y < other.top)
+                            .min_by(|(_, a), (_, b)| a.top.total_cmp(&b.top))
+                            .is_some_and(|(i, _)| i == system_index)
+                }
+            }) {
+                ink.y0 = ink.y0.min(object.bbox.y0 - padding);
+            }
+            clip_bounds.push(BBox {
+                x0: if query.measure_range.is_some() {
+                    x0
+                } else {
+                    ink.x0 - padding
+                },
+                y0: ink.y0,
+                x1: if query.measure_range.is_some() {
+                    x1
+                } else {
+                    ink.x1 + padding
+                },
+                y1: ink.y1,
+            });
             bounds = Some(match bounds {
                 Some(current) => BBox {
                     x0: current.x0.min(ink.x0),
@@ -153,8 +217,6 @@ pub fn crop_regions(layout: &ScoreLayout, query: &CropQuery) -> Result<Vec<CropR
         let padding = query.padding_staff_spaces * staff_space;
         bounds.x0 -= padding;
         bounds.x1 += padding;
-        bounds.y0 -= padding;
-        bounds.y1 += padding;
         if let Some(view_box) = page.view_box {
             bounds.x0 = bounds.x0.max(view_box.x0);
             bounds.y0 = bounds.y0.max(view_box.y0);
@@ -171,6 +233,7 @@ pub fn crop_regions(layout: &ScoreLayout, query: &CropQuery) -> Result<Vec<CropR
             page: page.page,
             bounds,
             staff_space,
+            clip_bounds,
         });
     }
     if regions.is_empty() {

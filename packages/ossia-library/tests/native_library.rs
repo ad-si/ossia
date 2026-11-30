@@ -742,6 +742,16 @@ fn native_scale_expectations_gate_commit_before_output() {
     assert_eq!(first_crop.files[0].page, 1);
     let first_png = fs::read(&first_crop.files[0].path).unwrap();
     assert_eq!(&first_png[..8], b"\x89PNG\r\n\x1a\n");
+    let png_width = u32::from_be_bytes(first_png[16..20].try_into().unwrap());
+    let png_height = u32::from_be_bytes(first_png[20..24].try_into().unwrap());
+    let bounds = &first_crop.files[0].bounds;
+    let expected_height =
+        f64::from(png_width) * (bounds.y1 - bounds.y0).ceil() / (bounds.x1 - bounds.x0).ceil();
+    assert_eq!(png_width, 1200);
+    assert!(
+        (f64::from(png_height) - expected_height).abs() <= 1.0,
+        "PNG height {png_height}, expected {expected_height}, bounds {bounds:?}"
+    );
     let first_sha = first_crop.files[0].sha256.clone();
     let second_crop = library
         .crop_output(

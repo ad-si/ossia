@@ -24,12 +24,11 @@ pub(crate) fn measures(index: &ScoreIndex, layout: &ScoreLayout) -> Option<Engra
         .columns
         .iter()
         .all(|column| column.measure_start.is_none());
-    let numbered_jianpu = crate::is_jianpu_source(index.source())
-        && layout.columns.iter().enumerate().all(|(ordinal, column)| {
-            let number = u32::try_from(ordinal + 1).ok();
-            number.is_some() && column.measure_start == number && column.measure_end == number
-        });
-    if !unnumbered && !numbered_jianpu {
+    let numbered = layout.columns.iter().enumerate().all(|(ordinal, column)| {
+        let number = u32::try_from(ordinal + 1).ok();
+        number.is_some() && column.measure_start == number && column.measure_end == number
+    });
+    if !unnumbered && !numbered {
         return None;
     }
     let mut measures = BTreeMap::<_, Vec<SourceSpan>>::new();

@@ -2,6 +2,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { runAuditionCases } from './audition-cases.mjs';
+import { runCropCases } from './crop-cases.mjs';
 import { runJianpuCases } from './jianpu-cases.mjs';
 import { runPlaybackCases } from './playback-cases.mjs';
 import { fixtureRenderer, fixtures } from './render-fixture.mjs';
@@ -9,6 +10,7 @@ import { runSelectionCases } from './selection-cases.mjs';
 
 /** Run the full verification suite or select playback cases by ID. */
 export async function runVerification(ids = [], { jianpu = true } = {}) {
+  if (!ids.length && runCropCases()) return 1;
   if (!ids.length && jianpu) {
     console.log('Verifying Jianpu fixtures');
     const start = performance.now();

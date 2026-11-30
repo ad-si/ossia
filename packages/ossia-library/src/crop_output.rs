@@ -116,7 +116,7 @@ impl Library {
         if !matches!(request.format, OutputFormat::Svg | OutputFormat::Png) {
             return Err(AppError::invalid("crop output supports only SVG and PNG"));
         }
-        let (snapshot, engine_build_id, render) = match &request.source {
+        let (snapshot, engine_build_id, mut render) = match &request.source {
             OutputSource::Job { job_id } => {
                 let (job, result) = self.checked_job(*job_id)?;
                 let snapshot = self.job_snapshot(job.job_id)?.ok_or_else(not_found)?;
@@ -125,12 +125,9 @@ impl Library {
             }
             OutputSource::Version { version_id } => {
                 let snapshot = self.version_snapshot(*version_id)?;
-                let render = if ossia_score::is_jianpu_source(snapshot.source()) {
-                    self.render_version(engine, snapshot.document_id(), *version_id, context)?
-                        .manifest
-                } else {
-                    self.output_render(engine, &snapshot, None, RenderFormat::Svg, context)?
-                };
+                let render = self
+                    .render_version(engine, snapshot.document_id(), *version_id, context)?
+                    .manifest;
                 (snapshot, engine.build_id().to_owned(), render)
             }
         };
@@ -139,6 +136,28 @@ impl Library {
                 ErrorCode::RuntimeIncompatible,
                 "check again with the current engine before generating PNG",
             ));
+        }
+        if render.options_hash != ossia_engine::render_options_hash(true) {
+            if engine_build_id != engine.build_id() {
+                return Err(AppError::new(
+                    ErrorCode::RuntimeIncompatible,
+                    "check again with the current engine before generating this output",
+                ));
+            }
+            render = engine.compile(
+                &snapshot,
+                &CompileOptions {
+                    formats: vec![RenderFormat::Svg],
+                    point_and_click: true,
+                },
+                &self.artifact_root()?,
+                context,
+            )?;
+            if render.source_hash != *snapshot.source_hash()
+                || render.engine_build_id != engine.build_id()
+            {
+                return Err(storage_error("crop render does not match its snapshot"));
+            }
         }
         if render.pages.is_empty() {
             return Err(compile_error(&render));
@@ -198,6 +217,12 @@ impl Library {
             return Err(AppError::invalid("crop output page must be at least 1"));
         }
         let regions = ossia_score::crop_regions(&layout, &query)?;
+        // Use the annotated render for geometry and the public render for output.
+        let output_render = if ossia_score::is_jianpu_source(snapshot.source()) {
+            render.clone()
+        } else {
+            self.output_render(engine, &snapshot, Some(&render), RenderFormat::Svg, context)?
+        };
         if matches!(destination, CropDestination::File(_)) && regions.len() != 1 {
             return Err(AppError::invalid(
                 "outputPath requires a crop that resolves to exactly one page; use outputDirectory for multi-page crops",
@@ -218,7 +243,7 @@ impl Library {
         let mut files = Vec::new();
         for region in regions {
             context.check()?;
-            let page = render
+            let page = output_render
                 .pages
                 .iter()
                 .find(|page| page.page == region.page)
@@ -228,7 +253,7 @@ impl Library {
                 region.page,
                 drawing,
             )?;
-            let cropped = crop_svg(&svg, region.bounds)?;
+            let cropped = crop_svg(&svg, region.bounds, &region.clip_bounds)?;
             let bytes = match request.format {
                 OutputFormat::Svg => cropped,
                 OutputFormat::Png => {
@@ -323,7 +348,11 @@ impl Library {
     }
 }
 
-fn crop_svg(svg: &[u8], bounds: ossia_score::BBox) -> Result<Vec<u8>> {
+fn crop_svg(
+    svg: &[u8],
+    bounds: ossia_score::BBox,
+    clip_bounds: &[ossia_score::BBox],
+) -> Result<Vec<u8>> {
     let text = std::str::from_utf8(svg).map_err(storage_error)?;
     let start = text
         .find("<svg")
@@ -341,12 +370,28 @@ fn crop_svg(svg: &[u8], bounds: ossia_score::BBox) -> Result<Vec<u8>> {
             Regex::new(r#"(?i)\s(?:width|height|viewBox)\s*=\s*"[^"]*""#)
                 .expect("static SVG attribute regex")
         })
-        .replace_all(&text[..open_end], "")
+        .replace_all(&text[..open_end - 1], "")
         .into_owned();
     let width = (bounds.x1 - bounds.x0).ceil().max(1.0);
     let height = (bounds.y1 - bounds.y0).ceil().max(1.0);
+    let mut clip_id = "ossia-crop-clip".to_owned();
+    while text.contains(&format!("id=\"{clip_id}\"")) || text.contains(&format!("id='{clip_id}'")) {
+        clip_id.push('_');
+    }
+    let rectangles = clip_bounds
+        .iter()
+        .map(|clip| {
+            format!(
+                "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"/>",
+                clip.x0,
+                clip.y0,
+                clip.x1 - clip.x0,
+                clip.y1 - clip.y0
+            )
+        })
+        .collect::<String>();
     let output = format!(
-        "{attributes} width=\"{width}\" height=\"{height}\" viewBox=\"{} {} {} {}\">{}</svg>",
+        "{attributes} width=\"{width}\" height=\"{height}\" viewBox=\"{} {} {} {}\"><defs><clipPath id=\"{clip_id}\" clipPathUnits=\"userSpaceOnUse\">{rectangles}</clipPath></defs><g clip-path=\"url(#{clip_id})\">{}</g></svg>",
         bounds.x0,
         bounds.y0,
         bounds.x1 - bounds.x0,

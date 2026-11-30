@@ -324,11 +324,10 @@ pub fn build_layout(index: &ScoreIndex, pages: &[SvgPage<'_>]) -> Result<ScoreLa
         reason: partial
             .then(|| "partial layout capability; inspect individual pages and columns".into()),
     };
-    if crate::is_jianpu_source(index.source())
-        && layout
-            .columns
-            .iter()
-            .all(|column| column.measure_start.is_none())
+    if layout
+        .columns
+        .iter()
+        .all(|column| column.measure_start.is_none())
         && crate::selection::engraved::measures(index, &layout).is_some()
     {
         for (ordinal, column) in layout.columns.iter_mut().enumerate() {

@@ -172,6 +172,110 @@ fn crop_queries_return_ordered_multi_page_measure_and_system_regions() {
 }
 
 #[test]
+fn measure_crop_stays_within_selected_columns_and_neighboring_systems() {
+    let (source, pages) = rendered("columns-lf");
+    let (_, mut layout) = layout(&source, &pages);
+    let page = &mut layout.pages[0];
+    page.view_box = Some(BBox {
+        x0: 0.0,
+        y0: 0.0,
+        x1: 100.0,
+        y1: 100.0,
+    });
+    page.staff_space = 1.0;
+    page.systems = [10.0, 20.0, 30.0]
+        .into_iter()
+        .map(|top| SystemGeometry {
+            top,
+            bot: top + 4.0,
+            staves: vec![StaffGeometry {
+                top,
+                bot: top + 4.0,
+                x0: 0.0,
+                x1: 100.0,
+            }],
+            bar_xs: vec![0.0, 20.0, 40.0, 100.0],
+        })
+        .collect();
+    page.elements = vec![
+        SvgElement {
+            kind: "path".into(),
+            bbox: BBox {
+                x0: 25.0,
+                y0: 21.0,
+                x1: 50.0,
+                y1: 23.0,
+            },
+            anchor: None,
+        },
+        SvgElement {
+            kind: "rect".into(),
+            bbox: BBox {
+                x0: 25.0,
+                y0: 13.5,
+                x1: 26.0,
+                y1: 14.5,
+            },
+            anchor: None,
+        },
+    ];
+    layout.columns = vec![MeasureColumn {
+        page: page.page,
+        system_index: 1,
+        column_index: 0,
+        x0: 20.0,
+        x1: 40.0,
+        measure_start: Some(1),
+        measure_end: Some(1),
+    }];
+    let region = crop_regions(
+        &layout,
+        &CropQuery {
+            page: Some(1),
+            system_index: None,
+            measure_range: Some(MeasureRange { start: 1, end: 1 }),
+            staff: None,
+            padding_staff_spaces: 2.0,
+        },
+    )
+    .unwrap()
+    .remove(0);
+    assert_eq!((region.bounds.x0, region.bounds.x1), (18.0, 42.0));
+    assert_eq!((region.bounds.y0, region.bounds.y1), (17.0, 27.0));
+    assert_eq!(region.clip_bounds.len(), 1);
+    let clip = region.clip_bounds[0];
+    assert_eq!(
+        (clip.x0, clip.x1, clip.y0, clip.y1),
+        (20.0, 40.0, 17.0, 27.0)
+    );
+    layout.columns.push(MeasureColumn {
+        page: 1,
+        system_index: 2,
+        column_index: 0,
+        x0: 40.0,
+        x1: 60.0,
+        measure_start: Some(2),
+        measure_end: Some(2),
+    });
+    let regions = crop_regions(
+        &layout,
+        &CropQuery {
+            page: Some(1),
+            system_index: None,
+            measure_range: Some(MeasureRange { start: 1, end: 2 }),
+            staff: None,
+            padding_staff_spaces: 2.0,
+        },
+    )
+    .unwrap();
+    assert_eq!(regions[0].clip_bounds.len(), 2);
+    assert_eq!(
+        (regions[0].clip_bounds[1].x0, regions[0].clip_bounds[1].x1),
+        (40.0, 60.0)
+    );
+}
+
+#[test]
 fn invalid_pages_whitespace_staff_gaps_and_off_page_clicks_are_no_hit() {
     let (source, pages) = rendered("polyphonic-pages");
     let (index, layout) = layout(&source, &pages);

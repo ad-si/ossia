@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test, vi } from 'vite-plus/test';
 
 import { runAuditionCases } from '../../../scripts/verify/audition-cases.mjs';
+import { runCropCases } from '../../../scripts/verify/crop-cases.mjs';
 import { runJianpuCases } from '../../../scripts/verify/jianpu-cases.mjs';
 import { runPlaybackCases } from '../../../scripts/verify/playback-cases.mjs';
 import { fixtureRenderer } from '../../../scripts/verify/render-fixture.mjs';
@@ -10,6 +11,7 @@ import { runSelectionCases } from '../../../scripts/verify/selection-cases.mjs';
 import { runVerification } from '../../../scripts/verify/verify.mjs';
 
 vi.mock('../../../scripts/verify/audition-cases.mjs', () => ({ runAuditionCases: vi.fn() }));
+vi.mock('../../../scripts/verify/crop-cases.mjs', () => ({ runCropCases: vi.fn() }));
 vi.mock('../../../scripts/verify/jianpu-cases.mjs', () => ({ runJianpuCases: vi.fn() }));
 vi.mock('../../../scripts/verify/playback-cases.mjs', () => ({ runPlaybackCases: vi.fn() }));
 vi.mock('../../../scripts/verify/render-fixture.mjs', () => ({
@@ -43,6 +45,7 @@ test('renders each source once and shares its data across all three suites', asy
   });
 
   assert.equal(await runVerification(), 0);
+  assert.equal(runCropCases.mock.calls.length, 1);
   assert.equal(runJianpuCases.mock.calls.length, 1);
   assert.deepEqual(fixtureRenderer.mock.calls, [['all']]);
   assert.deepEqual(renderFixture.mock.calls, [[{ source: 'score.ly' }], [{ source: 'other.ly' }]]);
@@ -60,11 +63,19 @@ test('passes selected case IDs to every suite', async () => {
   const ids = ['first', 'second'];
   assert.equal(await runVerification(ids), 0);
   assert.equal(runJianpuCases.mock.calls.length, 0);
+  assert.equal(runCropCases.mock.calls.length, 0);
   for (const suite of [runPlaybackCases, runAuditionCases, runSelectionCases])
     assert.deepEqual(
       suite.mock.calls.map(([ids]) => ids),
       [['first', 'second']],
     );
+});
+
+test('stops when crop regression cases fail', async () => {
+  runCropCases.mockReturnValue(1);
+  assert.equal(await runVerification(), 1);
+  assert.equal(runJianpuCases.mock.calls.length, 0);
+  assert.equal(runPlaybackCases.mock.calls.length, 0);
 });
 
 test('can run the playback suites separately from Jianpu', async () => {
