@@ -1,4 +1,3 @@
-
 .service-dialog {
   width: min(720px, calc(100% - 40px));
   max-height: calc(100% - 48px);
