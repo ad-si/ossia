@@ -7,12 +7,18 @@ description: Create, browse, edit, render, version, export, delete, and recover 
 
 Work with the local Ossia score library through MCP or CLI.
 
-## Read the manual first
+## Start a score task
 
-Before performing score operations, call `ossia_guide` and read its `text`.
-Call it again with `document` set to each relevant linked path to read that
-document. The guide defines workflows, parameters, editing rules, and supported
-formats.
+1. Call `ossia_guide` and read its `text`.
+2. Before opening topic guides or calling score tools, call `ossia_skills_list`
+   (CLI `skills-list`). Match the request against the titles and descriptions of
+   entries with `enabled: true`. Read each matching skill with `ossia_skills_read`
+   (CLI `skills-read '{"id":"…"}'`) and follow its instructions. Check the catalog
+   even when the user gives a score link or describes the task without naming a
+   skill. If nothing matches, use the guide alone.
+3. Call `ossia_guide` with `document` set to each relevant linked path and read
+   the topic guide (CLI `guide --document <path>`). Keep using the selected skill
+   on follow-up turns and check the catalog again when the task changes.
 
 ## CLI fallback
 
