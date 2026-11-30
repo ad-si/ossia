@@ -2,6 +2,7 @@
 .env*
 !.env.example
 /.docs/
+/.demos/
 /.ossia/
 
 # Dependencies and system files
