@@ -40,6 +40,7 @@ fn candidates() -> Vec<PathBuf> {
     paths.extend(scan::common_bin("codex"));
     #[cfg(windows)]
     {
+        paths.extend(msix_candidates(msix::package_roots()));
         for root in scan::program_files("ChatGPT") {
             paths.push(root.join("resources/codex-cli/codex.exe"));
             paths.push(root.join("codex.exe"));
@@ -47,3 +48,18 @@ fn candidates() -> Vec<PathBuf> {
     }
     paths
 }
+
+#[cfg(any(windows, test))]
+fn msix_candidates(roots: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
+    roots
+        .into_iter()
+        .map(|root| root.join("app/resources/codex.exe"))
+        .collect()
+}
+
+#[cfg(windows)]
+mod msix;
+
+#[cfg(test)]
+#[path = "../../tests/codex/detect.rs"]
+mod tests;
