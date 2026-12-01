@@ -96,11 +96,11 @@ Download an installer for macOS (Apple Silicon or Intel) or Windows x64 from [Re
 ### 2. Connect an agent
 
 1. Open Ossia and check that the service is running in the upper-right corner. Start it if necessary.
-2. Under **Integrations → Agent**, click the button to connect Ossia to your agent.
+2. Under **Integrations → Agent**, click the button to connect Ossia to a detected agent.
 
 <img src="docs/readme-assets/agent-en.webp" alt="Agent integration panel" width="720">
 
-Ossia currently supports:
+Ossia can detect and connect these agents directly:
 
 - Codex
 - DeepSeek Harness
@@ -110,6 +110,8 @@ Ossia currently supports:
 - Claude Desktop
 - WorkBuddy
 - Pi
+
+Other agents can also connect manually using the MCP configuration and Skill provided in the connection guide, according to the capabilities they support.
 
 ### 3. Create, import, or edit a score
 

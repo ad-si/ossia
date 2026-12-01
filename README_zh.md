@@ -96,11 +96,11 @@ Ossia 当前提供 macOS（Apple Silicon 或 Intel）和 Windows x64 平台的�
 ### 2. 接入 Agent
 
 1. 启动 Ossia，确认窗口右上角显示「服务运行中」，如果没有则先手动点击启动服务。
-2. 在「接入 → Agent」面板中，点击按钮为你的 Agent 接入 Ossia。
+2. 在「接入 → Agent」面板中，点击按钮为检测到的 Agent 接入 Ossia。
 
 <img src="docs/readme-assets/agent-zh.webp" alt="Agent 接入面板" width="720">
 
-当前 Ossia 支持的 Agent 有：
+Ossia 可检测并直接接入以下 Agent：
 
 - Codex
 - DeepSeek Harness
@@ -110,6 +110,8 @@ Ossia 当前提供 macOS（Apple Silicon 或 Intel）和 Windows x64 平台的�
 - Claude Desktop
 - WorkBuddy
 - Pi
+
+其他 Agent 也可根据自身支持的能力，通过接入指引中的 MCP 配置和 Skill 手动接入。
 
 ### 3. 创建、导入、编辑乐谱
 
