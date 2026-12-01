@@ -13,6 +13,7 @@ import {
   clearBundleOutputs,
   collectNpmLicenses,
   collectRustLicenses,
+  detachDmg,
   inspectPayload,
   packageTarget,
   rustDependencies,
@@ -27,6 +28,35 @@ import {
 function temporaryRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'ossia-package-test-'));
 }
+
+test('DMG detach retries transient failures and reports a persistent error', () => {
+  let attempts = 0;
+  const failure = new Error('resource busy');
+  detachDmg(
+    '/Volumes/test',
+    () => {
+      attempts += 1;
+      if (attempts < 3) throw failure;
+    },
+    () => {},
+  );
+  assert.equal(attempts, 3);
+
+  attempts = 0;
+  assert.throws(
+    () =>
+      detachDmg(
+        '/Volumes/test',
+        () => {
+          attempts += 1;
+          throw failure;
+        },
+        () => {},
+      ),
+    (error) => error === failure,
+  );
+  assert.equal(attempts, 5);
+});
 
 test('private resources stay untracked and out of the source archive', () => {
   const root = temporaryRoot();

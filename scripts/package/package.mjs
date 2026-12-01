@@ -697,6 +697,19 @@ end run
 `;
 }
 
+/** Detach the Finder volume before converting the writable image. */
+export function detachDmg(mount, execute = run, wait = () => spawnSync('sleep', ['1'])) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      execute('hdiutil', ['detach', mount]);
+      return;
+    } catch (error) {
+      if (attempt === 4) throw error;
+      wait();
+    }
+  }
+}
+
 export function createDmg(root, app, destination, { volumeName = 'Ossia' } = {}) {
   const staging = path.join(root, 'dmg-root');
   const writable = path.join(root, 'dmg-writable.dmg');
@@ -769,7 +782,7 @@ export function createDmg(root, app, destination, { volumeName = 'Ossia' } = {})
     if (!fs.existsSync(path.join(mounted, '.DS_Store'))) {
       throw new Error('Finder did not persist the DMG window layout');
     }
-    run('hdiutil', ['detach', mounted, '-quiet']);
+    detachDmg(mounted);
     mounted = undefined;
     run('hdiutil', [
       'convert',
