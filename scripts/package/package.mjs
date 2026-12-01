@@ -498,6 +498,8 @@ export async function waitForStarterPreviews(
 ) {
   const imported = new Set();
   const ready = new Set();
+  let importJob;
+  let importStarted;
   let lastProgress = now();
   while (ready.size < starters.length) {
     const response = await fetcher(`${baseUrl}/api/v1/library/scores?limit=200&offset=0`);
@@ -532,9 +534,35 @@ export async function waitForStarterPreviews(
       }
     }
     if (ready.size === starters.length) return;
-    if (now() - lastProgress >= timeout) {
+    const statusResponse = await fetcher(`${baseUrl}/api/v1/status`);
+    if (!statusResponse.ok)
+      throw new Error(`starter status returned HTTP ${statusResponse.status}`);
+    const status = await statusResponse.json();
+    const currentImport = status.jobs.find((job) => job.kind === 'import-request');
+    if (importJob && currentImport?.jobId !== importJob) {
+      const jobResponse = await fetcher(`${baseUrl}/api/v1/jobs/${encodeURIComponent(importJob)}`);
+      if (!jobResponse.ok) throw new Error(`starter import returned HTTP ${jobResponse.status}`);
+      const { job } = await jobResponse.json();
+      if (job.state !== 'done') {
+        throw new Error(`starter import ${job.state}: ${JSON.stringify(job.error)}`);
+      }
+      importJob = undefined;
+      lastProgress = now();
+    }
+    if (currentImport && currentImport.jobId !== importJob) {
+      importJob = currentImport.jobId;
+      importStarted = now();
+      lastProgress = now();
+    }
+    // Starter imports have their own ten-minute deadline in the backend.
+    const stalled = importJob
+      ? now() - importStarted >= 10 * 60_000
+      : now() - lastProgress >= timeout;
+    if (stalled) {
       const missing = starters.filter(({ title }) => !ready.has(title)).map(({ title }) => title);
-      throw new Error(`timed out waiting for starter previews: ${missing.join(', ')}`);
+      throw new Error(
+        `timed out waiting for starter previews: ${missing.join(', ')}; import job: ${importJob ?? 'none'}`,
+      );
     }
     await pause(200);
   }

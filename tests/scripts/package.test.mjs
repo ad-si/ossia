@@ -65,6 +65,7 @@ test('starter preview verification tracks progress and reports failures', async 
   const scores = [{ title: 'First' }, { title: 'Second' }];
   const response = (value) => ({ ok: true, json: async () => value });
   const fetcher = async (url) => {
+    if (url.endsWith('/status')) return response({ jobs: [] });
     if (url.includes('/scores?')) {
       round += 1;
       return response({
@@ -105,7 +106,7 @@ test('starter preview verification tracks progress and reports failures', async 
   time = 0;
   await assert.rejects(
     waitForStarterPreviews('http://localhost', scores, {
-      fetcher: async () => response({ items: [] }),
+      fetcher: async (url) => response(url.endsWith('/status') ? { jobs: [] } : { items: [] }),
       now: () => time,
       pause: async () => {
         time += 60;
@@ -114,6 +115,35 @@ test('starter preview verification tracks progress and reports failures', async 
     }),
     /timed out.*First, Second/,
   );
+});
+
+test('starter verification follows active imports and reports their errors', async () => {
+  let time = 0;
+  let statusCount = 0;
+  const response = (value) => ({ ok: true, json: async () => value });
+  await assert.rejects(
+    waitForStarterPreviews('http://localhost', [{ title: 'Long score' }], {
+      fetcher: async (url) => {
+        if (url.endsWith('/status')) {
+          statusCount += 1;
+          return response({
+            jobs: statusCount < 4 ? [{ kind: 'import-request', jobId: 'job1' }] : [],
+          });
+        }
+        if (url.includes('/jobs/')) {
+          return response({ job: { state: 'error', error: { message: 'import failed' } } });
+        }
+        return response({ items: [] });
+      },
+      now: () => time,
+      pause: async () => {
+        time += 60;
+      },
+      timeout: 100,
+    }),
+    /import error.*import failed/,
+  );
+  assert.ok(time > 100);
 });
 
 test('private resources stay untracked and out of the source archive', () => {
