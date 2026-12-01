@@ -135,7 +135,7 @@ pub(crate) fn run(
 ) -> Result<Output, AppError> {
     context.check()?;
     let tool = match program.file_stem().and_then(|name| name.to_str()) {
-        Some("lilypond") => "lilypond",
+        Some("lilypond" | "lilytub") => "lilypond",
         Some("convert-ly") => "convert-ly",
         Some("musicxml2ly") => "musicxml2ly",
         Some("midi2ly") => "midi2ly",

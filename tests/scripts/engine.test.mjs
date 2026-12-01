@@ -23,7 +23,11 @@ test('five-target lock declares actual launchers and refuses unbuilt ARM64 packa
   assert.equal(lock.targets['mingw-x86_64'].tools.musicxml2ly.program, 'bin/python.exe');
   assert.deepEqual(lock.targets['mingw-x86_64'].tools.musicxml2ly.args, ['bin/musicxml2ly.py']);
   assert.equal(lock.targets['linux-arm64'].archive, null);
+  assert.equal(lock.targets['mingw-x86_64'].tools.lilypond.program, 'lilytub/bin/lilytub.exe');
+  assert.equal(lock.targets['darwin-arm64'].tools.lilypond.program, 'lilytub/bin/lilytub');
+  assert.match(lock.lilytub.sha256, /^[0-9a-f]{64}$/);
   assert.throws(() => parseLock('{"schemaVersion":2}'));
+  assert.throws(() => parseLock('{"schemaVersion":1,"version":"2.26.0","targets":{}}'));
   assert.throws(() => hostTarget('linux', 's390x'));
   const { roots } = candidateRoots(undefined, { OSSIA_LILYPOND_ROOT: '/explicit/developer/root' });
   assert.deepEqual(roots, [{ src: 'env', dir: '/explicit/developer/root' }]);

@@ -10,8 +10,8 @@ subcommand is given.
   protocol/schema versions.
 - `packages/ossia-score`: pure in-memory analysis. It must not use files, a
   database, the network or LilyPond processes, and must not depend on Tauri.
-- `packages/ossia-engine`: bundled LilyPond toolchain, conversion/compilation,
-  process supervision and render artifacts.
+- `packages/ossia-engine`: bundled LilyTub engraver and LilyPond converters,
+  conversion/compilation, process supervision and render artifacts.
 - `packages/ossia-library`: SQLite, content-addressed snapshots, the public
   `score.ly`, edit ownership, versions and recovery.
 - `packages/ossia-backend`: single-instance local backend, IPC, HTTP, jobs,
