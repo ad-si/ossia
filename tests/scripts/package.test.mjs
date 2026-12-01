@@ -19,6 +19,7 @@ import {
   rustDependencies,
   specFor,
   verifyMaterials,
+  waitForStarterPreviews,
 } from '../../scripts/package/package.mjs';
 import {
   windowsInstallerArgs,
@@ -56,6 +57,63 @@ test('DMG detach retries transient failures and reports a persistent error', () 
     (error) => error === failure,
   );
   assert.equal(attempts, 5);
+});
+
+test('starter preview verification tracks progress and reports failures', async () => {
+  let time = 0;
+  let round = 0;
+  const scores = [{ title: 'First' }, { title: 'Second' }];
+  const response = (value) => ({ ok: true, json: async () => value });
+  const fetcher = async (url) => {
+    if (url.includes('/scores?')) {
+      round += 1;
+      return response({
+        items:
+          round < 2
+            ? []
+            : [
+                { title: 'First', documentId: '1' },
+                ...(round >= 4 ? [{ title: 'Second', documentId: '2' }] : []),
+              ],
+      });
+    }
+    return response({ state: 'ready' });
+  };
+  await waitForStarterPreviews('http://localhost', scores, {
+    fetcher,
+    now: () => time,
+    pause: async () => {
+      time += 60;
+    },
+    timeout: 100,
+  });
+  assert.ok(time > 100);
+
+  await assert.rejects(
+    waitForStarterPreviews('http://localhost', scores, {
+      fetcher: async (url) =>
+        url.includes('/scores?')
+          ? response({ items: [{ title: 'First', documentId: '1' }] })
+          : response({ state: 'failed', error: { message: 'compile failed' } }),
+      now: () => 0,
+      pause: async () => {},
+      timeout: 100,
+    }),
+    /First.*compile failed/,
+  );
+
+  time = 0;
+  await assert.rejects(
+    waitForStarterPreviews('http://localhost', scores, {
+      fetcher: async () => response({ items: [] }),
+      now: () => time,
+      pause: async () => {
+        time += 60;
+      },
+      timeout: 100,
+    }),
+    /timed out.*First, Second/,
+  );
 });
 
 test('private resources stay untracked and out of the source archive', () => {

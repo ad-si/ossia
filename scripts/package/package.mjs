@@ -490,6 +490,56 @@ async function waitFor(check, timeout = 30000) {
   throw new Error('timed out waiting for packaged backend');
 }
 
+/** Wait for starter imports and previews while they continue making progress. */
+export async function waitForStarterPreviews(
+  baseUrl,
+  starters,
+  { fetcher = fetch, now = Date.now, pause = wait, timeout = 150_000 } = {},
+) {
+  const imported = new Set();
+  const ready = new Set();
+  let lastProgress = now();
+  while (ready.size < starters.length) {
+    const response = await fetcher(`${baseUrl}/api/v1/library/scores?limit=200&offset=0`);
+    if (!response.ok) throw new Error(`starter score list returned HTTP ${response.status}`);
+    const page = await response.json();
+    const documents = new Map(page.items.map((score) => [score.title, score.documentId]));
+    for (const { title } of starters) {
+      const documentId = documents.get(title);
+      if (!documentId || ready.has(title)) continue;
+      if (!imported.has(title)) {
+        imported.add(title);
+        lastProgress = now();
+      }
+      const previewResponse = await fetcher(
+        `${baseUrl}/api/v1/library/scores/${encodeURIComponent(documentId)}/preview`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ retry: false }),
+        },
+      );
+      if (!previewResponse.ok) {
+        throw new Error(`starter preview ${title} returned HTTP ${previewResponse.status}`);
+      }
+      const preview = await previewResponse.json();
+      if (preview.state === 'failed') {
+        throw new Error(`starter preview ${title} failed: ${JSON.stringify(preview.error)}`);
+      }
+      if (preview.state === 'ready') {
+        ready.add(title);
+        lastProgress = now();
+      }
+    }
+    if (ready.size === starters.length) return;
+    if (now() - lastProgress >= timeout) {
+      const missing = starters.filter(({ title }) => !ready.has(title)).map(({ title }) => title);
+      throw new Error(`timed out waiting for starter previews: ${missing.join(', ')}`);
+    }
+    await pause(200);
+  }
+}
+
 const EXECUTABLE_NAMES = new Set(['ossia', 'ossia.exe', 'ossia-desktop', 'ossia-desktop.exe']);
 
 export function inspectPayload(root) {
@@ -590,33 +640,7 @@ async function verifyPayload(root, label, entry) {
       const status = JSON.parse(run(executable, ['--home', home, 'status']));
       if (!status.runtime?.webBaseUrl) throw new Error(`${label} status has no webBaseUrl`);
       const starters = JSON.parse(fs.readFileSync(STARTER_MANIFEST, 'utf8')).scores;
-      await waitFor(
-        async () => {
-          const response = await fetch(
-            `http://127.0.0.1:${port}/api/v1/library/scores?limit=200&offset=0`,
-          );
-          if (!response.ok) return false;
-          const page = await response.json();
-          const imported = new Map(page.items.map((score) => [score.title, score.documentId]));
-          for (const starter of starters) {
-            const documentId = imported.get(starter.title);
-            if (!documentId) return false;
-            const previewResponse = await fetch(
-              `http://127.0.0.1:${port}/api/v1/library/scores/${encodeURIComponent(documentId)}/preview`,
-              {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ retry: false }),
-              },
-            );
-            if (!previewResponse.ok) return false;
-            const preview = await previewResponse.json();
-            if (preview.state !== 'ready') return false;
-          }
-          return true;
-        },
-        Math.max(60_000, starters.length * 30_000),
-      );
+      await waitForStarterPreviews(`http://127.0.0.1:${port}`, starters);
     } finally {
       try {
         run(executable, ['--home', home, 'stop']);
