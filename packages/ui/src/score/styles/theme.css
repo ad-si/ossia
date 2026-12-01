@@ -153,10 +153,6 @@ select:disabled {
   opacity: 0.55;
   cursor: default;
 }
-:where(button, select, input, summary, a):focus-visible {
-  outline: 2px solid var(--accent-text);
-  outline-offset: 3px;
-}
 label {
   display: inline-block;
 }

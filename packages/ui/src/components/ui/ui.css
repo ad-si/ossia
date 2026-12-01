@@ -183,10 +183,6 @@
 .ui-slider-thumb:active {
   cursor: grabbing;
 }
-.ui-slider-thumb:focus-visible {
-  outline: 2px solid var(--accent-text);
-  outline-offset: 2px;
-}
 .ui-menu-content {
   z-index: 50;
   min-inline-size: 12rem;

@@ -192,10 +192,6 @@ dialog.skills-example-dialog .skills-demo-result::-webkit-scrollbar {
 .skills-pdf-navigation button:hover:not(:disabled) {
   background: rgb(255 255 255 / 14%);
 }
-.skills-pdf-navigation button:focus-visible {
-  outline: 2px solid white;
-  outline-offset: -3px;
-}
 .skills-pdf-navigation button:disabled {
   color: rgb(255 255 255 / 38%);
   cursor: default;
