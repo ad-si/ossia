@@ -417,10 +417,10 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "violin": {
-      "name": "University of Iowa Solo Violin (2012)",
-      "source": "https://theremin.music.uiowa.edu/MISviolin2012.html",
-      "license": "Unrestricted use",
-      "processing": "Solo violin arco forte samples recorded in an anechoic chamber, normalized to -20 LUFS and converted to OGG Vorbis and MP3.",
+      "name": "FluidR3 GM Violin (MIDI.js Soundfonts)",
+      "source": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js",
+      "license": "CC BY 3.0",
+      "processing": "Benjamin Gleitzman pre-rendered FluidR3 GM violin OGG samples; sustain extended with crossfades, normalized to -20 LUFS and encoded as OGG Vorbis and MP3.",
       "range": [55, 96],
       "samples": [
         {
@@ -428,108 +428,109 @@
           "pitch": 55,
           "ogg": "violin/G3.ogg",
           "mp3": "violin/G3.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulG.G3.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#G3"
         },
         {
           "name": "A3",
           "pitch": 57,
           "ogg": "violin/A3.ogg",
           "mp3": "violin/A3.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulG.A3.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#A3"
         },
         {
           "name": "C4",
           "pitch": 60,
           "ogg": "violin/C4.ogg",
           "mp3": "violin/C4.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulG.C4.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#C4"
         },
         {
           "name": "E4",
           "pitch": 64,
           "ogg": "violin/E4.ogg",
           "mp3": "violin/E4.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulG.E4.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#E4"
         },
         {
           "name": "G4",
           "pitch": 67,
           "ogg": "violin/G4.ogg",
           "mp3": "violin/G4.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulG.G4.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#G4"
         },
         {
           "name": "A4",
           "pitch": 69,
           "ogg": "violin/A4.ogg",
           "mp3": "violin/A4.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulG.A4.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#A4"
         },
         {
           "name": "C5",
           "pitch": 72,
           "ogg": "violin/C5.ogg",
           "mp3": "violin/C5.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulG.C5.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#C5"
         },
         {
           "name": "E5",
           "pitch": 76,
           "ogg": "violin/E5.ogg",
           "mp3": "violin/E5.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulD.E5.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#E5"
         },
         {
           "name": "G5",
           "pitch": 79,
           "ogg": "violin/G5.ogg",
           "mp3": "violin/G5.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulD.G5.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#G5"
         },
         {
           "name": "A5",
           "pitch": 81,
           "ogg": "violin/A5.ogg",
           "mp3": "violin/A5.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulD.A5.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#A5"
         },
         {
           "name": "C6",
           "pitch": 84,
           "ogg": "violin/C6.ogg",
           "mp3": "violin/C6.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulD.C6.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#C6"
         },
         {
           "name": "E6",
           "pitch": 88,
           "ogg": "violin/E6.ogg",
           "mp3": "violin/E6.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulA.E6.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#E6"
         },
         {
           "name": "G6",
           "pitch": 91,
           "ogg": "violin/G6.ogg",
           "mp3": "violin/G6.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulA.G6.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#G6"
         },
         {
           "name": "A6",
           "pitch": 93,
           "ogg": "violin/A6.ogg",
           "mp3": "violin/A6.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulE.A6.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#A6"
         },
         {
           "name": "C7",
           "pitch": 96,
           "ogg": "violin/C7.ogg",
           "mp3": "violin/C7.mp3",
-          "sourceFile": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Violin/Violin.arco.ff.sulE.C7.stereo.aif"
+          "sourceFile": "https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js#C7"
         }
       ],
-      "licenseUrl": "https://theremin.music.uiowa.edu/MIS.html"
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/us/",
+      "attribution": "FluidR3 GM: Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>; MIDI.js Soundfonts pre-rendering: Benjamin Gleitzman."
     }
   }
 }
