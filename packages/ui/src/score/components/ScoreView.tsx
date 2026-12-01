@@ -26,7 +26,7 @@ import { annotationGraphicColors } from '../utils/annotationColors.ts';
 import { isAnnotationModifierPressed } from '../utils/annotationInput.ts';
 import { selectionKey } from '../utils/api.ts';
 import type { Api } from '../utils/api.ts';
-import { DRAWING_COLORS } from '../utils/drawing.ts';
+import { DEFAULT_PEN_COLOR, DRAWING_COLORS } from '../utils/drawing.ts';
 import {
   BASE_PAGE_WIDTH,
   CANVAS_PADDING,
@@ -111,7 +111,7 @@ export function ScoreView({
   drawingMode = null,
   penSize = 4,
   eraserSize = 20,
-  penColor = 'black',
+  penColor = DEFAULT_PEN_COLOR,
 }: Props) {
   const { t } = useI18n();
   const { geometry, error, layouts, missingGeometry, ready } = useScoreViewResources(api, render);

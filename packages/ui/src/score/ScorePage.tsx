@@ -27,7 +27,7 @@ import { useSelection } from './hooks/useSelection.ts';
 import { useVersionRender } from './hooks/useVersionRender.ts';
 import { isEditableKeyboardTarget } from './utils/annotationInput.ts';
 import { makeApi } from './utils/api.ts';
-import { DRAWING_PALETTE, ERASER_SIZES, PEN_SIZES } from './utils/drawing.ts';
+import { DEFAULT_PEN_COLOR, DRAWING_PALETTE, ERASER_SIZES, PEN_SIZES } from './utils/drawing.ts';
 import {
   documentIdFromLocation,
   pushDocumentIdToLocation,
@@ -115,9 +115,9 @@ function ScoreApp({
   const [penColor, setPenColor] = useState<DrawingColor>(() => {
     try {
       const value = localStorage.getItem('ossia:pen-color');
-      return DRAWING_PALETTE.find((color) => color === value) ?? 'black';
+      return DRAWING_PALETTE.find((color) => color === value) ?? DEFAULT_PEN_COLOR;
     } catch {
-      return 'black';
+      return DEFAULT_PEN_COLOR;
     }
   });
   useEffect(() => {

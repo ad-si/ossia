@@ -609,7 +609,7 @@ test('pen colors persist and survive drawing, erasing and reloading', async ({ c
   await page.getByRole('button', { name: '画笔', exact: true }).click();
   const colors = page.getByRole('group', { name: '画笔颜色' });
   await expect(colors.getByRole('button')).toHaveCount(5);
-  await expect(colors.getByRole('button', { name: '黑色' })).toHaveAttribute(
+  await expect(colors.getByRole('button', { name: '黄色' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -654,7 +654,7 @@ test('drawing cursor remains stable and eraser shows its selected circular range
   await pen.click();
   const selectedColor = page
     .getByRole('group', { name: '画笔颜色' })
-    .getByRole('button', { name: '黑色' });
+    .getByRole('button', { name: '黄色' });
   await expect(selectedColor).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await selectedColor.hover();
   await expect(selectedColor).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
