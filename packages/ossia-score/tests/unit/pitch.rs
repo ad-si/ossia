@@ -39,3 +39,19 @@ fn transposed_relative_double_stops_keep_both_pitches() {
         [65, 69]
     );
 }
+
+#[test]
+fn relative_pitch_continues_after_nested_sequential_music() {
+    let source = r#"\relative c'' { c4 a8 g \tuplet 3/2 { c4 c8 } e4 }"#;
+    let span = SourceMap::new(source).span(0, source.len()).unwrap();
+    let result = resolve_pitches(source, span).unwrap();
+    assert_eq!(result.unsupported, None);
+    assert_eq!(
+        result
+            .events
+            .iter()
+            .map(|event| event.pitches[0])
+            .collect::<Vec<_>>(),
+        [72, 69, 67, 72, 72, 76]
+    );
+}

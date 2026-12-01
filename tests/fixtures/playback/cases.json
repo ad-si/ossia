@@ -688,5 +688,30 @@
         "needle": "g4\\fermata"
       }
     ]
+  },
+  {
+    "id": "swing-tuplets",
+    "source": "swing-tuplets.ly",
+    "origin": "Piano excerpt with repeated notes and tuplets in simultaneous voices",
+    "checks": [
+      {
+        "kind": "playhead",
+        "time": 5,
+        "pitch": 76,
+        "needle": "c4 c8 c4 c8 } e4 d8 c8 |\n  c8 a8",
+        "offset": 14
+      },
+      {
+        "kind": "mapped",
+        "time": 13,
+        "pitch": 60,
+        "needle": "c4 c8 } b4"
+      },
+      {
+        "kind": "forward",
+        "from": 0,
+        "to": 14
+      }
+    ]
   }
 ]

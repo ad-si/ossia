@@ -205,7 +205,7 @@ pub fn resolve_pitches(source: &str, span: SourceSpan) -> Result<PitchResult, Ap
     let mut relative = false;
     let mut transpose = 0i32;
     let mut depth = 0usize;
-    let mut states: Vec<(usize, bool, i32, i32)> = Vec::new();
+    let mut states: Vec<(usize, bool, i32, i32, bool)> = Vec::new();
     let mut pending: Option<(bool, i32)> = None;
     let mut pending_transpose = None;
     let mut chord: Option<(usize, Vec<PitchMember>)> = None;
@@ -322,7 +322,7 @@ pub fn resolve_pitches(source: &str, span: SourceSpan) -> Result<PitchResult, Ap
         if t.kind == TokenKind::Brace {
             if t.raw == "{" {
                 depth += 1;
-                states.push((depth, relative, ref_di, transpose));
+                states.push((depth, relative, ref_di, transpose, pending.is_some()));
                 if let Some((rel, new_ref)) = pending.take() {
                     relative = rel;
                     ref_di = new_ref;
@@ -331,11 +331,14 @@ pub fn resolve_pitches(source: &str, span: SourceSpan) -> Result<PitchResult, Ap
                     transpose = transpose.saturating_add(offset);
                 }
             } else {
-                if let Some((_, rel, old_ref, old_transpose)) = states.pop_if(|s| s.0 == depth) {
-                    // The outer expression exposes its final reference; nested wrappers restore the parent.
+                if let Some((_, rel, old_ref, old_transpose, scoped_pitch)) =
+                    states.pop_if(|s| s.0 == depth)
+                {
                     if depth > 1 {
-                        relative = rel;
-                        ref_di = old_ref;
+                        if scoped_pitch {
+                            relative = rel;
+                            ref_di = old_ref;
+                        }
                         transpose = old_transpose;
                     }
                 }
