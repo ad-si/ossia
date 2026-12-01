@@ -11,8 +11,29 @@ use std::{
 mod work;
 mod worker;
 
+#[cfg(test)]
+#[path = "../../tests/unit/jobs.rs"]
+mod tests;
+
 use work::{output_destination, ImportWork, OutputDestination};
 pub(super) use work::{Pending, Work};
+
+fn job_timeout(work: &Work) -> Duration {
+    match work {
+        Work::Import(ImportWork { format, .. }) if format.is_omr() => Duration::from_secs(30 * 60),
+        Work::Import(_) => Duration::from_secs(8 * 60),
+        Work::Output(
+            OutputArgs {
+                format: OutputFormat::Wav,
+                ..
+            },
+            _,
+            _,
+            _,
+        ) => Duration::from_secs(10 * 60),
+        _ => Duration::from_secs(120),
+    }
+}
 
 impl Runtime {
     pub(super) fn enqueue(&self, job: Job, work: Work, preview: bool) -> Result<Job> {
@@ -70,21 +91,7 @@ impl Runtime {
             }
             state.pending = retained;
         }
-        let timeout = match &work {
-            Work::Import(ImportWork { format, .. }) if format.is_omr() => {
-                Duration::from_secs(30 * 60)
-            }
-            Work::Output(
-                OutputArgs {
-                    format: OutputFormat::Wav,
-                    ..
-                },
-                _,
-                _,
-                _,
-            ) => Duration::from_secs(10 * 60),
-            _ => Duration::from_secs(120),
-        };
+        let timeout = job_timeout(&work);
         state.pending.push_back(Pending {
             job: job.clone(),
             work,
