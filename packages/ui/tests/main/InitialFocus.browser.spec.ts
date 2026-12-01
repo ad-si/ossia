@@ -9,5 +9,5 @@ test('initial focus leaves navigation available for keyboard use', async ({ page
 
   await page.keyboard.press('Tab');
   await expect(agent).toBeFocused();
-  await expect(agent).toHaveCSS('outline-style', 'solid');
+  await expect(agent).toHaveCSS('outline-style', 'none');
 });

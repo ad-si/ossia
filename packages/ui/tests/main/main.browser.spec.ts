@@ -28,6 +28,9 @@ test('agent loading failure shows the empty state and an error toast', async ({ 
 test('agent tooltip animates its entry and exit and respects reduced motion', async ({ page }) => {
   await mockManagement(page, { agentConfigError: 'invalid mcp_config.json' });
   await page.goto('/main.html');
+  await page.addStyleTag({
+    content: '.ui-tooltip-content { animation-play-state: paused !important; }',
+  });
   const agent = page.getByRole('button', { name: /DeepSeek Harness/ });
   await agent.hover();
   const tooltip = page.locator('[data-slot="tooltip-content"]');
@@ -49,6 +52,11 @@ test('agent tooltip animates its entry and exit and respects reduced motion', as
   await page.keyboard.press('Escape');
   await expect(tooltip).toHaveAttribute('data-state', 'closed');
   await expect(tooltip).toHaveCSS('animation-name', 'ui-tooltip-exit');
+  await tooltip.evaluate((element) => {
+    const animation = element.getAnimations()[0];
+    if (!animation) throw new Error('Tooltip exit animation is missing');
+    animation.finish();
+  });
   await expect(tooltip).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.mouse.move(0, 0);
