@@ -578,6 +578,84 @@ test('score title menu sorts documents by modified time descending', async ({ co
   await expect(page.getByRole('menuitemradio')).toHaveText(['另一份乐谱', '合成钢琴练习']);
 });
 
+test('score title menu reveals the selected score when opened', async ({ context, page }) => {
+  await mockScoreRuntime(context);
+  let releaseRefresh = () => {};
+  const refresh = new Promise<void>((resolve) => {
+    releaseRefresh = resolve;
+  });
+  let requests = 0;
+  await context.route('**/api/v1/documents?*', async (route) => {
+    requests += 1;
+    if (requests === 2) await refresh;
+    const items = Array.from({ length: 40 }, (_, index) => ({
+      documentId: index === 22 ? firstId : `score-${index}`,
+      title: index === 22 ? '合成钢琴练习' : `乐谱 ${index}`,
+      updatedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 40 - index)).toISOString(),
+    }));
+    return route.fulfill({ json: { items, total: items.length, offset: 0, nextOffset: null } });
+  });
+  await page.goto(`/scores?documentId=${firstId}`);
+  const trigger = page.getByRole('button', { name: /选择乐谱/ });
+  const menu = page.getByRole('menu');
+  const selected = page.getByRole('menuitemradio', { name: '合成钢琴练习' });
+  const position = () =>
+    selected.evaluate((item) => {
+      const menu = item.closest('[role="menu"]')!;
+      const itemRect = item.getBoundingClientRect();
+      const menuRect = menu.getBoundingClientRect();
+      return (itemRect.top + itemRect.height / 2 - menuRect.top) / menuRect.height;
+    });
+
+  await trigger.click();
+  await expect(selected).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(position).toBeGreaterThan(0.2);
+  await expect.poll(position).toBeLessThan(0.5);
+  await menu.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  await page.keyboard.press('Escape');
+  await trigger.click();
+  await expect.poll(position).toBeGreaterThan(0.2);
+  await expect.poll(position).toBeLessThan(0.5);
+  await menu.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  const refreshed = page.waitForResponse('**/api/v1/documents?*');
+  releaseRefresh();
+  await refreshed;
+  await expect.poll(() => menu.evaluate((element) => element.scrollTop)).toBe(0);
+});
+
+test('score title menu reveals selected scores at list boundaries', async ({ context, page }) => {
+  await mockScoreRuntime(context);
+  let selectedIndex = 0;
+  await context.route('**/api/v1/documents?*', (route) => {
+    const items = Array.from({ length: 40 }, (_, index) => ({
+      documentId: index === selectedIndex ? firstId : `score-${index}`,
+      title: index === selectedIndex ? '合成钢琴练习' : `乐谱 ${index}`,
+      updatedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 40 - index)).toISOString(),
+    }));
+    return route.fulfill({ json: { items, total: items.length, offset: 0, nextOffset: null } });
+  });
+  for (const index of [0, 39]) {
+    selectedIndex = index;
+    await page.goto(`/scores?documentId=${firstId}`);
+    await page.getByRole('button', { name: /选择乐谱/ }).click();
+    const selected = page.getByRole('menuitemradio', { name: '合成钢琴练习' });
+    await expect(selected).toHaveAttribute('aria-checked', 'true');
+    await expect
+      .poll(() =>
+        selected.evaluate((item) => {
+          const menu = item.closest('[role="menu"]')!.getBoundingClientRect();
+          const bounds = item.getBoundingClientRect();
+          return bounds.top >= menu.top && bounds.bottom <= menu.bottom;
+        }),
+      )
+      .toBe(true);
+  }
+});
+
 test('score title menu selects a stationary pen tap without a browser click', async ({
   context,
   page,

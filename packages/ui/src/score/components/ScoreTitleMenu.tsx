@@ -1,5 +1,5 @@
 import { Check, ChevronDown, Copy, LoaderCircle, ScrollText } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Button } from '../../components/ui/button.tsx';
 import {
@@ -42,6 +42,17 @@ export function ScoreTitleMenu({
   const pointerSelection = useRef(false);
   const penPress = useRef<{ id: number; x: number; y: number; item: HTMLElement } | null>(null);
   const loadedDocuments = useRef<DocumentSummary[] | null>(null);
+  const revealSelection = useRef(false);
+  const selectedItemRef = useCallback((item: HTMLDivElement | null) => {
+    if (!item || !revealSelection.current) return;
+    const menu = item.closest<HTMLElement>('[role="menu"]');
+    if (!menu) return;
+    const itemBounds = item.getBoundingClientRect();
+    const menuBounds = menu.getBoundingClientRect();
+    menu.scrollTop +=
+      itemBounds.top + itemBounds.height / 2 - menuBounds.top - menu.clientHeight / 3;
+    revealSelection.current = false;
+  }, []);
 
   useEffect(() => {
     if (!copyStatus) return;
@@ -79,7 +90,10 @@ export function ScoreTitleMenu({
       <DropdownMenu
         open={open}
         onOpenChange={(next) => {
-          if (next) pointerSelection.current = false;
+          if (next) {
+            pointerSelection.current = false;
+            revealSelection.current = true;
+          }
           setOpen(next);
         }}
       >
@@ -160,6 +174,7 @@ export function ScoreTitleMenu({
               {documents.map((document) => (
                 <DropdownMenuRadioItem
                   key={document.documentId}
+                  ref={document.documentId === documentId ? selectedItemRef : undefined}
                   value={document.documentId}
                   title={document.title}
                 >
