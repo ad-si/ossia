@@ -1,4 +1,5 @@
 import type { ServerResponse } from 'node:http';
+import { fileURLToPath } from 'node:url';
 
 import react from '@vitejs/plugin-react';
 import { createLogger, defineConfig } from 'vite';
@@ -7,6 +8,17 @@ import type { Connect, Plugin } from 'vite';
 import { createDevProxyLogging } from './dev-proxy.ts';
 
 const devProxyLogging = createDevProxyLogging(createLogger());
+
+function skillResources(): Plugin {
+  return {
+    name: 'ossia-skill-resources',
+    configureServer(server) {
+      server.watcher.add(
+        fileURLToPath(new URL('../ossia-backend/resources/skills', import.meta.url)),
+      );
+    },
+  };
+}
 
 function scoresRoute(): Plugin {
   const pathname = (url: string | undefined) => {
@@ -47,7 +59,7 @@ function scoresRoute(): Plugin {
 export default defineConfig({
   base: './',
   customLogger: devProxyLogging.logger,
-  plugins: [react(), scoresRoute()],
+  plugins: [react(), scoresRoute(), skillResources()],
   build: {
     target: 'es2022',
     outDir: 'dist',

@@ -3,5 +3,8 @@
   "productName": "Ossia Dev",
   "mainBinaryName": "ossia-dev",
   "identifier": "dev.ossia.desktop.dev",
+  "build": {
+    "additionalWatchFolders": ["../../ossia-backend/resources/skills"]
+  },
   "app": {}
 }
