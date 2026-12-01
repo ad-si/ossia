@@ -10,12 +10,9 @@ impl Runtime {
             let state = self.library.get_document(args.document_id)?;
             let jobs = self
                 .library
-                .list_jobs()?
+                .list_active_jobs()?
                 .into_iter()
-                .filter(|job| {
-                    job.document_id == Some(args.document_id)
-                        && matches!(job.state, JobState::Queued | JobState::Running)
-                })
+                .filter(|job| job.document_id == Some(args.document_id))
                 .collect::<Vec<_>>();
             let blocked =
                 state.edit_state != DocumentEditState::Idle || state.dirty || !jobs.is_empty();

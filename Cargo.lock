@@ -3238,6 +3238,7 @@ dependencies = [
  "percent-encoding",
  "reqwest",
  "rmcp",
+ "rusqlite",
  "rustix",
  "schemars 1.2.3",
  "serde",

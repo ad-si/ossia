@@ -5,6 +5,26 @@ use ossia_backend::*;
 use serde_json::json;
 
 #[tokio::test]
+async fn archiving_ignores_historical_job_bodies() {
+    let f = Fixture::new(false).await;
+    let conn = rusqlite::Connection::open(f.root.path().join("library.sqlite")).unwrap();
+    conn.execute(
+        "INSERT INTO jobs(job_id,kind,state,body,created_at,updated_at) VALUES (?1,'test','done','not JSON',0,0)",
+        [JobId::new().to_string()],
+    )
+    .unwrap();
+
+    let result = f.runtime.management_archive_score(DocumentIdArgs {
+        document_id: f.doc.document_id,
+    });
+
+    conn.execute("DELETE FROM jobs WHERE kind='test'", [])
+        .unwrap();
+    assert_eq!(result.unwrap().document_id, f.doc.document_id);
+    f.finish().await;
+}
+
+#[tokio::test]
 async fn management_ipc_lists_scores_previews_and_archive_records() {
     let f = Fixture::new(false).await;
     let page: ManagementScorePage = serde_json::from_value(
