@@ -5,4 +5,4 @@ description: 'Export MusicXML for another notation editor and check important no
 
 # Export MusicXML
 
-Use the saved version and export the editable file. Check the relevant structure directly or re-import a copy if useful. Identify format limitations that affect the request.
+Export the requested saved version as editable MusicXML. Check the requested parts, notation or lyrics in the file itself or by importing it as a copy. If the user asks to keep lyrics, verify their alignment through the final syllable and report losses.

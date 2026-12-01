@@ -5,4 +5,4 @@ description: 'Convert a staff score to numbered notation while retaining its voi
 
 # Convert staff notation to numbered notation
 
-Resolve the correct edition by title. Follow the guide's numbered-notation workflow and compare pitch, onset, duration and voice structure with the source. Inspect essential markings and the rendered score. Keep the original and create a separate score if requested.
+Resolve the saved staff edition and identify its actual hands, instruments or voices. Follow the guide's numbered-notation workflow. Compare sounding pitches, onsets, durations and voice structure with the source, then check the rendered key, octaves and essential markings. Use a separate score when requested.

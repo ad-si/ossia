@@ -10,9 +10,9 @@ export const enUS = {
   skillsAdded: 'Added',
   skillsCustom: 'Custom',
   skillsDescription:
-    'Skills help agents complete specific tasks more efficiently. The skills below are built in, and you can also create custom skills.',
+    'Skills help agents complete tasks more efficiently. Click a built-in skill below to see a demo. You can also create custom skills to refine your own workflow.',
   skillsMineAgentHint:
-    'Agents automatically find and use skills here. You can ask an Agent to create, edit, delete, enable, or disable skills.',
+    'Agents automatically use skills here. You can also ask an Agent to create, edit, delete, enable, or disable skills.',
   skillsEditAgentHint: 'You can ask an Agent to summarize, edit, or improve this skill for you.',
   skillsTitle: 'Skill name',
   skillsTitlePlaceholder: 'For example: Harmony analysis assistant',
@@ -23,6 +23,8 @@ export const enUS = {
   skillsConvert: 'Notation and parts',
   skillsCreate: 'Find and import',
   skillsViewImage: 'View full image',
+  skillsPreviousPage: 'Previous page',
+  skillsNextPage: 'Next page',
   skillsDemo: 'Example demonstration',
   skillsLearn: 'Study scores',
   skillsArrange: 'Arrange',

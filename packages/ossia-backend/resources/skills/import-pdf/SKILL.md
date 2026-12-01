@@ -1,8 +1,8 @@
 ---
 name: import-pdf
-description: 'Turn a multipage score PDF into an editable score and proofread it against the pages.'
+description: 'Import a PDF score and proofread it against the original.'
 ---
 
 # Transcribe a PDF score
 
-Use the available recognition or manual transcription workflow. Proofread the page order, continuity at page boundaries, lyrics, meter and notes against the PDF. Identify any passages that remain unverified.
+Use the available recognition or manual transcription workflow and tell the user which path you used. Proofread in source page order, including the notes, meter and lyric alignment across each page break. Identify unresolved passages by page and measure. When editing lyrics, verify the affected syllables against their notes in the saved score.

@@ -1,4 +1,13 @@
-import { ArrowUp, FileMusic, FileText, LoaderCircle, Plus, X } from 'lucide-react';
+import {
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  FileMusic,
+  FileText,
+  LoaderCircle,
+  Plus,
+  X,
+} from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -26,6 +35,7 @@ export function SkillsExampleDialog({
   const { t, language } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const imageDialog = useRef<HTMLDialogElement>(null);
+  const imageMaskPressed = useRef(false);
   const messages = useRef<HTMLDivElement>(null);
   const preview = useRef<HTMLDivElement>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -33,6 +43,10 @@ export function SkillsExampleDialog({
   const [selectedTurn, setSelectedTurn] = useState<number | null>(null);
   const [skipped, setSkipped] = useState(false);
   const [enlargedImage, setEnlargedImage] = useState<string | undefined>();
+  const [imageIsAttachment, setImageIsAttachment] = useState(false);
+  const [pdfPages, setPdfPages] = useState<string[]>([]);
+  const [pdfPage, setPdfPage] = useState(0);
+  const [pdfName, setPdfName] = useState('');
   const attachment = example.attachment;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let end = 0;
@@ -81,6 +95,13 @@ export function SkillsExampleDialog({
   };
   const displayedImage = scorePath ? imageUrl(scorePath) : undefined;
   const showScore = !!displayedImage;
+  const editingScore = timeline.some(
+    (turn) =>
+      progress >= turn.sentAt &&
+      progress < turn.end &&
+      turn.scoreImage &&
+      turn.scoreImage !== scorePath,
+  );
 
   useEffect(() => {
     if (dialog.current) openDialog(dialog.current, invoker);
@@ -111,6 +132,49 @@ export function SkillsExampleDialog({
     setElapsed(timeline[index]!.start);
     setSkipped(false);
     setSelectedTurn(index);
+  }
+
+  function imageAttachment(path: string) {
+    return (
+      <button
+        type="button"
+        className="skills-demo-attachment-image"
+        aria-label={t('skillsViewImage')}
+        onClick={(event) => {
+          setImageIsAttachment(true);
+          setPdfPages([]);
+          setEnlargedImage(imageUrl(path));
+          if (imageDialog.current) openDialog(imageDialog.current, event.currentTarget);
+        }}
+      >
+        <img src={imageUrl(path)} alt="" />
+      </button>
+    );
+  }
+
+  function openPdf(pages: string[], name: string, invoker: HTMLButtonElement) {
+    setPdfName(name);
+    setPdfPages(pages);
+    setPdfPage(0);
+    if (imageDialog.current) openDialog(imageDialog.current, invoker);
+  }
+
+  function fileAttachment(name: string, pages: string[], className: string) {
+    return pages.length ? (
+      <button
+        type="button"
+        className={`${className} skills-demo-file-preview`}
+        onClick={(event) => openPdf(pages, name, event.currentTarget)}
+      >
+        <FileText aria-hidden="true" />
+        {name}
+      </button>
+    ) : (
+      <div className={className}>
+        <FileText aria-hidden="true" />
+        {name}
+      </div>
+    );
   }
 
   return (
@@ -148,12 +212,15 @@ export function SkillsExampleDialog({
               <Fragment key={index}>
                 {progress >= turn.sentAt && (
                   <div className="skills-demo-user">
-                    {index === 0 && attachment && (
-                      <div className="skills-demo-attachment">
-                        <FileText aria-hidden="true" />
-                        {attachment}
-                      </div>
-                    )}
+                    {turn.promptImage
+                      ? imageAttachment(turn.promptImage)
+                      : index === 0 && attachment
+                        ? fileAttachment(
+                            attachment,
+                            example.attachmentPreview ?? [],
+                            'skills-demo-attachment',
+                          )
+                        : null}
                     {turn.text}
                   </div>
                 )}
@@ -172,6 +239,8 @@ export function SkillsExampleDialog({
                         type="button"
                         className="skills-demo-artifact skills-demo-artifact-file skills-demo-artifact-link"
                         onClick={(event) => {
+                          setImageIsAttachment(false);
+                          setPdfPages([]);
                           setEnlargedImage(imageUrl(turn.scoreImage!));
                           if (imageDialog.current)
                             openDialog(imageDialog.current, event.currentTarget);
@@ -187,6 +256,8 @@ export function SkillsExampleDialog({
                         className="skills-demo-artifact skills-demo-artifact-image"
                         aria-label={t('skillsViewImage')}
                         onClick={(event) => {
+                          setImageIsAttachment(false);
+                          setPdfPages([]);
                           setEnlargedImage(imageUrl(turn.image!));
                           if (imageDialog.current)
                             openDialog(imageDialog.current, event.currentTarget);
@@ -196,22 +267,30 @@ export function SkillsExampleDialog({
                       </button>
                     )}
                     {turn.files.map((file) => (
-                      <div className="skills-demo-artifact skills-demo-artifact-file" key={file}>
-                        <FileText aria-hidden="true" />
-                        <span>{file}</span>
-                      </div>
+                      <Fragment key={file}>
+                        {fileAttachment(
+                          file,
+                          turn.filePreviews?.find((item) => item.name === file)?.pages ?? [],
+                          'skills-demo-artifact skills-demo-artifact-file',
+                        )}
+                      </Fragment>
                     ))}
                   </div>
                 )}
               </Fragment>
             ))}
           </div>
-          {attachment && !firstSent && (
-            <div className="skills-demo-attachment skills-demo-input-attachment">
-              <FileText aria-hidden="true" />
-              {attachment}
+          {current?.promptImage ? (
+            <div className="skills-demo-input-attachment skills-demo-input-attachment-image">
+              {imageAttachment(current.promptImage)}
             </div>
-          )}
+          ) : attachment && !firstSent ? (
+            fileAttachment(
+              attachment,
+              example.attachmentPreview ?? [],
+              'skills-demo-attachment skills-demo-input-attachment',
+            )
+          ) : null}
           <div className="skills-demo-input">
             <span className="skills-demo-input-text">{visibleText}</span>
             <div className="skills-demo-input-toolbar">
@@ -236,21 +315,39 @@ export function SkillsExampleDialog({
                 className="skills-result-open"
                 aria-label={t('skillsViewImage')}
                 onClick={(event) => {
+                  setImageIsAttachment(false);
+                  setPdfPages([]);
                   setEnlargedImage(displayedImage);
                   if (imageDialog.current) openDialog(imageDialog.current, event.currentTarget);
                 }}
               >
-                <img src={displayedImage} alt={t('skillsResult')} />
+                <span className="skills-result-page">
+                  <img src={displayedImage} alt={t('skillsResult')} />
+                </span>
               </button>
             </div>
+            {editingScore && (
+              <div className="agent-edit-frame" aria-hidden="true">
+                <span className="agent-edit-frame-ring" />
+              </div>
+            )}
           </div>
         )}
       </div>
       {createPortal(
         <dialog
           ref={imageDialog}
-          className="service-dialog skills-image-dialog"
+          className={`service-dialog skills-image-dialog${pdfPages.length > 1 ? ' has-pagination' : ''}`}
           aria-labelledby="skills-image-title"
+          onPointerDown={(event) => {
+            imageMaskPressed.current = event.target === event.currentTarget;
+          }}
+          onClick={(event) => {
+            if (imageMaskPressed.current && event.target === event.currentTarget) {
+              void closeDialog(event.currentTarget);
+            }
+            imageMaskPressed.current = false;
+          }}
           onCancel={(event) => {
             event.stopPropagation();
             cancelDialog(event);
@@ -259,7 +356,9 @@ export function SkillsExampleDialog({
         >
           <div className="skills-image-heading">
             <h2 id="skills-image-title" className="visually-hidden" tabIndex={-1} autoFocus>
-              {t('skillsResult')}
+              {pdfPages.length
+                ? pdfName
+                : t(imageIsAttachment ? 'skillsViewImage' : 'skillsResult')}
             </h2>
             <button
               type="button"
@@ -270,7 +369,42 @@ export function SkillsExampleDialog({
               <X />
             </button>
           </div>
-          <img src={enlargedImage} alt={t('skillsResult')} />
+          <img
+            className={
+              pdfPages[pdfPage] === 'import-pdf/assets/source-pdf-1.webp'
+                ? 'skills-pdf-source-page'
+                : undefined
+            }
+            src={pdfPages.length ? imageUrl(pdfPages[pdfPage]!) : enlargedImage}
+            alt={
+              pdfPages.length
+                ? `${pdfName} (${pdfPage + 1}/${pdfPages.length})`
+                : t(imageIsAttachment ? 'skillsViewImage' : 'skillsResult')
+            }
+          />
+          {pdfPages.length > 1 && (
+            <div className="skills-pdf-navigation">
+              <button
+                type="button"
+                aria-label={t('skillsPreviousPage')}
+                disabled={pdfPage === 0}
+                onClick={() => setPdfPage((page) => page - 1)}
+              >
+                <ChevronLeft aria-hidden="true" />
+              </button>
+              <span aria-live="polite" aria-atomic="true">
+                {pdfPage + 1} / {pdfPages.length}
+              </span>
+              <button
+                type="button"
+                aria-label={t('skillsNextPage')}
+                disabled={pdfPage === pdfPages.length - 1}
+                onClick={() => setPdfPage((page) => page + 1)}
+              >
+                <ChevronRight aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </dialog>,
         document.body,
       )}

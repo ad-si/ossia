@@ -1,0 +1,1 @@
+`photo.webp` is a lossless WebP encoding of [Send the Light in Baptist Hymnal](https://commons.wikimedia.org/w/index.php?title=File:Send_the_Light_in_Baptist_Hymnal.jpg&oldid=995709104), photographed by C.r.w.williams and released under CC0 1.0. The photograph is uncropped and has no added markings or obscurations.

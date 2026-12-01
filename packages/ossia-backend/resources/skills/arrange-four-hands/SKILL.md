@@ -5,4 +5,4 @@ description: 'Arrange an existing score for two people at one piano.'
 
 # Arrange for piano four hands
 
-Separate Primo and Secondo and check where their hands will sit. Give both players playable left- and right-hand parts. A simple arrangement can use sparse notes in a supporting hand. Keep the requested theme and rhythm, verify timing and hand positions, and point to specific measures with close positions or crossings. Label the parts and check playback.
+Label Primo and Secondo, with playable parts for both hands of each player. A supporting hand can use sparse notes. Preserve the requested theme and rhythm. Check the four hands' timing, ranges and simultaneous key positions on one keyboard. Point out specific overlaps or tight handoffs and recheck them after revisions.

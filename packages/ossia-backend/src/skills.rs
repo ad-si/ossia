@@ -49,15 +49,36 @@ fn skill_groups() -> Result<Vec<BuiltinSkillGroup>> {
             {
                 return Err(storage(format!("Incomplete demonstration score: {name}")));
             }
-            for path in skill.initial_score.iter().chain(
-                skill
-                    .turns
-                    .iter()
-                    .flat_map(|turn| turn.score_image.iter().chain(turn.image.iter())),
-            ) {
+            for path in skill
+                .initial_score
+                .iter()
+                .chain(skill.attachment_preview.iter())
+                .chain(skill.turns.iter().flat_map(|turn| {
+                    turn.score_image
+                        .iter()
+                        .chain(turn.image.iter())
+                        .chain(turn.prompt_image.iter())
+                        .chain(
+                            turn.file_previews
+                                .iter()
+                                .flat_map(|preview| preview.pages.iter()),
+                        )
+                }))
+            {
                 if BUILTIN_SKILLS.get_file(path).is_none() {
                     return Err(storage(format!("Missing demonstration image: {path}")));
                 }
+            }
+            if (!skill.attachment_preview.is_empty() && skill.attachment.is_none())
+                || skill.turns.iter().any(|turn| {
+                    turn.file_previews.iter().any(|preview| {
+                        preview.pages.is_empty() || !turn.files.contains(&preview.name)
+                    })
+                })
+            {
+                return Err(storage(format!(
+                    "Invalid demonstration file preview: {name}"
+                )));
             }
             if !skills.insert(name) {
                 return Err(storage("Duplicate skill in built-in skill index"));

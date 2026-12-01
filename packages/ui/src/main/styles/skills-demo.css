@@ -147,6 +147,76 @@ dialog.skills-example-dialog .skills-demo-result::-webkit-scrollbar {
   flex: none;
   color: var(--muted);
 }
+.skills-demo-file-preview {
+  color: var(--demo-link);
+  cursor: pointer;
+}
+.skills-demo-attachment.skills-demo-file-preview {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.skills-demo-input-attachment.skills-demo-file-preview {
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.skills-pdf-navigation {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 11px;
+  background: rgb(32 32 36 / 96%);
+  color: #fff;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 24%);
+  transform: translateX(-50%);
+}
+.skills-pdf-navigation button {
+  display: grid;
+  width: 40px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.skills-pdf-navigation button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 14%);
+}
+.skills-pdf-navigation button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+.skills-pdf-navigation button:disabled {
+  color: rgb(255 255 255 / 38%);
+  cursor: default;
+  opacity: 1;
+}
+.skills-pdf-navigation button svg {
+  width: 20px;
+  height: 20px;
+}
+.skills-pdf-navigation span {
+  min-width: 52px;
+  text-align: center;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) {
+  .skills-pdf-navigation button {
+    width: 44px;
+    height: 44px;
+  }
+}
 .skills-demo-artifact-link,
 .skills-demo-artifact-link svg {
   color: var(--demo-link);
@@ -218,10 +288,12 @@ dialog.skills-example-dialog .skills-demo-result::-webkit-scrollbar {
   opacity: 1;
 }
 .skills-demo-browser {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
   border-left: 1px solid var(--line);
   background: var(--surface);
 }
@@ -236,7 +308,7 @@ dialog.skills-example-dialog .skills-demo-result::-webkit-scrollbar {
 .skills-result-open {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   justify-content: flex-start;
   width: 100%;
   min-height: 100%;
@@ -245,7 +317,13 @@ dialog.skills-example-dialog .skills-demo-result::-webkit-scrollbar {
   background: #e6e7eb;
   cursor: zoom-in;
 }
-.skills-result-open img {
+.skills-result-page {
+  position: relative;
+  display: block;
+  width: 100%;
+  flex: none;
+}
+.skills-result-page img {
   display: block;
   width: 100%;
   height: auto;
@@ -272,12 +350,17 @@ dialog.skills-example-dialog .skills-demo-result::-webkit-scrollbar {
 }
 .skills-image-heading {
   position: absolute;
+  z-index: 1;
   inset: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   height: 56px;
   padding: 0 20px;
+  pointer-events: none;
+}
+.skills-image-close {
+  pointer-events: auto;
 }
 .skills-image-heading h2 {
   margin: 0;
@@ -285,13 +368,29 @@ dialog.skills-example-dialog .skills-demo-result::-webkit-scrollbar {
   outline: none;
 }
 .skills-image-dialog img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   display: block;
   width: auto;
   height: auto;
   max-width: calc(100% - 64px);
   max-height: calc(100% - 96px);
   object-fit: contain;
-  margin: 72px auto 24px;
+  transform: translate(-50%, -50%);
+}
+.skills-image-dialog.has-pagination img {
+  top: calc(50% - 20px);
+  max-height: calc(100% - 136px);
+}
+@media (pointer: coarse) {
+  .skills-image-dialog.has-pagination img {
+    top: calc(50% - 28px);
+    max-height: calc(100% - 152px);
+  }
+}
+.skills-image-dialog img.skills-pdf-source-page {
+  clip-path: inset(0 0 1.7%);
 }
 .skills-image-close:hover,
 .skills-image-close:focus-visible {
@@ -313,6 +412,34 @@ dialog.skills-example-dialog .skills-demo-result::-webkit-scrollbar {
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow-wrap: anywhere;
+}
+.skills-demo-attachment-image {
+  display: block;
+  max-width: 190px;
+  margin-bottom: 8px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: zoom-in;
+}
+.skills-demo-attachment-image img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 100px;
+}
+.skills-demo-input-attachment-image {
+  padding: 0;
+  border: 0;
+}
+.skills-demo-input-attachment .skills-demo-attachment-image {
+  max-width: 140px;
+  margin: 0;
+}
+.skills-demo-input-attachment .skills-demo-attachment-image img {
+  max-height: 72px;
 }
 .skills-demo-attachment svg {
   width: 16px;

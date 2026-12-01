@@ -32,11 +32,20 @@ pub struct SkillExampleText {
     pub en_us: String,
 }
 
+/// Rendered pages for a file shown in a demonstration.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+pub struct SkillExampleFilePreview {
+    pub name: String,
+    pub pages: Vec<String>,
+}
+
 /// One exchange in a simplified skill demonstration.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
 pub struct SkillExampleTurn {
     pub prompt: SkillExampleText,
     pub reply: SkillExampleText,
+    #[serde(rename = "promptImage")]
+    pub prompt_image: Option<String>,
     #[serde(rename = "scoreImage")]
     pub score_image: Option<String>,
     #[serde(rename = "scoreTitle")]
@@ -44,6 +53,8 @@ pub struct SkillExampleTurn {
     pub image: Option<String>,
     #[serde(default)]
     pub files: Vec<String>,
+    #[serde(default, rename = "filePreviews")]
+    pub file_previews: Vec<SkillExampleFilePreview>,
 }
 
 /// Embedded skill metadata and its demonstration.
@@ -55,6 +66,8 @@ pub struct BuiltinSkillExample {
     pub description: SkillExampleText,
     pub turns: Vec<SkillExampleTurn>,
     pub attachment: Option<String>,
+    #[serde(default)]
+    pub attachment_preview: Vec<String>,
     pub initial_score: Option<String>,
 }
 

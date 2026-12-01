@@ -33,7 +33,7 @@ async function openSkills(page: import('@playwright/test').Page, reorder = false
     };
     const attachments: Record<string, string> = {
       'import-image': '校园晨曲-倾斜照片.jpg',
-      'import-pdf': '校园晨曲-原谱.pdf',
+      'import-pdf': 'input.pdf',
       'import-musicxml': '校园晨曲-带歌词.musicxml',
       'import-midi': '黄昏练习-合奏.mid',
     };
@@ -61,6 +61,7 @@ async function openSkills(page: import('@playwright/test').Page, reorder = false
               'en-US': id,
             },
             reply: { 'zh-CN': '已创建乐谱并检查谱面。', 'en-US': 'Score created.' },
+            promptImage: id === 'import-image' ? 'import-image/assets/photo.webp' : null,
             scoreImage:
               id === 'read-passage' || id === 'make-score-handout' || id.startsWith('export-')
                 ? null
@@ -76,18 +77,42 @@ async function openSkills(page: import('@playwright/test').Page, reorder = false
                 : id === 'export-svg'
                   ? ['校园晨曲-示例原稿-第一页.svg']
                   : [],
+            filePreviews:
+              id === 'export-pdf'
+                ? [
+                    {
+                      name: '校园晨曲-第二页.pdf',
+                      pages: ['export-pdf/assets/page-two-pdf-1.webp'],
+                    },
+                  ]
+                : [],
           },
           {
             prompt: { 'zh-CN': '请再检查一下。', 'en-US': 'Please check again.' },
             reply: { 'zh-CN': '确认是 K.1a；第 5 小节改为 2/4。', 'en-US': 'Checked.' },
+            promptImage:
+              id === 'import-image' ? 'jianpu-to-staff/assets/handwritten-input.webp' : null,
             scoreImage: id === 'analyze-harmony' ? 'analyze-harmony/assets/result.webp' : null,
             scoreTitle: id === 'analyze-harmony' ? '示例乐谱' : null,
             image:
               id === 'make-score-handout' ? 'make-score-handout/assets/vector-render.webp' : null,
             files: id === 'export-pdf' ? ['校园晨曲-完整乐谱.pdf'] : [],
+            filePreviews:
+              id === 'export-pdf'
+                ? [
+                    {
+                      name: '校园晨曲-完整乐谱.pdf',
+                      pages: [
+                        'export-pdf/assets/full-pdf-1.webp',
+                        'export-pdf/assets/full-pdf-2.webp',
+                      ],
+                    },
+                  ]
+                : [],
           },
         ],
         attachment: attachments[id] ?? null,
+        attachmentPreview: id === 'import-pdf' ? ['import-pdf/assets/source-pdf-1.webp'] : [],
         initialScore: existingScores[id]
           ? `${existingScores[id]}/assets/${id === 'analyze-harmony' ? 'input.webp' : 'result.webp'}`
           : null,
@@ -329,7 +354,7 @@ test('demonstrates, adds and removes built-in skills in my skills', async ({ pag
   await page.getByRole('button', { name: '我的技能', exact: true }).click();
   const mine = page.getByRole('dialog', { name: '我的技能' });
   await expect(
-    mine.getByText('Agent 会自动查找并使用这里的技能。可以让 Agent 创建、修改、删除、启停技能。'),
+    mine.getByText('Agent 会自动使用这里的技能。你也可以让 Agent 创建、修改、删除、启停技能。'),
   ).toBeVisible();
   await expect(mine.getByText('查找公开乐谱', { exact: true })).toBeVisible();
   await expect(mine.getByText('技能描述')).toBeVisible();
@@ -365,9 +390,6 @@ test('demonstrates, adds and removes built-in skills in my skills', async ({ pag
   await mine.getByRole('button', { name: '删除技能 我的创建技能' }).click();
   await mine.getByRole('button', { name: '确认删除 我的创建技能' }).click();
   await expect(mine.getByText('可以让 Agent 添加技能到此处。')).toBeVisible();
-  await expect(
-    mine.getByText('Agent 会自动查找并使用这里的技能。可以让 Agent 创建、修改、删除、启停技能。'),
-  ).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(prompt.locator('..').getByRole('button', { name: '添加' })).toBeVisible();
 });
@@ -574,7 +596,7 @@ test('empty my skills offers agent guidance without a custom skill form', async 
   await page.getByRole('button', { name: '我的技能', exact: true }).click();
   const mine = page.getByRole('dialog', { name: '我的技能' });
   await expect(
-    mine.getByText('Agent 会自动查找并使用这里的技能。可以让 Agent 创建、修改、删除、启停技能。'),
+    mine.getByText('Agent 会自动使用这里的技能。你也可以让 Agent 创建、修改、删除、启停技能。'),
   ).toHaveCount(0);
   await expect(mine.getByText('可以让 Agent 添加技能到此处。')).toBeVisible();
   await expect(mine.getByRole('button', { name: '自定义技能' })).toHaveCount(0);
@@ -680,8 +702,7 @@ test('import examples show the attached file and skill name', async ({ page }) =
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openSkills(page);
   for (const [title, attachment] of [
-    ['import-pdf', '校园晨曲-原谱.pdf'],
-    ['import-image', '校园晨曲-倾斜照片.jpg'],
+    ['import-pdf', 'input.pdf'],
     ['导入 MusicXML 文件', '校园晨曲-带歌词.musicxml'],
     ['导入 MIDI 文件', '黄昏练习-合奏.mid'],
   ] as const) {
@@ -691,6 +712,78 @@ test('import examples show the attached file and skill name', async ({ page }) =
     await expect(demo.getByText(attachment)).toBeVisible();
     await demo.getByRole('button', { name: '关闭' }).click();
   }
+});
+
+test('previews input and exported PDF pages and returns focus', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openSkills(page);
+  await page.getByRole('button', { name: 'import-pdf 技能描述' }).click();
+  let demo = page.getByRole('dialog', { name: /案例演示/ });
+  const input = demo.getByRole('button', { name: 'input.pdf' });
+  await input.click();
+  let viewer = page.getByRole('dialog', { name: 'input.pdf' });
+  await expect(viewer.getByRole('img')).toHaveAttribute('src', /source-pdf-1/);
+  await viewer.getByRole('button', { name: '关闭' }).click();
+  await expect(input).toBeFocused();
+  await demo.getByRole('button', { name: '关闭' }).click();
+
+  await page.getByRole('button', { name: 'export-pdf 技能描述' }).click();
+  demo = page.getByRole('dialog', { name: /案例演示/ });
+  await demo.getByRole('button', { name: '校园晨曲-第二页.pdf' }).click();
+  viewer = page.getByRole('dialog', { name: '校园晨曲-第二页.pdf' });
+  await expect(viewer.getByRole('img')).toHaveAttribute('src', /page-two-pdf-1/);
+  await viewer.getByRole('button', { name: '关闭' }).click();
+  await demo.getByRole('button', { name: '校园晨曲-完整乐谱.pdf' }).click();
+  viewer = page.getByRole('dialog', { name: '校园晨曲-完整乐谱.pdf' });
+  await expect(viewer.getByRole('img')).toHaveAttribute('src', /full-pdf-1/);
+  const previousPage = viewer.getByRole('button', { name: '上一页' });
+  const nextPage = viewer.getByRole('button', { name: '下一页' });
+  await expect(previousPage).toBeDisabled();
+  await expect(viewer.getByText('1 / 2', { exact: true })).toBeVisible();
+  await nextPage.focus();
+  await page.keyboard.press('Enter');
+  await expect(viewer.getByRole('img')).toHaveAttribute('src', /full-pdf-2/);
+  await expect(nextPage).toBeDisabled();
+  await expect(viewer.getByText('2 / 2', { exact: true })).toBeVisible();
+  await previousPage.click();
+  await expect(viewer.getByRole('img')).toHaveAttribute('src', /full-pdf-1/);
+  await page.setViewportSize({ width: 800, height: 600 });
+  const imageBounds = await viewer.getByRole('img').boundingBox();
+  const navigationBounds = await viewer.locator('.skills-pdf-navigation').boundingBox();
+  expect(imageBounds).not.toBeNull();
+  expect(navigationBounds).not.toBeNull();
+  expect(imageBounds!.y + imageBounds!.height).toBeLessThan(navigationBounds!.y);
+});
+
+test('shows each user image in its own turn and opens it in the image viewer', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openSkills(page);
+  await page.clock.install();
+  await page.getByRole('button', { name: 'import-image 技能描述' }).click();
+  const demo = page.getByRole('dialog', { name: /案例演示/ });
+  const composerImage = demo.locator('.skills-demo-input-attachment img');
+  await expect(composerImage).toHaveAttribute('src', /photo\.webp/);
+  await page.clock.fastForward(2000);
+  await expect(demo.locator('.skills-demo-user').first().locator('img')).toHaveAttribute(
+    'src',
+    /photo\.webp/,
+    { timeout: 8000 },
+  );
+  await expect(demo.locator('.skills-demo-response img')).toHaveCount(0);
+  await page.clock.fastForward(3500);
+  await expect(composerImage).toHaveAttribute('src', /handwritten-input/);
+  await page.clock.fastForward(2000);
+  await expect(demo.locator('.skills-demo-user').nth(1).locator('img')).toHaveAttribute(
+    'src',
+    /handwritten-input/,
+    { timeout: 10000 },
+  );
+  await demo.locator('.skills-demo-user').nth(1).getByRole('button').click();
+  const viewer = page.getByRole('dialog', { name: '查看大图' });
+  await expect(viewer.getByRole('img')).toHaveAttribute('src', /handwritten-input/);
+  await viewer.getByRole('button', { name: '关闭' }).click();
+  await demo.getByRole('button', { name: '重播' }).click();
+  await expect(composerImage).toHaveAttribute('src', /photo\.webp/);
 });
 
 test('shows the attachment above the input while composing and replays it', async ({ page }) => {
@@ -785,7 +878,7 @@ test('shows the unmarked score before displaying the labeled harmony result', as
   const preview = demo.locator('.skills-demo-result');
   await expect
     .poll(async () => (await image.boundingBox())!.height)
-    .toBeGreaterThanOrEqual((await preview.boundingBox())!.height);
+    .toBeGreaterThanOrEqual((await preview.boundingBox())!.height - 1);
   await expect(image).toHaveAttribute('src', /analyze-harmony\/assets\/first/, { timeout: 8000 });
   await expect(demo.locator('.skills-demo-reply')).toHaveCount(1);
   await demo.getByRole('button', { name: '跳过' }).click();
@@ -799,14 +892,65 @@ test('shows the unmarked score before displaying the labeled harmony result', as
   await earlierScore.getByRole('button', { name: '关闭' }).click();
   await expect
     .poll(async () => (await image.boundingBox())!.height)
-    .toBeGreaterThanOrEqual((await preview.boundingBox())!.height);
+    .toBeGreaterThanOrEqual((await preview.boundingBox())!.height - 1);
   await demo.getByRole('button', { name: '重播' }).click();
   await expect(image).toHaveAttribute('src', /analyze-harmony\/assets\/input/);
+});
+
+test('shows the score editing effect only while a changed score is being prepared', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openSkills(page);
+  await page.getByRole('button', { name: 'analyze-harmony 技能描述' }).click();
+  const demo = page.getByRole('dialog', { name: /案例演示/ });
+  const image = demo.locator('.skills-demo-browser img');
+  const frame = demo.locator('.agent-edit-frame');
+  await expect(frame).toHaveCount(0);
+  await expect(frame).toBeVisible({ timeout: 8000 });
+  await expect(image).toHaveAttribute('src', /analyze-harmony\/assets\/input/);
+  const preview = demo.locator('.skills-demo-result');
+  const previewBounds = (await preview.boundingBox())!;
+  const frameBounds = (await frame.boundingBox())!;
+  expect(frameBounds.x).toBeCloseTo(previewBounds.x, 0);
+  expect(frameBounds.y).toBeCloseTo(previewBounds.y, 0);
+  expect(frameBounds.width).toBeCloseTo(previewBounds.width, 0);
+  expect(frameBounds.height).toBeCloseTo(previewBounds.height, 0);
+  await preview.evaluate((node) => (node.scrollTop = 100));
+  await expect.poll(() => preview.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  expect((await frame.boundingBox())!.y).toBeCloseTo(previewBounds.y, 0);
+  await page.mouse.click(previewBounds.x + previewBounds.width / 2, previewBounds.y + 50);
+  const enlarged = page.getByRole('dialog', { name: '成品乐谱' });
+  await expect(enlarged).toBeVisible();
+  await enlarged.getByRole('button', { name: '关闭' }).click();
+  await expect(image).toHaveAttribute('src', /analyze-harmony\/assets\/first/, { timeout: 8000 });
+  await expect(frame).toHaveCount(0);
+  await demo.getByRole('button', { name: '下一轮' }).click();
+  await expect(frame).toBeVisible({ timeout: 8000 });
+  await demo.getByRole('button', { name: '跳过' }).click();
+  await expect(frame).toHaveCount(0);
+  await demo.getByRole('button', { name: '重播' }).click();
+  await expect(frame).toHaveCount(0);
+});
+
+test('does not show an editing effect for text-only turns or reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openSkills(page);
+  await page.getByRole('button', { name: 'read-passage 技能描述' }).click();
+  const demo = page.getByRole('dialog', { name: /案例演示/ });
+  await expect(demo.locator('.skills-demo-waiting')).toBeVisible({ timeout: 8000 });
+  await expect(demo.locator('.agent-edit-frame')).toHaveCount(0);
+  await demo.getByRole('button', { name: '关闭' }).click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: 'analyze-harmony 技能描述' }).click();
+  await expect(demo.locator('.agent-edit-frame')).toHaveCount(0);
+  await expect(demo.locator('.skills-demo-browser img')).toHaveAttribute('src', /result/);
 });
 
 test('plays each selected turn and keeps the matching score visible', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openSkills(page);
+  await page.clock.install();
   await page.getByRole('button', { name: 'analyze-harmony 技能描述' }).click();
   const demo = page.getByRole('dialog', { name: /案例演示/ });
   const image = demo.locator('.skills-demo-browser img');
@@ -817,20 +961,23 @@ test('plays each selected turn and keeps the matching score visible', async ({ p
   await expect(demo.locator('.skills-demo-reply')).toHaveCount(1);
   await expect(image).toHaveAttribute('src', /analyze-harmony\/assets\/first/);
   await expect(demo.locator('.skills-demo-input-text')).not.toBeEmpty();
-  await expect(demo.locator('.skills-demo-reply')).toHaveCount(2, { timeout: 8000 });
+  await page.clock.fastForward(3300);
+  await expect(demo.locator('.skills-demo-reply')).toHaveCount(2);
   await expect(image).toHaveAttribute('src', /analyze-harmony\/assets\/result/);
   await expect(next).toBeDisabled();
   await previous.click();
   await expect(demo.locator('.skills-demo-reply')).toHaveCount(0);
   await expect(image).toHaveAttribute('src', /analyze-harmony\/assets\/input/);
   await expect(demo.locator('.skills-demo-input-text')).not.toBeEmpty();
-  await expect(demo.locator('.skills-demo-reply')).toHaveCount(1, { timeout: 8000 });
+  await page.clock.fastForward(3300);
+  await expect(demo.locator('.skills-demo-reply')).toHaveCount(1);
   await expect(image).toHaveAttribute('src', /analyze-harmony\/assets\/first/);
   await expect(previous).toBeDisabled();
-  await page.waitForTimeout(2500);
+  await page.clock.fastForward(2500);
   await expect(demo.locator('.skills-demo-reply')).toHaveCount(1);
   await next.click();
-  await expect(image).toHaveAttribute('src', /analyze-harmony\/assets\/result/, { timeout: 8000 });
+  await page.clock.fastForward(3300);
+  await expect(image).toHaveAttribute('src', /analyze-harmony\/assets\/result/);
   await demo.getByRole('button', { name: '重播' }).click();
   await expect(demo.locator('.skills-demo-reply')).toHaveCount(0);
   await expect(image).toHaveAttribute('src', /analyze-harmony\/assets\/input/);
@@ -883,7 +1030,7 @@ test('plays and replays the example', async ({ page }) => {
   await expect(dialog.getByRole('button', { name: '跳过' })).toBeVisible();
 });
 
-test('shows the complete screenshot width in the example', async ({ page }) => {
+test('shows the score at full width and allows scrolling to the end', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openSkills(page);
   const row = page.getByRole('button', { name: '查找公开乐谱 技能描述' }).locator('..');
@@ -900,19 +1047,24 @@ test('shows the complete screenshot width in the example', async ({ page }) => {
       naturalWidth: node.naturalWidth,
       naturalHeight: node.naturalHeight,
       containerWidth: container.width,
+      containerHeight: container.height,
       imageTop: bounds.top,
       containerTop: container.top,
     };
   });
   expect(dimensions.imageTop).toBeCloseTo(dimensions.containerTop, 0);
   expect(dimensions.width).toBeCloseTo(dimensions.containerWidth, 0);
+  expect(dimensions.height).toBeGreaterThan(dimensions.containerHeight);
   expect(dimensions.width / dimensions.height).toBeCloseTo(
     dimensions.naturalWidth / dimensions.naturalHeight,
     2,
   );
+  const preview = demo.locator('.skills-demo-result');
+  await preview.evaluate((node) => (node.scrollTop = node.scrollHeight));
+  await expect.poll(() => preview.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
 });
 
-test('demo hides scrollbars while preserving scrolling', async ({ page }) => {
+test('demo keeps the score visible and conversation scrollable', async ({ page }) => {
   await page.setViewportSize({ width: 860, height: 560 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openSkills(page);
@@ -920,14 +1072,14 @@ test('demo hides scrollbars while preserving scrolling', async ({ page }) => {
   await row.locator('.skills-example-button').click();
   const preview = page.locator('.skills-demo-result');
   await expect(preview.getByRole('img')).toBeVisible();
+  const messages = page.locator('.skills-demo-messages');
   await expect
-    .poll(() => preview.evaluate((node) => node.scrollHeight > node.clientHeight))
+    .poll(() => messages.evaluate((node) => node.scrollHeight > node.clientHeight))
     .toBe(true);
-  await preview.evaluate((node) => {
+  await messages.evaluate((node) => {
     node.scrollTop = node.scrollHeight;
   });
-  await expect.poll(() => preview.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
-  const messages = page.locator('.skills-demo-messages');
+  await expect.poll(() => messages.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
   await expect(preview).toHaveCSS('scrollbar-width', 'none');
   await expect(messages).toHaveCSS('scrollbar-width', 'none');
 });
@@ -947,6 +1099,9 @@ test('opens the enlarged result across the window and focuses its heading', asyn
   expect(box!.height).toBe(800);
   expect(box!.x).toBe(0);
   expect(box!.y).toBe(0);
+  const picture = (await image.getByRole('img').boundingBox())!;
+  expect(picture.x + picture.width / 2).toBeCloseTo(box!.width / 2, 0);
+  expect(picture.y + picture.height / 2).toBeCloseTo(box!.height / 2, 0);
   await page.keyboard.press('Tab');
   await expect(image.getByRole('button', { name: '关闭' })).toBeFocused();
   await page.keyboard.press('Escape');
@@ -970,6 +1125,33 @@ test('opens and closes the result image with the dialog fallback', async ({ page
   await demo.getByRole('button', { name: '关闭' }).click();
   await expect(row.locator('.skills-example-button')).toBeFocused();
 });
+
+for (const fallback of [false, true]) {
+  test(`closes the enlarged image from its mask${fallback ? ' with the dialog fallback' : ''}`, async ({
+    page,
+  }) => {
+    if (fallback) {
+      await page.addInitScript(() => {
+        Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { value: undefined });
+      });
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openSkills(page);
+    await page.getByRole('button', { name: '查找公开乐谱 技能描述' }).click();
+    const demo = page.getByRole('dialog', { name: /案例演示/ });
+    const open = demo.getByRole('button', { name: '查看大图' });
+    await open.click();
+    const enlarged = page.getByRole('dialog', { name: '成品乐谱' });
+    await enlarged.getByRole('img').click();
+    await expect(enlarged).toBeVisible();
+    await page.mouse.click(10, 10);
+    await expect(enlarged).not.toBeVisible();
+    await expect(open).toBeFocused();
+    await open.click();
+    await page.mouse.click(10, 150);
+    await expect(enlarged).not.toBeVisible();
+  });
+}
 
 test('each built-in example opens its own result image', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });

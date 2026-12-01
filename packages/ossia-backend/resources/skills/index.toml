@@ -4,69 +4,59 @@ category = "create"
 [[groups.skills]]
 id = "create-score"
 title = { "zh-CN" = "查找公开乐谱", "en-US" = "Find publicly available scores" }
-description = { "zh-CN" = "从公开的可靠乐谱来源按曲名、版本和编制找谱，并导入 Ossia。", "en-US" = "Find an existing work by title, catalog number or instrumentation and import a verified edition." }
+description = { "zh-CN" = "从公开的可靠乐谱来源按曲名、版本和编制找谱并导入。", "en-US" = "Find an existing work by title, catalog number or instrumentation and import a verified edition." }
 turns = [
-  { prompt = { "zh-CN" = "帮我找 K.1a《小行板》的键盘原作谱，并导入 Ossia 做练习谱。", "en-US" = "Find a publicly available keyboard score of Mozart’s Andante, K. 1a, and import it as a practice score." }, reply = { "zh-CN" = "已导入 K.1a 键盘谱。谱源：Noctave 自由乐谱库；该版本的谱面和 MusicXML 标注为 CC0 1.0。", "en-US" = "Imported the K. 1a keyboard score from Noctave’s free score library. Its engraving and MusicXML are marked CC0 1.0." }, scoreImage = "create-score/assets/result.webp", scoreTitle = "K.1a · 小行板练习" },
+  { prompt = { "zh-CN" = "帮我找一份莫扎特《C大调小行板》K.1a 的钢琴谱。", "en-US" = "Find a piano score of Mozart’s Andante in C major, K. 1a." }, reply = { "zh-CN" = "已找到并导入莫扎特《C大调小行板》K.1a。全曲一页、10 小节，可以播放。乐谱取自意大利维基百科的公开谱源，曲名和编号与《新莫扎特全集》目录一致。谱源：https://it.wikipedia.org/wiki/Speciale:PermaLink/147677329", "en-US" = "Found and imported Mozart’s Andante in C major, K. 1a. The ten-measure piano score fits on one page and can be played. The score comes from Italian Wikipedia, and its title and catalog number match the Neue Mozart-Ausgabe. Source: https://it.wikipedia.org/wiki/Speciale:PermaLink/147677329" }, scoreImage = "create-score/assets/first.webp", scoreTitle = "莫扎特《C大调小行板》K. 1a" },
 ]
 
 [[groups.skills]]
 id = "import-pdf"
 title = { "zh-CN" = "导入 PDF 乐谱", "en-US" = "Import a PDF score" }
-description = { "zh-CN" = "把有谱面的多页 PDF 转成可编辑的乐谱，并按原 PDF 校对。", "en-US" = "Turn a multipage score PDF into an editable score and proofread it against the pages." }
+description = { "zh-CN" = "导入 PDF 乐谱，并对照原谱校对。", "en-US" = "Import a PDF score and proofread it against the original." }
 turns = [
-  { prompt = { "zh-CN" = "我这份两页的校园晨曲 PDF 要在 Ossia 改歌词。能导成可编辑乐谱，叫《校园晨曲 · PDF 转写》吗？请别把页序弄反。", "en-US" = "Import this two-page school song PDF as an editable score and keep the pages and lyrics in order." }, reply = { "zh-CN" = "已保存八小节可编辑乐谱，并核对了页序、跨页衔接和歌词。", "en-US" = "Saved an eight-measure editable score with the lyrics and page order checked." }, scoreImage = "import-pdf/assets/result.webp", scoreTitle = "校园晨曲 · PDF 转写" },
+  { prompt = { "zh-CN" = "请把这份 PDF 转成乐谱，保留双手和谱面记号，并核对音符和节奏。", "en-US" = "Please turn this PDF into a score, preserving both hands and the notation, and check the notes and rhythm." }, reply = { "zh-CN" = "在线识谱未启用；我根据 PDF 页面预览手工转写并保存了 44 小节。已抽查部分小节的音高、时值、八度记号和延音，其余音符仍需核对。随后将踏板记号改为括线，图中为调整后的版本。", "en-US" = "Online recognition was disabled, so I transcribed the PDF page preview by hand and saved 44 measures. I checked selected measures for pitch, duration, octave markings, and ties; the remaining notes still need proofreading. The pedal markings were subsequently changed to brackets; the image shows the revised version." }, scoreImage = "import-pdf/assets/silksong-bracket-result.webp", scoreTitle = "Silksong Theme" },
 ]
-attachment = "校园晨曲-原谱.pdf"
+attachment = "Silksong Theme.pdf"
+attachmentPreview = ["import-pdf/assets/source-pdf-1.webp"]
 
 [[groups.skills]]
 id = "import-image"
 title = { "zh-CN" = "导入图片乐谱", "en-US" = "Import a score image" }
-description = { "zh-CN" = "把实拍或倾斜的乐谱图片转写成可编辑谱，逐小节校对。", "en-US" = "Transcribe a photographed score and proofread the result against the image." }
+description = { "zh-CN" = "转写实拍或倾斜的乐谱图片，逐小节校对。", "en-US" = "Transcribe a photographed score and proofread the result against the image." }
 turns = [
-  { prompt = { "zh-CN" = "我只有这张拍得有点斜的乐谱照片。请把第一页识别成可编辑谱，叫《校园晨曲 · 图片转写》。认不清的地方告诉我。", "en-US" = "Turn this slightly tilted photo of a score into an editable score. Tell me if anything is unclear." }, reply = { "zh-CN" = "已转写图中的四个小节，并对照照片核对音符、拍号和歌词。", "en-US" = "Transcribed the four measures and checked the notes, meter and lyrics against the photo." }, scoreImage = "import-image/assets/result.webp", scoreTitle = "校园晨曲 · 图片转写" },
+  { prompt = { "zh-CN" = "请把这张照片中可见的整页乐谱转写出来，包括全部声部、歌词和可见记号。页面末尾接着下一页，请保留未完结的边界，不要补写照片以外的内容。", "en-US" = "Please transcribe the entire page visible in this photo, including all parts, lyrics, and visible markings. The page continues onto the next one, so leave the ending open and do not add anything outside the photo." }, reply = { "zh-CN" = "当前未启用在线识谱，我对照照片手工转写并保存了这一页：四行双谱表、四段歌词和低声部应答词，以及可见的反复记号。末尾接下一页，保留未完结状态。", "en-US" = "Online recognition is disabled, so I transcribed and saved the page by hand from the photo: four systems with both staves, four verses, the lower-part responses, and the visible repeat markings. The ending remains open where the page continues." }, promptImage = "import-image/assets/photo.webp", scoreImage = "import-image/assets/first.webp", scoreTitle = "Send the Light" },
+  { prompt = { "zh-CN" = "照片里的上下谱表没有连谱花括号，首轮结果多了花括号。请按原图去掉并保存。", "en-US" = "The photo has no brace connecting the upper and lower staves, but the first result does. Please remove it and save the score." }, reply = { "zh-CN" = "已去掉四行谱表左侧的花括号并保存，检查了预览；播放音符和时值与上一版一致。", "en-US" = "Removed the braces from the four systems and saved the score. I checked the preview and confirmed that playback pitches and durations match the previous version." }, scoreImage = "import-image/assets/revised.webp", scoreTitle = "Send the Light" },
 ]
-attachment = "校园晨曲-倾斜照片.jpg"
+attachment = "source.jpg"
 
 [[groups.skills]]
 id = "import-musicxml"
 title = { "zh-CN" = "导入 MusicXML 文件", "en-US" = "Import a MusicXML file" }
 description = { "zh-CN" = "导入 MusicXML 或压缩 MXL 并保留关键声部、歌词与结构。", "en-US" = "Import a MusicXML or MXL score and check its parts, lyrics or other important structure." }
 turns = [
-  { prompt = { "zh-CN" = "我从别的制谱软件拿到这份带歌词的 MusicXML。导入成《校园晨曲 · MusicXML 导入》，歌词要在对的音上。", "en-US" = "Import this MusicXML score and make sure the lyrics stay with the right notes." }, reply = { "zh-CN" = "已导入 MusicXML，并逐音核对歌词附着。", "en-US" = "Imported the score and checked lyric alignment note by note." }, scoreImage = "import-musicxml/assets/result.webp", scoreTitle = "校园晨曲 · MusicXML 导入" },
-  { prompt = { "zh-CN" = "把第一句歌词每个音节对应的音列出来看看。", "en-US" = "List the note corresponding to each syllable of the first lyric line." }, reply = { "zh-CN" = "第一句从第 1–4 小节依次是：Morn–ing–bells–are 对应 C4–D4–E4–G4；ring–ing–in–the 对应 A4–G4–E4–D4；sun–come–and–sing 对应 E4–F4–G4–A4；with–me 对应 G4–E4。", "en-US" = "Measures 1–4 pair Morn–ing–bells–are with C4–D4–E4–G4; ring–ing–in–the with A4–G4–E4–D4; sun–come–and–sing with E4–F4–G4–A4; and with–me with G4–E4." } },
+  { prompt = { "zh-CN" = "请导入这份巴赫 BWV 66.6 的 MusicXML，保留四个声部和原谱记号，核对是否有变化；谱面上也标出编号和作曲家。", "en-US" = "Import this MusicXML of Bach’s BWV 66.6, preserving all four parts and notation. Check for changes and add the catalog number and composer to the score." }, reply = { "zh-CN" = "已导入一页四声部总谱。原文件没有标题和作曲家字段，已补上 BWV 66.6 和巴赫。逐声部核对了 165 个记谱音符的音高与时值，以及弱起、两处延音线和六个延长号；添加标题前后的回放一致。", "en-US" = "Imported the four-part score on one page. The source had no title or composer fields, so I added BWV 66.6 and Bach. I checked the pitches and durations of all 165 written notes by part, the pickup, two ties, and six fermatas; playback matches before and after adding the title." }, scoreImage = "import-musicxml/assets/bwv66-6-titled-page-1.webp", scoreTitle = "巴赫 BWV 66.6 总谱" },
 ]
-attachment = "校园晨曲-带歌词.musicxml"
+attachment = "bach-bwv66-6.musicxml"
 
 [[groups.skills]]
 id = "import-midi"
 title = { "zh-CN" = "导入 MIDI 文件", "en-US" = "Import a MIDI file" }
-description = { "zh-CN" = "把录制或合奏 MIDI 转成可读、可编辑的记谱。", "en-US" = "Import a MIDI performance and organize it into an editable, readable score." }
+description = { "zh-CN" = "把录制或合奏 MIDI 整理成易读的乐谱。", "en-US" = "Import a MIDI performance and organize it into a readable score." }
 turns = [
-  { prompt = { "zh-CN" = "请把这段合奏 MIDI 放进 Ossia，叫《黄昏练习 · MIDI 记谱》。希望能读出长笛和大提琴两行，以及四四拍的节奏。", "en-US" = "Import this duet MIDI as a 4/4 score with readable flute and cello staves." }, reply = { "zh-CN" = "已导入两条 MIDI 轨道，分别为长笛和大提琴；开头是四四拍。当前谱面两行仍显示原轨道名。", "en-US" = "Imported the flute and cello MIDI tracks and checked the opening 4/4 meter. Both staves still show the original track name." }, scoreImage = "import-midi/assets/first.webp", scoreTitle = "黄昏练习 · MIDI 记谱" },
-  { prompt = { "zh-CN" = "第一小节应该怎么数？标题和乐器名也请用中文。", "en-US" = "How should I count the first measure? Please use Chinese for the title and instrument names." }, reply = { "zh-CN" = "第一小节两行都是四分音符，按「1、2、3、4」数；中文标题和乐器名已保存。", "en-US" = "Both staves use quarter notes in the first measure: count 1, 2, 3, 4. The Chinese title and instrument names are saved." }, scoreImage = "import-midi/assets/result.webp", scoreTitle = "黄昏练习 · MIDI 记谱" },
+  { prompt = { "zh-CN" = "把这份巴赫《C 大调前奏曲》BWV 846 的 MIDI 整理成清晰的钢琴谱，保留全曲和两条演奏轨道。", "en-US" = "Turn this MIDI of Bach’s Prelude in C major, BWV 846 into a clear piano score. Keep the complete piece and both performance tracks." }, reply = { "zh-CN" = "已整理为三页钢琴谱，共 35 小节。两条演奏轨均已保留；逐音核对了 549 个音的音高、起音和时值，与原 MIDI 一致。", "en-US" = "The piece is now arranged as a three-page piano score with 35 measures. Both performance tracks are preserved. I checked the pitch, onset, and duration of all 549 notes against the original MIDI; they match." }, scoreImage = "import-midi/assets/bwv846-page-1.webp", scoreTitle = "巴赫《C 大调前奏曲》BWV 846" },
 ]
-attachment = "黄昏练习-合奏.mid"
+attachment = "bwv846.mid"
 
 [[groups]]
 category = "learn"
 
 [[groups.skills]]
 id = "read-passage"
-title = { "zh-CN" = "读懂指定乐段", "en-US" = "Read a passage of notation" }
-description = { "zh-CN" = "读懂现有乐谱中指定小节的节奏、连线、休止或落键。", "en-US" = "Explain the rhythms, ties, rests or playing actions in specified measures of an existing score." }
+title = { "zh-CN" = "读谱与分段练习", "en-US" = "Read and practice a passage" }
+description = { "zh-CN" = "读懂指定乐段的记谱和落键，并针对难点制定分段练习。", "en-US" = "Explain notation and playing actions in a passage, then plan focused practice around its difficulties." }
 turns = [
-  { prompt = { "zh-CN" = "我在学《舒曼〈旋律〉》（Op. 68 No. 1）这份简谱。第 12 小节右手的 4 后面有个点，下面一排又在动。能告诉我第 3、4 拍怎么数、这个 4 按到什么时候吗？", "en-US" = "In measure 12 of Schumann’s Melody, how do I count beats three and four, and when do I release the dotted note?" }, reply = { "zh-CN" = "第 3 拍按住上方的 4，同时弹下方的 6；数「和、4」时继续按住 4，下方依次弹 1、7。第 4 拍的「和」松开 4，弹一次上下声部重合的 2。", "en-US" = "On beat 3, hold the upper 4 and play the lower 6. Keep holding 4 while the lower voice plays 1 and 7. On the last offbeat, release 4 and play the shared 2 once." } },
-  { prompt = { "zh-CN" = "最后那个「和」，上下两个 2 是同一个琴键吗？实际按几下？", "en-US" = "Are the two 2s on the final offbeat the same key? How many times do I play it?" }, reply = { "zh-CN" = "是同一个琴键，只按一次。", "en-US" = "They are the same key, so play it once." } },
-]
-initialScore = "read-passage/assets/result.webp"
-
-[[groups.skills]]
-id = "practice-plan"
-title = { "zh-CN" = "制定分段练习方案", "en-US" = "Make a passage practice plan" }
-description = { "zh-CN" = "根据 Ossia 里现有的乐谱，为卡在特定小节、手部配合或节奏上的演奏者制定可马上跟做的分段练习。", "en-US" = "Build a practice plan around the measures, hand coordination or rhythm a player is struggling with." }
-turns = [
-  { prompt = { "zh-CN" = "我在练舒曼《旋律》的第 12–13 小节，两手分开都会，合起来就卡住。能帮我制定一个分段练习方案吗？", "en-US" = "Give me a practical way to put my hands together in measures 12–13 of Schumann’s Melody." }, reply = { "zh-CN" = "先慢数「3、和、4、和、1」：右手在 3 同时弹 F、A 并按住 F，接着弹 C、B；最后一个「和」松开 F，弹 D。左手在 3 弹 D、4 换 G，下一小节第 1 拍双手一起落键。", "en-US" = "Count slowly: 3, and, 4, and, 1. The right hand holds F while playing A, C and B, then releases F and plays D on the last offbeat. The left hand moves from D to G, and both hands meet on beat 1." } },
-  { prompt = { "zh-CN" = "能缩成五分钟练习，并指出跨小节时两手怎么落键吗？", "en-US" = "Can you make this a five-minute practice and explain how both hands enter across the bar?" }, reply = { "zh-CN" = "第 1 分钟慢数「3、和、4、和、1」；接着 2 分钟练右手保持 F 到最后一个「和」再松开；最后 2 分钟双手慢练跨小节衔接，在下一小节第 1 拍一起落键。", "en-US" = "For 1 minute, count slowly ‘3, and, 4, and, 1’. For 2 minutes, practise holding F in the right hand until the last offbeat. For the final 2 minutes, practise both hands slowly across the bar, landing together on beat 1." } },
+  { prompt = { "zh-CN" = "我在学《舒曼〈旋律〉》（Op. 68 No. 1）这份简谱。第 12 小节右手的 4 后面有个点，下面一排又在动。能告诉我第 3、4 拍怎么数、这个 4 按到什么时候吗？", "en-US" = "I’m learning Schumann’s Melody (Op. 68 No. 1) from this numbered score. The upper right-hand 4 in bar 12 has a dot, and the line below it keeps moving. How do I count beats 3 and 4, and when should I release the 4?" }, reply = { "zh-CN" = "这个附点加半拍。上面的 4 按住一拍半。数「3、和、4、和」，下面一排依次弹 6、1、7、2。数到最后一个「和」时松开上面的 4，换成 2。", "en-US" = "The dot adds half a beat. Hold the upper 4 for a beat and a half. Count “3, and, 4, and” while the lower voice plays 6, 1, 7, 2. Release the upper 4 and play 2 on the last “and”." }, image = "read-passage/assets/schumann-mm12-13.webp" },
+  { prompt = { "zh-CN" = "两手分开都会，合起来跨到第 13 小节就卡住。能给我一个五分钟练习，列出两手怎么落键吗？", "en-US" = "I can play each hand separately, but get stuck crossing into bar 13 with both hands. Could you give me a five-minute exercise showing the keys for each hand?" }, reply = { "zh-CN" = "数拍 · 右手 / 左手\n3 · F＋A，按住 F / D\n和 · 弹 C，保持 F / 保持 D\n4 · 弹 B，保持 F / 换 G\n和 · 松开 F，弹一次 D / 保持 G\n下一小节 1 · C＋E / 换 C\n最后一个「和」，右手两个声部落在同一个 D，只按一次。五分钟先逐拍找键，再试着连续三遍不停拍，双手一起落在第 13 小节第 1 拍。", "en-US" = "Count · right hand / left hand\n3 · F + A, hold F / D\nAnd · C, hold F / hold D\n4 · B, hold F / G\nAnd · release F and play D once / hold G\nNext bar, 1 · C + E / C\nOn the last offbeat, the two right-hand voices share the same D, so play it once. For five minutes, first find the keys one count at a time, then try to cross the bar line three times without stopping." }, image = "read-passage/assets/schumann-mm12-13.webp" },
 ]
 initialScore = "read-passage/assets/result.webp"
 
@@ -75,7 +65,7 @@ id = "analyze-phrasing"
 title = { "zh-CN" = "划分乐句与曲式", "en-US" = "Map phrases and sections" }
 description = { "zh-CN" = "分析现有乐谱的乐句、问答、反复动机和段落结构。", "en-US" = "Analyze phrases, repeated motifs and larger sections in an existing score." }
 turns = [
-  { prompt = { "zh-CN" = "我在学歌德堡变奏曲的《咏叹调》（BWV 988）五线谱。前八小节我总弹成一整句。能分一下哪里像问句、哪里像答句，告诉我为什么吗？", "en-US" = "Do the first eight measures of the Goldberg Variations Aria make a musical question and answer?" }, reply = { "zh-CN" = "第 1–4 小节可作问句，句尾落在 D，有暂时停住的感觉；第 5–8 小节可作答句，第 8 小节落到 G，更安定。第 4 小节句尾稍微收住，拍子继续流动。", "en-US" = "Measures 1–4 form a question, pausing on D. Measures 5–8 answer and settle more firmly on G. Ease the end of measure 4 while keeping the pulse moving." } },
+  { prompt = { "zh-CN" = "我在学歌德堡变奏曲的《咏叹调》（BWV 988）五线谱。前八小节我总弹成一整句。能分一下哪里像问句、哪里像答句，告诉我为什么吗？", "en-US" = "I tend to play the first eight measures of the Aria from the Goldberg Variations (BWV 988) as one phrase. Where do you hear a question and an answer, and what makes them sound that way?" }, reply = { "zh-CN" = "第 1–4 小节可作问句，句尾落在 D，有暂时停住的感觉；第 5–8 小节可作答句，第 8 小节落到 G，更安定。第 4 小节句尾稍微收住，拍子继续流动。", "en-US" = "Measures 1–4 form a question, pausing on D. Measures 5–8 answer and settle more firmly on G. Ease the end of measure 4 while keeping the pulse moving." } },
 ]
 initialScore = "analyze-phrasing/assets/result.webp"
 
@@ -84,7 +74,7 @@ id = "analyze-key"
 title = { "zh-CN" = "分析调性", "en-US" = "Analyze the key" }
 description = { "zh-CN" = "根据调号、音符、低音和终止判断现有乐谱的主调及转调。", "en-US" = "Identify the main key and local shifts from the signature, notes, bass and cadences." }
 turns = [
-  { prompt = { "zh-CN" = "《Piano: Praeludium I (BWV 846)》我知道标题里写 C 大调，但前 1–11 小节有些升降号。能告诉我还是 C 大调吗，哪一处最像暂时去了别的调？", "en-US" = "Is the first Prelude of BWV 846 still in C major, and where does it briefly sound as though it moves to another key?" }, reply = { "zh-CN" = "主调仍是 C 大调。第 10 小节的 D–F♯–A–C 指向 G，第 11 小节落到 G–B–D，可听作对 G 大调的短暂强调。", "en-US" = "The overall key remains C major. D–F♯–A–C in measure 10 resolves to G–B–D in measure 11, briefly emphasizing G major." } },
+  { prompt = { "zh-CN" = "《Piano: Praeludium I (BWV 846)》我知道标题里写 C 大调，但前 1–11 小节有些升降号。能告诉我还是 C 大调吗，哪一处最像暂时去了别的调？", "en-US" = "I know the BWV 846 Prelude is in C major, but I see accidentals in the first eleven measures. Are we still in C major? Where does it most sound as though it moves to another key?" }, reply = { "zh-CN" = "主调仍是 C 大调。第 10 小节的 D–F♯–A–C 指向 G，第 11 小节落到 G–B–D，可听作对 G 大调的短暂强调。", "en-US" = "The overall key remains C major. D–F♯–A–C in measure 10 resolves to G–B–D in measure 11, briefly emphasizing G major." } },
   { prompt = { "zh-CN" = "那第 9–11 小节最值得听的低音是什么？", "en-US" = "Which bass notes should I listen for in measures 9–11?" }, reply = { "zh-CN" = "听低音 A–D–G；第 10 小节的 F♯ 和 D 指向 G，第 11 小节落到 G。", "en-US" = "Listen for A–D–G in the bass. F♯ and D in measure 10 lead toward G in measure 11." } },
 ]
 initialScore = "analyze-key/assets/result.webp"
@@ -94,8 +84,8 @@ id = "analyze-harmony"
 title = { "zh-CN" = "标注和弦", "en-US" = "Label chords" }
 description = { "zh-CN" = "为现有乐段添加和弦名或罗马数字，使标注体现在谱面。", "en-US" = "Add chord names or Roman numerals directly to a passage in an existing score." }
 turns = [
-  { prompt = { "zh-CN" = "我在学《Piano: Praeludium I (BWV 846)》。能把第 1–4 小节的和弦名称标在五线谱上吗？请另存为《BWV 846 · 前四小节和弦课》，我还要用原版。", "en-US" = "Make a copy of BWV 846 and label the chords in measures 1–4." }, reply = { "zh-CN" = "已另存副本，并在前四小节标注 C、Dm7/C、G7/B、C。", "en-US" = "Saved a copy with C, Dm7/C, G7/B and C labeled in the first four measures." }, scoreImage = "analyze-harmony/assets/first.webp", scoreTitle = "BWV 846 · 前四小节和弦课" },
-  { prompt = { "zh-CN" = "我更想用罗马数字记功能。能把前四小节改成罗马数字，转位也标清吗？", "en-US" = "Could you replace those labels with Roman numerals and show the inversions?" }, reply = { "zh-CN" = "已改为 I、ii⁴₂、V⁶₅、I，并确认演奏音符和时值没有变化。", "en-US" = "Changed the labels to I, ii⁴₂, V⁶₅ and I, without changing the notes or durations." }, scoreImage = "analyze-harmony/assets/result.webp", scoreTitle = "BWV 846 · 前四小节和弦课" },
+  { prompt = { "zh-CN" = "我在学巴赫 BWV 846。能把前四小节的和弦名写在谱上，另存《BWV 846 · 前四小节和弦课》吗？我还要用原谱练琴。", "en-US" = "I’m learning Bach’s BWV 846. Could you label the chords in measures 1–4 and save a copy titled “BWV 846 · 前四小节和弦课”? I still need the original for practice." }, reply = { "zh-CN" = "已另存并标上 C、Dm7/C、G7/B、C。斜线后的字母是低音。第 2 小节低音是 C，第 3 小节是 B。副本的音高、起音和时值都和原谱一致。", "en-US" = "Saved a copy with C, Dm7/C, G7/B and C. The letters after the slashes are the bass notes: C in measure 2 and B in measure 3. The copy matches the original pitches, onsets and durations." }, scoreImage = "analyze-harmony/assets/first.webp", scoreTitle = "BWV 846 · 前四小节和弦课", image = "analyze-harmony/assets/first-detail.webp" },
+  { prompt = { "zh-CN" = "老师今天让我们记功能。能在刚才那份谱上改成罗马数字，顺便标出转位吗？", "en-US" = "My teacher wants us to learn the harmonic functions. Can you use Roman numerals and include the inversions in the same copy?" }, reply = { "zh-CN" = "同一份谱已保存为新版本，依次标为 I、ii⁴₂、V⁶₅、I。第 2 小节是二级七和弦第三转位，第 3 小节是属七和弦第一转位。转位数字在谱上叠排，演奏的音高、起音和时值与上一版一致。", "en-US" = "Saved a new version of the same score with I, ii⁴₂, V⁶₅ and I. The ii seventh chord is in third inversion, and the dominant seventh is in first inversion. The figures are stacked in the score. Pitches, onsets and durations match the previous version." }, scoreImage = "analyze-harmony/assets/result.webp", scoreTitle = "BWV 846 · 前四小节和弦课", image = "analyze-harmony/assets/revised-detail.webp" },
 ]
 initialScore = "analyze-harmony/assets/input.webp"
 
@@ -107,8 +97,7 @@ id = "analyze-key-transpose"
 title = { "zh-CN" = "移调", "en-US" = "Transpose a score" }
 description = { "zh-CN" = "按指定目标调或音程移调整首或指定声部。", "en-US" = "Transpose a score or specified parts to a target key or by an interval." }
 turns = [
-  { prompt = { "zh-CN" = "《空洞骑士》这份钢琴谱我想换成 E 小调弹。请另存《空洞骑士 · E 小调练习版》，左右手和节奏都留着。", "en-US" = "Make an E-minor practice copy of the Hollow Knight piano score and retain the rhythm in both hands." }, reply = { "zh-CN" = "双手下移纯四度，起音和时值保持一致。", "en-US" = "Both hands move down a perfect fourth with the same onsets and durations." }, scoreImage = "analyze-key-transpose/assets/result.webp", scoreTitle = "空洞骑士 · E 小调练习版" },
-  { prompt = { "zh-CN" = "再核对开头四小节，左右手的音和节奏都对吗？", "en-US" = "Please check the notes and rhythms in both hands for the first four measures." }, reply = { "zh-CN" = "已核对前四小节：双手都下移纯四度，起音和时值不变。例如第 1 小节右手 A5 移到 E5，左手 A3 移到 E3。", "en-US" = "Checked the first four measures: both hands move down a perfect fourth with the same onsets and durations. In measure 1, the opening right-hand A5 becomes E5 and left-hand A3 becomes E3." }, scoreImage = "analyze-key-transpose/assets/result.webp", scoreTitle = "空洞骑士 · E 小调练习版" },
+  { prompt = { "zh-CN" = "《空洞骑士》这份钢琴谱我想换成 e 小调弹。请另存《空洞骑士 · e 小调练习版》，左右手和节奏都留着。", "en-US" = "I’d like to play this Hollow Knight piano score in E minor. Save a copy titled “空洞骑士 · e 小调练习版” and keep the rhythm in both hands." }, reply = { "zh-CN" = "已另存 e 小调练习谱，左右手都下移纯四度。第 1 小节右手 A5 变为 E5，左手 A3 变为 E3，起音和时值与原谱一致。", "en-US" = "Saved the E-minor practice copy. Both hands move down a perfect fourth. In measure 1, A5 becomes E5 in the right hand and A3 becomes E3 in the left. Onsets and durations match the original." }, scoreImage = "analyze-key-transpose/assets/result.webp", scoreTitle = "空洞骑士 · e 小调练习版" },
 ]
 initialScore = "analyze-key-transpose/assets/input.webp"
 
@@ -117,8 +106,7 @@ id = "simplify-score"
 title = { "zh-CN" = "降低演奏难度", "en-US" = "Make a score easier to play" }
 description = { "zh-CN" = "将已有音乐改编成适合给定能力的易演奏版本。", "en-US" = "Adapt existing music to a player’s technical level." }
 turns = [
-  { prompt = { "zh-CN" = "《空洞骑士》这份钢琴谱我邀一个初学者试弹。只改前八小节，右手旋律原样，左手跳跃和跨距都小一点，另存《空洞骑士 · 入门合手八小节》。", "en-US" = "Simplify the left hand in the first eight measures of the Hollow Knight piano score for a beginner while keeping the right hand." }, reply = { "zh-CN" = "已另存入门版：前八小节保留右手旋律和左手节奏，通过调整左手音的八度缩小跳跃。", "en-US" = "Saved a beginner version with the right-hand melody and left-hand rhythm preserved, using octave changes to reduce left-hand leaps." }, scoreImage = "simplify-score/assets/result.webp", scoreTitle = "空洞骑士 · 入门合手八小节" },
-  { prompt = { "zh-CN" = "左手相邻音还有超过五度的跳跃吗？", "en-US" = "Are there any left-hand leaps larger than a fifth?" }, reply = { "zh-CN" = "没有超过五度的跳跃；最大为纯五度，出现在第 2 和第 8 小节，第 8 小节接第 9 小节也不超过五度。", "en-US" = "The largest leaps are perfect fifths in measures 2 and 8; the transition from measure 8 to 9 is no larger than a fifth." }, scoreImage = "simplify-score/assets/result.webp", scoreTitle = "空洞骑士 · 入门合手八小节" },
+  { prompt = { "zh-CN" = "《空洞骑士》这份钢琴谱我邀一个初学者试弹。只改前八小节，右手旋律原样，左手跳跃和跨距都小一点，另存《空洞骑士 · 入门合手八小节》。", "en-US" = "A beginner is trying the Hollow Knight piano score. In measures 1–8 only, reduce left-hand leaps and stretches and keep the right-hand melody exactly as written. Save a copy titled “空洞骑士 · 入门合手八小节”." }, reply = { "zh-CN" = "已另存入门版。前八小节保留右手旋律和左手节奏，通过调整左手音的八度缩小跳跃。左手最大跳跃是五度，出现在第 2 和第 8 小节。", "en-US" = "Saved a beginner copy. The right-hand melody and left-hand rhythm are preserved in measures 1–8, with octave changes to reduce left-hand leaps. The largest leaps are fifths in measures 2 and 8." }, scoreImage = "simplify-score/assets/result.webp", scoreTitle = "空洞骑士 · 入门合手八小节" },
 ]
 initialScore = "analyze-key-transpose/assets/input.webp"
 
@@ -127,18 +115,16 @@ id = "arrange-four-hands"
 title = { "zh-CN" = "改编为钢琴四手联弹", "en-US" = "Arrange for piano four hands" }
 description = { "zh-CN" = "把已有乐谱改成两个人共用一架钢琴的四手联弹版本。", "en-US" = "Arrange an existing score for two people at one piano." }
 turns = [
-  { prompt = { "zh-CN" = "能把《Piano: Praeludium I (BWV 846)》开头八小节改成四手联弹练习吗？叫《BWV 846 · 四手联弹入门》。高音给 Primo，Secondo 用比较容易的手型。", "en-US" = "Turn the first eight measures of BWV 846 into an easy piano four-hands exercise." }, reply = { "zh-CN" = "已保存练习谱：Primo 右手弹高音音型、左手暂时休息，Secondo 双手弹较简单的伴奏。", "en-US" = "Saved the exercise: Primo’s right hand plays the upper pattern while the left rests; Secondo plays a simpler accompaniment with both hands." }, scoreImage = "arrange-four-hands/assets/first.webp", scoreTitle = "BWV 846 · 四手联弹入门" },
-  { prompt = { "zh-CN" = "Primo 左手也能分一些简单音吗？保留高音旋律，再检查两人的手位。", "en-US" = "Give Primo’s left hand some simple notes too, keep the melody and check both players’ hand positions." }, reply = { "zh-CN" = "已给四只手都分配可弹的内容，保留高音旋律，并检查两人的手位。", "en-US" = "All four hands now have playable parts; the upper melody is preserved and the hand positions were checked." }, scoreImage = "arrange-four-hands/assets/result.webp", scoreTitle = "BWV 846 · 四手联弹入门" },
+  { prompt = { "zh-CN" = "我跟同学要在一架琴上排巴赫 BWV 846 前八小节。我坐右边，两个人都想用到两只手，他刚开始学合手。能给我们一份好排的谱，留住原来的高音音型吗？", "en-US" = "A classmate and I are rehearsing the first eight bars of Bach’s BWV 846 at one piano. I sit on the right. We both want to play with both hands, and my classmate is just learning hands together. Could you keep the recognizable upper pattern and make it easy to rehearse?" }, reply = { "zh-CN" = "右座每组三个十六分音符由左手弹第一个、右手接后两个。左座左手在第 1、3 拍弹低音，右手在每个低音之后一个十六分音符进入，保持到下一组。低声部按原谱节奏分给两手，音区有所降低。可以先按四分音符 48 慢排。", "en-US" = "The right-seat player takes the first of each group of three sixteenths with the left hand and the next two with the right. The left-seat player plays the bass on beats 1 and 3; the right hand enters a sixteenth later and holds until the next group. The lower parts retain the original rhythm in a lower register. Start at quarter = 48." }, scoreImage = "arrange-four-hands/assets/rhythm-corrected.webp", scoreTitle = "巴赫 BWV 846 · C 大调前奏曲（四手联弹，第 1–8 小节）" },
 ]
-initialScore = "analyze-key/assets/result.webp"
+initialScore = "arrange-four-hands/assets/input.webp"
 
 [[groups.skills]]
 id = "arrange-guitar"
 title = { "zh-CN" = "改编为吉他六线谱", "en-US" = "Arrange for guitar tablature" }
 description = { "zh-CN" = "按调弦、难度和音域把已有音乐改编为可实际演奏的吉他六线谱。", "en-US" = "Adapt existing music into playable guitar tablature for the requested tuning and difficulty." }
 turns = [
-  { prompt = { "zh-CN" = "《晚风里的微光》上声部主旋律能不能做成一把标准调弦吉他的六线谱？前八小节够了，尽量在前五品，保存为《晚风里的微光 · 吉他旋律课》。", "en-US" = "Arrange the first eight measures of Evening Glimmer for standard-tuned guitar, preferably in the first five frets." }, reply = { "zh-CN" = "已保存五线谱和六线谱对照。旋律降八度，弦位在空弦至第四品。", "en-US" = "Saved matching standard notation and tablature within the open strings and fourth fret, with the melody down an octave." }, scoreImage = "arrange-guitar/assets/result.webp", scoreTitle = "晚风里的微光 · 吉他旋律课" },
-  { prompt = { "zh-CN" = "第 1–4 小节如果有换把，能再收紧一点吗？音太高的地方可以用合适的八度。", "en-US" = "Can you reduce position shifts in measures 1–4? An octave change is fine if needed." }, reply = { "zh-CN" = "这四小节不需要换把，最高到四弦四品；旋律已经整体降低八度，可以保持现有版本。", "en-US" = "No position shifts are needed in these measures; the highest fret is the fourth. The melody is already an octave lower, so the score can stay as it is." }, scoreImage = "arrange-guitar/assets/result.webp", scoreTitle = "晚风里的微光 · 吉他旋律课" },
+  { prompt = { "zh-CN" = "《晚风里的微光》上声部主旋律能不能做成一把标准调弦吉他的六线谱？前八小节够了，尽量在前五品，保存为《晚风里的微光 · 吉他旋律课》。", "en-US" = "Can you put the upper melody of Evening Glimmer in standard-tuning guitar tablature? Just the first eight measures, staying within the first five frets if possible. Save it as “晚风里的微光 · 吉他旋律课”." }, reply = { "zh-CN" = "已保存前八小节的五线谱和六线谱。旋律整体降低一个八度，音都在空弦到第四品。第 1–4 小节留在第一把位，四品可以用小指按。", "en-US" = "Saved the first eight measures in notation and tablature. The melody is an octave lower and stays between the open strings and fret 4. In measures 1–4, stay in first position and use your pinky for fret 4." }, scoreImage = "arrange-guitar/assets/result.webp", scoreTitle = "晚风里的微光 · 吉他旋律课" },
 ]
 initialScore = "arrange-guitar/assets/input.webp"
 
@@ -147,8 +133,8 @@ id = "arrange-instrument-piano-duet"
 title = { "zh-CN" = "改编为旋律乐器与钢琴二重奏", "en-US" = "Arrange for melody instrument and piano" }
 description = { "zh-CN" = "把已有独奏曲改成旋律乐器与钢琴的二重奏。", "en-US" = "Adapt a solo score into a duet for piano and a melody instrument." }
 turns = [
-  { prompt = { "zh-CN" = "请把《A Light in the Window》前八小节改成《A Light in the Window · 长笛与钢琴练习》。主旋律尽量给长笛，钢琴做简单伴奏，短乐段要有换气的地方。", "en-US" = "Arrange eight measures of A Light in the Window for flute and simple piano accompaniment, with places to breathe." }, reply = { "zh-CN" = "长笛演奏主旋律，钢琴用简单和弦与低音伴奏。第 2、6 小节句尾留出八分休止，第 4、8 小节保留四分休止。", "en-US" = "The flute carries the melody over simple piano chords and bass. Measures 2 and 6 have eighth rests at their ends; measures 4 and 8 retain quarter rests." }, scoreImage = "arrange-instrument-piano-duet/assets/first.webp", scoreTitle = "A Light in the Window · 长笛与钢琴练习" },
-  { prompt = { "zh-CN" = "长笛需要真正能换气的地方，钢琴伴奏继续。", "en-US" = "Please give the flute room to breathe while the piano continues." }, reply = { "zh-CN" = "已在第 2、6 小节为长笛留出整拍换气，钢琴继续演奏。", "en-US" = "Added a full beat for flute breaths in measures 2 and 6 while the piano continues." }, scoreImage = "arrange-instrument-piano-duet/assets/result.webp", scoreTitle = "A Light in the Window · 长笛与钢琴练习" },
+  { prompt = { "zh-CN" = "请把《A Light in the Window》前八小节改成《A Light in the Window · 长笛与钢琴练习》。主旋律尽量给长笛，钢琴做简单伴奏，短乐段要有换气的地方。", "en-US" = "Arrange the first eight measures of A Light in the Window for flute and piano and save it as “A Light in the Window · 长笛与钢琴练习”. Give the flute the main melody and room to breathe, with a simple piano accompaniment." }, reply = { "zh-CN" = "长笛演奏主旋律，钢琴用简单和弦与低音伴奏。第 2、6 小节句尾留出八分休止，第 4、8 小节保留四分休止。", "en-US" = "The flute carries the melody over simple piano chords and bass. Measures 2 and 6 have eighth rests at their ends; measures 4 and 8 retain quarter rests." }, scoreImage = "arrange-instrument-piano-duet/assets/first.webp", scoreTitle = "A Light in the Window · 长笛与钢琴练习", image = "arrange-instrument-piano-duet/assets/flute-breaths-first-detail.webp" },
+  { prompt = { "zh-CN" = "长笛需要真正能换气的地方，钢琴伴奏继续。", "en-US" = "Please give the flute room to breathe while the piano continues." }, reply = { "zh-CN" = "已在第 2、6 小节标出长笛的换气位置，整拍休止，按谱上速度约有 0.7 秒。钢琴伴奏继续。", "en-US" = "The flute now has a marked full-beat rest in measures 2 and 6, about 0.7 seconds at the marked tempo. The piano plays through each breath." }, scoreImage = "arrange-instrument-piano-duet/assets/result.webp", scoreTitle = "A Light in the Window · 长笛与钢琴练习", image = "arrange-instrument-piano-duet/assets/flute-breaths-final-detail.webp" },
 ]
 initialScore = "arrange-instrument-piano-duet/assets/input.webp"
 
@@ -160,36 +146,35 @@ id = "arrange-jianpu"
 title = { "zh-CN" = "五线谱转简谱", "en-US" = "Convert staff notation to numbered notation" }
 description = { "zh-CN" = "把已有五线谱改成简谱，保留声部、音乐内容及可用的演奏。", "en-US" = "Convert a staff score to numbered notation while retaining its voices, music and playback." }
 turns = [
-  { prompt = { "zh-CN" = "《晚风里的微光》我想给只读简谱的同学练。请从五线谱做一份《晚风里的微光 · 简谱练习版》，原来的左右手和节奏都保留。", "en-US" = "Create a numbered-notation copy of Evening Glimmer with the original parts and rhythms." }, reply = { "zh-CN" = "已另存简谱，保留原有两个声部，并核对节奏。", "en-US" = "Saved a numbered edition with both original parts and compared their rhythms with the staff score." }, scoreImage = "arrange-jianpu/assets/result.webp", scoreTitle = "晚风里的微光 · 简谱练习版" },
+  { prompt = { "zh-CN" = "我同学只看简谱，能把舒曼《旋律》的钢琴原谱转成简谱练习版吗？两只手都要有，第 12 小节右手里面那条声部也请保留。", "en-US" = "My classmate only reads numbered notation. Can you make a numbered practice copy of Schumann’s Melody with both hands and the inner right-hand voice in measure 12?" }, reply = { "zh-CN" = "已另存双手简谱。第 12 小节后半，右手内声部排在主旋律下方，四个八分音符都保留了。全曲 303 个演奏音符的音高、起音和时值逐轨核对一致。", "en-US" = "Saved a numbered score for both hands. The inner right-hand voice appears below the melody in the second half of measure 12, with all four eighth notes. All 303 performed notes match the original pitches, onsets and durations, track by track." }, scoreImage = "arrange-jianpu/assets/result.webp", scoreTitle = "舒曼《旋律》· 双手简谱练习版", image = "arrange-jianpu/assets/mm12-13-comparison.webp" },
 ]
-initialScore = "arrange-guitar/assets/input.webp"
+initialScore = "arrange-jianpu/assets/input.webp"
 
 [[groups.skills]]
 id = "jianpu-to-staff"
 title = { "zh-CN" = "简谱转五线谱", "en-US" = "Convert numbered notation to staff notation" }
-description = { "zh-CN" = "把文本或已有简谱转成可编辑的五线谱。", "en-US" = "Turn text or existing numbered notation into an editable staff score." }
+description = { "zh-CN" = "把文本或已有简谱转成五线谱。", "en-US" = "Turn text or existing numbered notation into a staff score." }
 turns = [
-  { prompt = { "zh-CN" = "请把这段简谱做成五线谱，保存成《晨间哼唱 · 五线谱》。1=F，4/4，没有高低音点。下面竖线分小节，单个数字占一拍，0 是休止，横线延长一拍：| 1 2 3 5 | 6 5 3 0 | 2. [3八分] 4 5 | 1 - - - |。第 3 小节的 2. 是附点四分音符，紧接着那个 3 是八分音符。", "en-US" = "Convert this four-measure melody in F major and 4/4. Each digit is a beat, 0 is a rest, and – extends the previous note by a beat. | 1 2 3 5 | 6 5 3 0 | dotted 2, eighth-note 3, 4, 5 | 1 – – – |" }, reply = { "zh-CN" = "已保存 F 大调五线谱，并核对四个小节的音高、附点和休止。", "en-US" = "Saved a four-measure staff score and checked the pitches, dotted duration and rest." }, scoreImage = "jianpu-to-staff/assets/result.webp", scoreTitle = "晨间哼唱 · 五线谱" },
-  { prompt = { "zh-CN" = "把第 3 小节每个音和时值列出来。", "en-US" = "List each note and duration in measure 3." }, reply = { "zh-CN" = "第 3 小节依次是 G4（附点四分音符）、A4（八分音符）、B♭4 和 C5（各四分音符）。", "en-US" = "Measure 3 has G4 (dotted quarter), A4 (eighth), B♭4 and C5 (quarter notes)." } },
+  { prompt = { "zh-CN" = "请把《舒曼〈旋律〉· 双手简谱练习版》完整转成五线谱，保留两手、和弦、内声部、临时升号、节奏和表情记号，并核对转换前后的实际音高、起音和时值。", "en-US" = "Convert the complete two-hand numbered-notation score of Schumann’s Melodie to staff notation. Keep both hands, chords, inner voices, accidentals, rhythms and expression marks, and check sounding pitches, onsets and durations." }, reply = { "zh-CN" = "已转换全曲 24 小节，保留双手、和弦、内声部和原有记号，两手仍使用高音谱号。逐小节核对了 303 个发声音符的音高、起音、时值和音轨，与原简谱一致。", "en-US" = "Converted all 24 measures, retaining both hands, chords, inner voices and markings, with both hands still in treble clef. All 303 sounding notes match the numbered score in pitch, onset, duration and track, checked measure by measure." }, scoreImage = "jianpu-to-staff/assets/schumann-staff-full.webp", scoreTitle = "舒曼〈旋律〉· 双手五线谱" },
 ]
+initialScore = "arrange-jianpu/assets/result.webp"
 
 [[groups.skills]]
 id = "extract-part"
 title = { "zh-CN" = "从总谱提取分谱", "en-US" = "Extract an instrumental part" }
 description = { "zh-CN" = "从现有总谱为指定乐器制作独立演奏分谱，保留排练定位。", "en-US" = "Make a standalone part from a full score and preserve rehearsal landmarks." }
 turns = [
-  { prompt = { "zh-CN" = "我在排《小乐团课 · 黄昏练习》。请单独给长笛同学一份《黄昏练习 · 长笛分谱》，排练记号和第 3 小节的整小节休止也要留着。", "en-US" = "Extract the flute part from the Evening Practice duet with rehearsal marks and the whole-bar rest in measure 3." }, reply = { "zh-CN" = "已提取长笛分谱，保留排练记号 A、B 和第 3 小节整小节休止。", "en-US" = "Saved a separate flute part with marks A and B and the rest in measure 3." }, scoreImage = "extract-part/assets/result.webp", scoreTitle = "黄昏练习 · 长笛分谱" },
-  { prompt = { "zh-CN" = "排练号和整小节休止也核对一下。", "en-US" = "Please check the rehearsal marks and full-measure rests too." }, reply = { "zh-CN" = "A、B 分别在第 1、5 小节，第 3 小节为整小节休止。", "en-US" = "Rehearsal marks A and B are in measures 1 and 5; measure 3 is a full-measure rest." }, scoreImage = "extract-part/assets/result.webp", scoreTitle = "黄昏练习 · 长笛分谱" },
+  { prompt = { "zh-CN" = "排练要用，请从莫扎特《小夜曲》K. 525 第一乐章的总谱中提取中提琴分谱。保留整乐章的休止、反复、力度和排练号。", "en-US" = "For rehearsal, extract the viola part from the full score of Mozart’s Eine kleine Nachtmusik, K. 525, movement I. Keep the rests, repeats, dynamics and rehearsal marks throughout the movement." }, reply = { "zh-CN" = "已整理三页中提琴分谱，保留休止、反复、力度和排练号。按反复与震音展开后，1393 次发音的音高和起点与原总谱 MIDI 对应；其中 18 次断奏的播放时值因引擎处理不同而较短，谱面断奏记号与原谱一致。", "en-US" = "Prepared a three-page viola part with rests, repeats, dynamics and rehearsal marks. With repeats and tremolos unfolded, all 1,393 pitches and onsets match the source score MIDI. Eighteen staccato notes play shorter because of different playback handling; the written staccato markings match the source." }, scoreImage = "extract-part/assets/mozart-viola-page-1.webp", scoreTitle = "莫扎特《小夜曲》K. 525 · 中提琴分谱" },
 ]
-initialScore = "extract-part/assets/input.webp"
+initialScore = "extract-part/assets/mozart-score-page-1.webp"
 
 [[groups.skills]]
 id = "transpose-instrument-part"
 title = { "zh-CN" = "实音谱转移调乐器谱", "en-US" = "Make a transposing instrument part" }
 description = { "zh-CN" = "按移调乐器说明将实音谱改写成演奏用分谱，并维持实音。", "en-US" = "Convert a concert-pitch part into written notation for a transposing instrument while retaining sounding pitch." }
 turns = [
-  { prompt = { "zh-CN" = "我想让降 B 单簧管替《晚风里的微光》上面那行长笛旋律。请单独做一份《晚风里的微光 · 降 B 单簧管分谱》，我和原钢琴伴奏合奏时实际音高要一样。", "en-US" = "Make a B-flat clarinet part that can play the original flute melody in Evening Glimmer with the same piano accompaniment." }, reply = { "zh-CN" = "降 B 单簧管按高大二度记谱，实际发音与原长笛旋律一致。", "en-US" = "The clarinet reads up a major second and sounds at the same pitch as the flute melody." }, scoreImage = "transpose-instrument-part/assets/result.webp", scoreTitle = "晚风里的微光 · 降 B 单簧管分谱" },
-  { prompt = { "zh-CN" = "开头两个音的记谱音和实际音高分别是什么？", "en-US" = "What are the written and sounding pitches of the first two notes?" }, reply = { "zh-CN" = "记谱为 E4、A4，实音为 D4、G4，与原旋律一致。", "en-US" = "The written pitches are E4 and A4; they sound D4 and G4, matching the original melody." } },
+  { prompt = { "zh-CN" = "我想让降 B 单簧管替《晚风里的微光》上面那行长笛旋律。请单独做一份《晚风里的微光 · 降 B 单簧管分谱》，我和原钢琴伴奏合奏时实际音高要一样。", "en-US" = "Can you give me a separate B-flat clarinet part titled “晚风里的微光 · 降 B 单簧管分谱” for the flute melody in Evening Glimmer? I need the same sounding pitches when I play with the original piano accompaniment." }, reply = { "zh-CN" = "降 B 单簧管按高大二度记谱，实际发音与原长笛旋律一致。", "en-US" = "The clarinet reads up a major second and sounds at the same pitch as the flute melody." }, scoreImage = "transpose-instrument-part/assets/result.webp", scoreTitle = "晚风里的微光 · 降 B 单簧管分谱" },
+  { prompt = { "zh-CN" = "我看分谱开头写的是 E、A，跟长笛一起排练时实际会响什么音？", "en-US" = "The part starts with written E and A. What pitches will I actually sound when rehearsing with the flute?" }, reply = { "zh-CN" = "记谱为 E4、A4，实音为 D4、G4，与原旋律一致。", "en-US" = "The written pitches are E4 and A4; they sound D4 and G4, matching the original melody." } },
 ]
 initialScore = "arrange-guitar/assets/input.webp"
 
@@ -198,18 +183,9 @@ id = "change-clef"
 title = { "zh-CN" = "更换谱号", "en-US" = "Change clef" }
 description = { "zh-CN" = "把现有声部指定范围改用另一谱号，保持实际音高与节奏。", "en-US" = "Change the clef for part of an existing score while preserving sounding notes and rhythm." }
 turns = [
-  { prompt = { "zh-CN" = "大提琴同学读《大提琴练习 · 上行换把》第 3–4 小节时加线太多。请这两小节用次中音谱号，第 5 小节换回低音谱号，另存《上行换把 · 次中音谱号练习》。", "en-US" = "Use tenor clef for measures 3–4 of the cello study, then return to bass clef." }, reply = { "zh-CN" = "第 3 小节切入次中音谱号，第 5 小节切回，播放音高和时值一致。", "en-US" = "The clef changes at measures 3 and 5, with the same pitches, onsets and durations." }, scoreImage = "change-clef/assets/result.webp", scoreTitle = "上行换把 · 次中音谱号练习" },
+  { prompt = { "zh-CN" = "这份舒曼《旋律》的钢琴谱左手加线太多，不太好读。能把左手全曲改用高音谱号，同时保持两手音高和节奏吗？", "en-US" = "The left hand of this Schumann Melodie piano score has too many ledger lines to read comfortably. Change the left hand to treble clef throughout, keeping both hands’ pitches and rhythm." }, reply = { "zh-CN" = "已将全曲 24 小节的左手改为高音谱号。核对了双手 303 个发音，音高、起音、时值和音轨都与原谱一致；连线和表情记号也保留了。", "en-US" = "Changed the left hand to treble clef throughout the 24 measures. All 303 notes match the original in pitch, onset, duration and track; slurs and expression marks are preserved." }, scoreImage = "change-clef/assets/schumann-treble-full.webp", scoreTitle = "舒曼〈旋律〉· 左手高音谱号" },
 ]
-initialScore = "change-clef/assets/input.webp"
-
-[[groups.skills]]
-id = "unfold-repeat"
-title = { "zh-CN" = "展开反复生成顺序谱", "en-US" = "Unfold repeats into a linear score" }
-description = { "zh-CN" = "把反复、第一与第二结尾等演奏顺序写成可从头读到底的独立乐谱。", "en-US" = "Write out repeats and alternate endings so a player can read straight through." }
-turns = [
-  { prompt = { "zh-CN" = "《节奏课 · 两个结尾》学生总走错一房子、二房子。给他一份从左往右一直弹下去的《两个结尾 · 顺序练习谱》。两次反复原本怎么弹，展开后就怎么响。", "en-US" = "Write out the two endings in this practice score so a student can read from left to right." }, reply = { "zh-CN" = "已按反复顺序展开成八小节：先弹原谱第 1、2 小节和一房子，再弹第 1、2 小节和二房子，最后接原谱第 5、6 小节。", "en-US" = "Saved eight measures: play original measures 1 and 2 with the first ending, repeat measures 1 and 2 with the second ending, then continue through measures 5 and 6." }, scoreImage = "unfold-repeat/assets/result.webp", scoreTitle = "两个结尾 · 顺序练习谱" },
-]
-initialScore = "unfold-repeat/assets/input.webp"
+initialScore = "change-clef/assets/schumann-bass-full.webp"
 
 [[groups]]
 category = "compose"
@@ -219,8 +195,8 @@ id = "compose-piano"
 title = { "zh-CN" = "创作短旋律", "en-US" = "Compose a short melody" }
 description = { "zh-CN" = "写一段满足长度、音域、节奏与乐器要求的原创旋律。", "en-US" = "Write an original melody within a requested length, range, rhythm and instrument." }
 turns = [
-  { prompt = { "zh-CN" = "帮我写一段八小节的初级钢琴右手旋律，C 大调、4/4，只用中央 C 到 G，适合下课铃一样轻快，叫《下课铃 · 五指小曲》。", "en-US" = "Write an eight-measure piano tune for beginners, using only middle C through G." }, reply = { "zh-CN" = "已创作八小节右手旋律，音域限制在指定的五个音。", "en-US" = "Created an eight-measure right-hand melody within the requested five-note range." }, scoreImage = "compose-piano/assets/first.webp", scoreTitle = "下课铃 · 五指小曲" },
-  { prompt = { "zh-CN" = "后四小节轻一点，最后稳稳落在中央 C。", "en-US" = "Make the last four measures softer and end securely on middle C." }, reply = { "zh-CN" = "已调整后四小节的力度和结尾，末音中央 C 持续一小节；前四小节保留。", "en-US" = "The last four measures are softer and end on a sustained middle C; the opening four are unchanged." }, scoreImage = "compose-piano/assets/result.webp", scoreTitle = "下课铃 · 五指小曲" },
+  { prompt = { "zh-CN" = "帮我写一首原创钢琴右手独奏，标题《雨后回家》。C 大调、4/4，24 小节左右，至少一整页；旋律要有能记住的动机、重复和变化，节奏有四分音符和八分音符，音域控制在中央 C 到高音 C，结尾有完整的收束。", "en-US" = "Write an original right-hand piano solo called ‘Walking Home After the Rain’. Use C major, 4/4, about 24 measures and at least one full page. Include a memorable motif with repetition and variation, quarter and eighth notes, a range from middle C to high C, and a complete ending." }, reply = { "zh-CN" = "这首原创钢琴右手独奏采用 C 大调、4/4 拍，速度为每分钟 84 拍。全曲 24 小节，排成一整页，每行 4 小节。\n\n开头用「 do–re–mi–sol–mi 」做出轻快的动机，两枚八分音符像雨后轻快的脚步。中段把动机移到高音区，回段再带回开头的旋律，最后渐弱，落在中央 C 上奏满四拍。\n\n已检查谱面和播放数据，音域为中央 C 到上方八度的 C，包含四分音符和八分音符。", "en-US" = "This original right-hand piano solo is in C major and 4/4, at 84 beats per minute. Its 24 measures fit on one page, with four measures per system.\n\nThe opening do–re–mi–sol–mi motif returns and varies, rises in the middle, and ends softly on a four-beat middle C. The score and playback data were checked; the range is middle C to the C above, with quarter and eighth notes." }, scoreImage = "compose-piano/assets/rain-clean-first.webp", scoreTitle = "雨后回家" },
+  { prompt = { "zh-CN" = "我试弹后觉得最后一段太响了。能把第 17 至 24 小节改得轻柔一些，并在最后一句加渐弱吗？前 16 小节的音符和节奏保持不变，末音仍然落在中央 C。", "en-US" = "After trying it, I found the last section too loud. Could you make measures 17–24 softer and add a diminuendo to the final phrase? Keep the notes and rhythm in the first 16 measures unchanged, and end on middle C." }, reply = { "zh-CN" = "第 17 小节起改为很弱（pp），第 21 小节开始渐弱，最后以极弱（ppp）的中央 C 收尾，仍奏满四拍。\n\n新版已保存。前 16 小节的音符和节奏保持原样，播放校验也确认全曲的音高和时值一致。另清理了几处未显示在谱面上的多余连线标记。", "en-US" = "From measure 17 the music is pp; a diminuendo begins in measure 21 and ends on a four-beat middle C at ppp.\n\nThe new version is saved. The first 16 measures retain their notes and rhythm, and playback comparison confirms unchanged pitches and durations throughout. Extra slur marks that did not appear on the page were also removed." }, scoreImage = "compose-piano/assets/rain-clean-result.webp", scoreTitle = "雨后回家" },
 ]
 
 [[groups.skills]]
@@ -228,28 +204,28 @@ id = "compose-melody"
 title = { "zh-CN" = "为已有旋律配伴奏", "en-US" = "Accompany an existing melody" }
 description = { "zh-CN" = "为给定旋律创作适合演奏程度和风格的伴奏声部。", "en-US" = "Add accompaniment that fits a given melody, style and playing level." }
 turns = [
-  { prompt = { "zh-CN" = "我想用《校园晨曲 · 示例原稿》的旋律给学生做钢琴伴奏版，另存《校园晨曲 · 钢琴伴奏练习》。原旋律和歌词别改，左手每小节两次落键就够。", "en-US" = "Add a simple piano accompaniment to Morning at School and keep its melody and lyrics." }, reply = { "zh-CN" = "已保存伴奏版，并核对原旋律的音高、起音和时值。", "en-US" = "Saved an accompanied version and checked the original melody’s pitches, onsets and durations." }, scoreImage = "compose-melody/assets/first.webp", scoreTitle = "校园晨曲 · 钢琴伴奏练习" },
-  { prompt = { "zh-CN" = "伴奏再简单一点，左手只用单音撑住和声，原来的旋律和节奏别改。", "en-US" = "Make the accompaniment simpler: use single left-hand notes and keep the original melody and rhythm." }, reply = { "zh-CN" = "已改为每小节第 1、3 拍各弹一个单音，旋律的音高、起音和时值保持一致。", "en-US" = "The left hand now plays one note on each of beats 1 and 3; the melody’s pitches, onsets and durations are unchanged." }, scoreImage = "compose-melody/assets/result.webp", scoreTitle = "校园晨曲 · 钢琴伴奏练习" },
+  { prompt = { "zh-CN" = "我写了一首歌《放学后的路》，请另存一份钢琴伴奏谱：右手保持原旋律和节奏，左手用中等难度的分解和弦，跟随乐句变化，结尾有明确收束。请保留原谱，排版清楚一些。", "en-US" = "I wrote a song, The Road Home from School. Please save a separate piano accompaniment: keep the original melody and rhythm in the right hand, use intermediate-level broken chords in the left hand, follow the phrases, and give the ending a clear cadence. Keep the original score and make the page easy to read." }, reply = { "zh-CN" = "已逐音核对右手的音高、起拍和时值，与原旋律一致。左手以中等难度的八分音符分解和弦为主，在乐句末放疏，最后从 D7 回到 G 大调主和弦，用全音符明确收束。\n\n完整 16 小节排在一张 A4 纸上，每行四小节，方便排练。", "en-US" = "I checked every right-hand note against the original melody for pitch, start time and duration. The left hand mainly uses intermediate-level eighth-note broken chords, thins out at phrase endings, and ends with D7 resolving to G major, held for a whole note.\n\nAll 16 measures fit on one A4 page, with four measures per system, for rehearsal." }, scoreImage = "compose-melody/assets/non-teaching-first.webp", scoreTitle = "放学后的路 · 钢琴伴奏" },
+  { prompt = { "zh-CN" = "谢谢。试弹第一版时，我发现边唱边弹不太容易兼顾左手：请把第 5–8 小节左手改成每小节两次、各保持两拍的单音；其余小节保留第一版伴奏，最后 D7 到 G 的收束也保留。旋律和节奏仍完全不变。", "en-US" = "Thanks. After trying the first version, I found it difficult to manage the left hand while singing. In measures 5–8, please use two single notes per measure, held for two beats each. Keep the first accompaniment in the other measures and retain the final D7-to-G cadence. Keep the melody and rhythm unchanged." }, reply = { "zh-CN" = "第 5–8 小节左手现在每小节只弹两个单音，分别在第 1 拍和第 3 拍落键，各保持两拍。\n\n已核对全曲右手的音高、起拍和时值均与上一版一致，其余左手小节及结尾的 D7 → G 收束也完整保留。全曲 16 小节仍排在一张 A4 纸上。", "en-US" = "In measures 5–8 the left hand now plays only two single notes per measure, on beats 1 and 3, held for two beats each.\n\nI checked that all right-hand pitches, start times and durations match the previous version, and that the other left-hand measures and the final D7 to G cadence are retained. The 16 measures still fit on one A4 page." }, scoreImage = "compose-melody/assets/non-teaching-result.webp", scoreTitle = "放学后的路 · 钢琴伴奏" },
 ]
-initialScore = "export-musicxml/assets/result.webp"
+initialScore = "compose-melody/assets/non-teaching-input.webp"
 
 [[groups.skills]]
 id = "extend-passage"
 title = { "zh-CN" = "续写已有乐段", "en-US" = "Extend an existing passage" }
 description = { "zh-CN" = "续写现有乐谱，延续动机与调式并保留原段。", "en-US" = "Continue a passage in its current style while preserving the original material." }
 turns = [
-  { prompt = { "zh-CN" = "《大提琴练习 · 上行换把》的六小节后面帮我续写两小节，让它像一句完整的答句，最后回到 D。保存为《上行换把 · 八小节答句》。", "en-US" = "Add two measures to the six-measure cello study to give the phrase an ending on D." }, reply = { "zh-CN" = "已保留前六小节，续写两小节并落在 D。", "en-US" = "Saved an eight-measure version that extends the motive and ends on D." }, scoreImage = "extend-passage/assets/first.webp", scoreTitle = "上行换把 · 八小节答句" },
-  { prompt = { "zh-CN" = "结尾的 D 能保持一整小节吗？", "en-US" = "Can the final D last a whole measure?" }, reply = { "zh-CN" = "已将最后的 D 延长为一整小节，前六小节保持不变。", "en-US" = "The final D now lasts a whole measure; the original six measures are unchanged." }, scoreImage = "extend-passage/assets/result.webp", scoreTitle = "上行换把 · 八小节答句" },
+  { prompt = { "zh-CN" = "我写了一段大提琴小曲。请保留前四小节，把它续写成一首完整独奏小品：沿用原来的节奏动机和 D 小调气质，中间有对比和发展，最终回到 D，尽量写满一页，并注意大提琴可演奏性和乐句呼吸。", "en-US" = "I wrote a short cello passage. Keep the first four measures and extend it into a complete solo, retaining its rhythmic motive and D minor character. Add contrast and development, return to D, and try to fill a page. Keep it playable and give the phrases room to breathe." }, reply = { "zh-CN" = "已保存 24 小节的大提琴独奏，保留前四小节，发展原动机并回到 D。", "en-US" = "Saved a 24-measure cello solo that preserves the first four measures, develops the motive, and returns to D." }, scoreImage = "extend-passage/assets/concert-clean-first.webp", scoreTitle = "Evening Path" },
+  { prompt = { "zh-CN" = "第 13–20 小节的节奏太整齐。请只改这八小节，加入有呼吸感的不同节奏和一次更有方向感的上行，再自然回到第 21 小节；其他小节不变，同时让页面更紧凑易读。", "en-US" = "The rhythm in measures 13–20 feels too regular. Change only those measures, adding varied rhythms with room to breathe and a more purposeful ascent before returning naturally to measure 21. Leave the other measures unchanged and make the page more compact and readable." }, reply = { "zh-CN" = "已调整第 13–20 小节并收紧行距；核对显示其余小节的音高、起始时间和时值不变。", "en-US" = "Revised measures 13–20 and tightened the spacing. The other measures retain their pitches, start times, and durations." }, scoreImage = "extend-passage/assets/concert-clean-result.webp", scoreTitle = "Evening Path" },
 ]
-initialScore = "extend-passage/assets/input.webp"
+initialScore = "extend-passage/assets/concert-clean-input.webp"
 
 [[groups.skills]]
 id = "compose-for-lyrics"
 title = { "zh-CN" = "为歌词谱曲", "en-US" = "Set lyrics to a melody" }
 description = { "zh-CN" = "给定歌词，创作歌唱旋律并把歌词正确对齐到音符。", "en-US" = "Compose a singable melody and align the given lyrics with its notes." }
 turns = [
-  { prompt = { "zh-CN" = "给这四句写一首八小节的儿童歌，叫《早安，小窗》。歌词是「晨光敲小窗 / 书包背肩上 / 铃声叮叮响 / 我们一起唱」。每句两小节，C 大调，歌词要排在谱上。", "en-US" = "Set four short lines for children to sing as an eight-measure melody in C major." }, reply = { "zh-CN" = "已保存八小节 C 大调旋律，歌词逐字排在谱面上。", "en-US" = "Saved eight measures with each lyric syllable aligned on the score." }, scoreImage = "compose-for-lyrics/assets/first.webp", scoreTitle = "早安，小窗" },
-  { prompt = { "zh-CN" = "给最后一个「唱」留两拍，让孩子唱得稳；前面三句保持不动。", "en-US" = "Give the final word two beats, keeping the first three lines unchanged." }, reply = { "zh-CN" = "已把最后的「唱」延长到两拍，调整最后一句的节奏；前三句和八小节总长度保留。", "en-US" = "The final syllable now lasts two beats. The first three lines and the eight-measure length are preserved." }, scoreImage = "compose-for-lyrics/assets/result.webp", scoreTitle = "早安，小窗" },
+  { prompt = { "zh-CN" = "给合唱团写一首中文齐唱歌曲《把星光带回家》，歌词是「晚风吹过操场边 / 我们收起旧课本 / 黑板上的那行字 / 还留着你的认真 / 明天走向新路口 / 请别忘记这盏灯 / 把星光带回家 / 照亮每一个清晨」。写完整旋律，歌词逐字排在谱上，注意换气。", "en-US" = "Write a Chinese song called 把星光带回家 for a choir to sing in unison. Set these lyrics with a complete melody and breathing points: 晚风吹过操场边 / 我们收起旧课本 / 黑板上的那行字 / 还留着你的认真 / 明天走向新路口 / 请别忘记这盏灯 / 把星光带回家 / 照亮每一个清晨。" }, reply = { "zh-CN" = "已创作 16 小节齐唱旋律，C 大调、4/4，音域 C4–C5。八句歌词逐字对齐，每句末尾留有休止和换气位置。", "en-US" = "Created a 16-measure unison melody in C major and 4/4, with a C4–C5 range. All eight lines are aligned syllable by syllable, with rests and breathing points at the phrase endings." }, scoreImage = "compose-for-lyrics/assets/graduation-first.webp", scoreTitle = "把星光带回家" },
+  { prompt = { "zh-CN" = "请把最后一句“照亮每一个清晨”的结尾改得更舒展：保留前七句旋律和全部歌词，让最后的“晨”延长到三拍，句末仍留一拍休止，并检查逐字对应后保存。", "en-US" = "Make the ending of 照亮每一个清晨 more spacious. Keep the first seven phrases and all the lyrics, hold the final 晨 for three beats, and leave a one-beat rest. Check the lyric alignment and save it." }, reply = { "zh-CN" = "末字“晨”已延长为三拍，之后休止一拍；前七句旋律和全部歌词保持不变。最后一句延长到三小节，全曲共 17 小节，仍排在一页。", "en-US" = "The final 晨 now lasts three beats, followed by a one-beat rest; the first seven phrases and all lyrics are unchanged. The last phrase now spans three measures, making 17 measures in all, still on one page." }, scoreImage = "compose-for-lyrics/assets/graduation-result.webp", scoreTitle = "把星光带回家" },
 ]
 
 [[groups]]
@@ -260,7 +236,7 @@ id = "make-score-handout"
 title = { "zh-CN" = "制作课堂讲义谱例", "en-US" = "Make a classroom score excerpt" }
 description = { "zh-CN" = "把指定乐谱小节做成适合课堂讲义的谱例图片。", "en-US" = "Create a handout image from specified score measures." }
 turns = [
-  { prompt = { "zh-CN" = "我要做舒曼《旋律》（Op. 68 No. 1）的课堂讲义，想放简谱第 11–13 小节的谱例。能帮我裁一张边缘留点空白的 PNG 吗？", "en-US" = "Make a padded PNG handout of measures 11–13 from Schumann’s Melody." }, reply = { "zh-CN" = "已裁出第 11–13 小节并保留留白。第 13 小节的连线延伸到裁切范围之外。", "en-US" = "Prepared a padded PNG of measures 11–13. The phrase marks in measure 13 continue beyond the crop." }, image = "make-score-handout/assets/crop.webp" },
+  { prompt = { "zh-CN" = "我要做舒曼《旋律》（Op. 68 No. 1）的课堂讲义，想放简谱第 11–13 小节的谱例。能帮我裁一张边缘留点空白的 PNG 吗？", "en-US" = "I’m preparing a classroom handout. Can you make a PNG of measures 11–13 from the numbered score of Schumann’s Melody (Op. 68 No. 1), with a little padding around the notation?" }, reply = { "zh-CN" = "已裁出第 11–13 小节并留白，按 1=C、4/4 读。第 13 小节的连线伸到截图外。", "en-US" = "The padded PNG shows measures 11–13. Read it in 1=C and 4/4. The phrase mark in measure 13 continues beyond the crop." }, image = "make-score-handout/assets/crop.webp" },
   { prompt = { "zh-CN" = "投影看着不够清楚，能从原谱重新生成一张更清晰的吗？", "en-US" = "It is not clear enough for projection. Can you regenerate it from the original score?" }, reply = { "zh-CN" = "已从矢量谱重新生成 3000 像素宽的 PNG；第 13 小节的连线仍延伸到裁切范围之外。", "en-US" = "Regenerated a 3000-pixel PNG from the vector score; the phrase marks in measure 13 still continue beyond the crop." }, image = "make-score-handout/assets/vector-render.webp" },
 ]
 initialScore = "read-passage/assets/result.webp"
@@ -270,8 +246,8 @@ id = "add-piano-fingering"
 title = { "zh-CN" = "添加课堂用钢琴指法", "en-US" = "Add piano fingering for a lesson" }
 description = { "zh-CN" = "给钢琴谱指定声部和小节加可执行的教学用指法。", "en-US" = "Add practical teaching fingerings to the requested piano measures or voices." }
 turns = [
-  { prompt = { "zh-CN" = "我想给学生用《哥德堡变奏曲：咏叹调（BWV 988）》的五线谱。给前两小节右手加一组适合小手的指法，另存《哥德堡咏叹调 · 课堂指法》。", "en-US" = "Add right-hand fingerings for small hands to the opening two measures of the Goldberg Aria and save a copy." }, reply = { "zh-CN" = "已另存带指法的教学版，并核对发声音高、起音和时值。", "en-US" = "Saved the teaching copy with fingerings and verified that pitches, onsets and durations match." }, scoreImage = "add-piano-fingering/assets/first.webp", scoreTitle = "哥德堡咏叹调 · 课堂指法" },
-  { prompt = { "zh-CN" = "开头装饰音保留，指法提示再精简一些。", "en-US" = "Keep the opening ornament and simplify the fingering annotations." }, reply = { "zh-CN" = "已保留装饰音和关键指法，并核对音高、起音和时值。", "en-US" = "Kept the ornament and essential fingerings, and checked pitches, onsets and durations." }, scoreImage = "add-piano-fingering/assets/result.webp", scoreTitle = "哥德堡咏叹调 · 课堂指法" },
+  { prompt = { "zh-CN" = "我想给学生用《哥德堡变奏曲：咏叹调（BWV 988）》的五线谱。给前两小节右手加一组适合小手的指法，另存《哥德堡咏叹调 · 课堂指法》。", "en-US" = "I’m teaching the Aria from the Goldberg Variations (BWV 988). Add right-hand fingerings for small hands in the first two measures and save a copy titled “哥德堡咏叹调 · 课堂指法”." }, reply = { "zh-CN" = "已另存带指法的教学版，并核对发声音高、起音和时值。", "en-US" = "Saved the teaching copy with fingerings and verified that pitches, onsets and durations match." }, scoreImage = "add-piano-fingering/assets/first.webp", scoreTitle = "哥德堡咏叹调 · 课堂指法", image = "add-piano-fingering/assets/goldberg-mm1-2-first-detail.webp" },
+  { prompt = { "zh-CN" = "开头装饰音保留，指法提示再精简一些。", "en-US" = "Keep the opening ornament and simplify the fingering annotations." }, reply = { "zh-CN" = "已保留装饰音和关键指法，并核对音高、起音和时值。", "en-US" = "Kept the ornament and essential fingerings, and checked pitches, onsets and durations." }, scoreImage = "add-piano-fingering/assets/result.webp", scoreTitle = "哥德堡咏叹调 · 课堂指法", image = "add-piano-fingering/assets/goldberg-mm1-2-final-detail.webp" },
 ]
 initialScore = "analyze-phrasing/assets/result.webp"
 
@@ -280,8 +256,8 @@ id = "make-technique-exercise"
 title = { "zh-CN" = "为演奏难点制作专项练习", "en-US" = "Create a technique exercise" }
 description = { "zh-CN" = "从已有音乐中的具体技术难点编写独立专项练习。", "en-US" = "Turn a specific difficulty in existing music into a focused, standalone exercise." }
 turns = [
-  { prompt = { "zh-CN" = "学生弹舒曼《旋律》（Op. 68 No. 1）第 12–13 小节时，右手长音一加内声部就松了。请从这一处做一份可以单独布置的专项练习谱，叫《旋律 · 右手保持音练习》。", "en-US" = "Make a drill for students who let go of the sustained right-hand note in measures 12–13 of Schumann’s Melody." }, reply = { "zh-CN" = "已保存三级专项练习：先保持一个音加入内声部，再练完整内声部，最后回到原曲音型。", "en-US" = "Saved a three-step exercise, from holding one note with an inner voice to playing the complete inner voice and the original passage." }, scoreImage = "make-technique-exercise/assets/first.webp", scoreTitle = "旋律 · 右手保持音练习" },
-  { prompt = { "zh-CN" = "第一步改成保持音配两个内声部音，最后接到原曲第 13 小节第一拍。", "en-US" = "Change the first step to a held note with two inner-voice notes, and connect the end to beat one of measure 13." }, reply = { "zh-CN" = "第一步已改为保持 F、弹两个内声部音；最后一行接到第 13 小节第一拍的 C、E。", "en-US" = "The first step now holds F while playing two inner-voice notes; the last line connects to C and E on the first beat of measure 13." }, scoreImage = "make-technique-exercise/assets/result.webp", scoreTitle = "旋律 · 右手保持音练习" },
+  { prompt = { "zh-CN" = "学生弹舒曼《旋律》（Op. 68 No. 1）第 12–13 小节时，右手长音一加内声部就松了。请从这一处做一份可以单独布置的专项练习谱，叫《旋律 · 右手保持音练习》。", "en-US" = "My student lifts the long right-hand note as soon as the inner voice comes in, in measures 12–13 of Schumann’s Melody. Could you make a standalone exercise titled “旋律 · 右手保持音练习” that I can assign?" }, reply = { "zh-CN" = "已保存三级专项练习：先保持一个音加入内声部，再练完整内声部，最后回到原曲音型。", "en-US" = "Saved a three-step exercise, from holding one note with an inner voice to playing the complete inner voice and the original passage." }, scoreImage = "make-technique-exercise/assets/first.webp", scoreTitle = "旋律 · 右手保持音练习", image = "make-technique-exercise/assets/held-note-exercise-first-detail.webp" },
+  { prompt = { "zh-CN" = "第一步改成保持音配两个内声部音，最后接到原曲第 13 小节第一拍。", "en-US" = "Change the first step to a held note with two inner-voice notes, and connect the end to beat one of measure 13." }, reply = { "zh-CN" = "第一步已改为保持 F、弹两个内声部音；最后一行接到第 13 小节第一拍的 C、E。", "en-US" = "The first step now holds F while playing two inner-voice notes; the last line connects to C and E on the first beat of measure 13." }, scoreImage = "make-technique-exercise/assets/result.webp", scoreTitle = "旋律 · 右手保持音练习", image = "make-technique-exercise/assets/held-note-exercise-final-detail.webp" },
 ]
 initialScore = "read-passage/assets/result.webp"
 
@@ -290,8 +266,8 @@ id = "make-sight-reading"
 title = { "zh-CN" = "编写分层视奏材料", "en-US" = "Prepare leveled sight-reading material" }
 description = { "zh-CN" = "为同一教学目标编写两个难度层次的视奏谱。", "en-US" = "Prepare two sight-reading exercises of different difficulty for the same teaching goal." }
 turns = [
-  { prompt = { "zh-CN" = "我教刚开始合手的学生，想训练「左右手交接时不停拍」。帮我做一张《认识双手交接 · 两级视奏》，每级四小节，C 大调、每只手只用五指固定位置。", "en-US" = "Make two four-measure C-major exercises for beginners learning to hand off between hands." }, reply = { "zh-CN" = "已保存两级视奏谱：第一级每小节换手，第二级每两拍换手，双手都使用固定五指位置。", "en-US" = "Saved two levels in fixed five-finger positions: the first switches hands each measure, the second every two beats." }, scoreImage = "make-sight-reading/assets/first.webp", scoreTitle = "认识双手交接 · 两级视奏" },
-  { prompt = { "zh-CN" = "第二级只增加右手延音时左手接入，可以吗？", "en-US" = "Can level two add only a left-hand entry while the right hand sustains?" }, reply = { "zh-CN" = "已调整两级材料，第二级加入右手延音时的左手接入，并核对落点和时值。", "en-US" = "Adjusted the two levels and checked the overlapping entry and durations in level two." }, scoreImage = "make-sight-reading/assets/result.webp", scoreTitle = "认识双手交接 · 两级视奏" },
+  { prompt = { "zh-CN" = "我给两个刚开始合手的学生上课，想练换手时拍子不停。请写《双手接力 · 两级视奏》。每级四小节，C 大调、4/4，两手都用固定五指手位，两级请用不同的短句。", "en-US" = "My two students are just starting hands together. Could you write two different four-measure sight-reading phrases in C major and 4/4, using fixed five-finger positions, to practice switching hands without losing the beat?" }, reply = { "zh-CN" = "两级各四小节。右手拇指放在中央 C，左手小指放在低一个八度的 C。第一级在小节线上换手。第二级用另一条短句，在小节内部换手，两级的基础节奏相同。", "en-US" = "Each level has four measures. The right thumb rests on middle C and the left pinky on C an octave lower. Level one switches hands at bar lines. Level two uses a fresh phrase with switches inside the measure and the same basic rhythms." }, scoreImage = "make-sight-reading/assets/first.webp", scoreTitle = "双手接力 · 两级视奏" },
+  { prompt = { "zh-CN" = "第二个学生接手时总把右手提前抬起来。能让第二级在右手还按住时左手先接进来，其他难度尽量和第一级一样吗？", "en-US" = "The second student keeps lifting the right hand too early. Can you have the left hand enter while the right still holds in level two, with the other demands comparable to level one?" }, reply = { "zh-CN" = "另存了延音交接版。第二级仍用独立短句、固定手位和小节线换手。两次交接都让左手在第 1 拍进，右手延到第 2 拍才松。可以听学生是否少数或多等了一拍。", "en-US" = "Saved a sustained-handoff version. Level two keeps a fresh phrase, fixed positions and bar-line handoffs. At both handoffs, the left hand enters on beat 1 and the right releases on beat 2. Listen for a steady beat and a full beat of overlap." }, scoreImage = "make-sight-reading/assets/result.webp", scoreTitle = "双手接力 · 两级视奏（延音交接版）", image = "make-sight-reading/assets/two-levels-detail.webp" },
 ]
 
 [[groups.skills]]
@@ -299,11 +275,18 @@ id = "make-rhythm-dictation"
 title = { "zh-CN" = "制作节奏听写题", "en-US" = "Make a rhythm dictation exercise" }
 description = { "zh-CN" = "为教师交付节奏听写题面、可播放的示范和独立答案。", "en-US" = "Prepare a rhythm dictation worksheet, a playable example and a separate answer." }
 turns = [
-  { prompt = { "zh-CN" = "我要出一份四小节的节奏听写，4/4，学生刚学八分休止。题目给学生看，答案单独，另给一段能直接播放的示范音频。用《八分休止 · 节奏听写》做题名。", "en-US" = "Make a four-measure rhythm dictation in 4/4 about eighth rests, with a worksheet, answer and audio." }, reply = { "zh-CN" = "已交付四小节题面、独立答案和示范音频，节奏已与答案核对。", "en-US" = "Delivered the four-measure worksheet, separate answer and audio checked against the answer." }, scoreImage = "make-rhythm-dictation/assets/result.webp", scoreTitle = "八分休止 · 节奏听写（教师答案）", files = [
+  { prompt = { "zh-CN" = "我要出一份四小节的节奏听写，4/4，学生刚学八分休止。题目给学生看，答案单独，另给一段能直接播放的示范音频。用《八分休止 · 节奏听写》做题名。", "en-US" = "My students just learned eighth rests. Make a four-measure dictation in 4/4 titled “八分休止 · 节奏听写”, with a student worksheet, a separate teacher answer, and an audio example I can play." }, reply = { "zh-CN" = "已交付四小节题面、独立答案和示范音频，节奏已与答案核对。", "en-US" = "Delivered the four-measure worksheet, separate answer and audio checked against the answer." }, scoreImage = "make-rhythm-dictation/assets/result.webp", scoreTitle = "八分休止 · 节奏听写（教师答案）", files = [
     "学生题目.pdf",
     "教师答案.pdf",
     "示范音频.wav",
-  ] },
+  ], filePreviews = [
+    { name = "学生题目.pdf", pages = [
+      "make-rhythm-dictation/assets/student-pdf-1.webp",
+    ] },
+    { name = "教师答案.pdf", pages = [
+      "make-rhythm-dictation/assets/teacher-pdf-1.webp",
+    ] },
+  ], image = "make-rhythm-dictation/assets/student-worksheet-and-teacher-answer.webp" },
   { prompt = { "zh-CN" = "示范前加一小节清楚的预备拍，学生题面和答案都还是四小节，可以吗？", "en-US" = "Add one measure of count-in to the audio, keeping the worksheet and answer at four measures." }, reply = { "zh-CN" = "已在音频开头加四个较高的预备拍，正式听写和答案仍为四小节。", "en-US" = "Added four higher-pitched count-in beats; the exercise and answer remain four measures." }, files = [
     "示范音频（含预备拍）.wav",
   ] },
@@ -314,10 +297,10 @@ id = "make-slow-practice-audio"
 title = { "zh-CN" = "制作慢速跟练音轨", "en-US" = "Make slow practice audio" }
 description = { "zh-CN" = "从指定乐谱和范围制作多个慢速练习音轨。", "en-US" = "Create practice audio at multiple tempos from a requested range of a score." }
 turns = [
-  { prompt = { "zh-CN" = "我要发给学生两档慢速跟练。请拿舒曼《旋律》（Op. 68 No. 1）这份谱第 12–13 小节，做四分音符 40 和 50 两个 WAV，原谱不要改。", "en-US" = "Export measures 12–13 of Schumann’s Melody as WAVs at quarter note 40 and 50. Keep the original score." }, reply = { "zh-CN" = "已交付四分音符 40 和 50 两档 WAV，保留原音高。", "en-US" = "Delivered two labeled WAVs for the requested measures and tempos, with pitch preserved." }, files = [
+  { prompt = { "zh-CN" = "我要发给学生两档慢速跟练。请拿舒曼《旋律》（Op. 68 No. 1）这份谱第 12–13 小节，做四分音符 40 和 50 两个 WAV，原谱不要改。", "en-US" = "I’d like to send students two slow practice tracks. Export measures 12–13 of Schumann’s Melody (Op. 68 No. 1) as WAVs at quarter note = 40 and 50. Keep the original score as it is." }, reply = { "zh-CN" = "已交付四分音符 40 和 50 两档 WAV，保留原音高。", "en-US" = "Delivered two labeled WAVs for the requested measures and tempos, with pitch preserved." }, files = [
     "舒曼旋律_12-13小节_四分音符40.wav",
     "舒曼旋律_12-13小节_四分音符50.wav",
-  ] },
+  ], image = "make-slow-practice-audio/assets/schumann-mm12-13-wav-waveforms.webp" },
 ]
 initialScore = "read-passage/assets/result.webp"
 
@@ -329,39 +312,39 @@ id = "export-pdf"
 title = { "zh-CN" = "导出 PDF", "en-US" = "Export PDF" }
 description = { "zh-CN" = "从指定乐谱或页码导出可打印 PDF，核对页数与版面。", "en-US" = "Export a printable PDF and verify the selected pages and layout." }
 turns = [
-  { prompt = { "zh-CN" = "《校园晨曲 · 示例原稿》我先只想打印第二页。可以导成一个单页 PDF 给我吗？", "en-US" = "Export only the second page of Morning at School as a PDF for printing." }, reply = { "zh-CN" = "已导出并核对单页 A4 PDF。", "en-US" = "Saved and checked a single A4 PDF page." }, files = [
-    "校园晨曲-第二页.pdf",
-  ] },
-  { prompt = { "zh-CN" = "再给我导一份完整的两页 PDF，页序不要变。", "en-US" = "Please also export the complete two-page PDF in order." }, reply = { "zh-CN" = "已交付单页和完整两页的 A4 PDF。", "en-US" = "Delivered both the single-page and complete two-page A4 PDFs." }, files = [
-    "校园晨曲-完整乐谱.pdf",
-  ] },
+  { prompt = { "zh-CN" = "请把乐谱《Mozart K. 525 第一乐章 中提琴》完整导出为 PDF，保存到当前文件夹供打印。", "en-US" = "Please export the complete score Mozart K. 525 Movement I — Viola as a PDF and save it in the current folder for printing." }, reply = { "zh-CN" = "已将《Mozart K. 525 第一乐章 中提琴》的最新保存版本完整导出到当前文件夹。PDF 共 3 页，A4 竖版，已核对页序和版面，可直接打印。", "en-US" = "Exported the complete latest saved version of Mozart K. 525 Movement I — Viola to the current folder. The PDF has 3 A4 portrait pages; the page order and layout have been checked, and it is ready to print." }, files = [
+    "Mozart K. 525 第一乐章 中提琴.pdf",
+  ], filePreviews = [
+    { name = "Mozart K. 525 第一乐章 中提琴.pdf", pages = [
+      "export-pdf/assets/refresh-20261201-page-1.webp",
+      "export-pdf/assets/refresh-20261201-page-2.webp",
+      "export-pdf/assets/refresh-20261201-page-3.webp",
+    ] },
+  ], image = "export-pdf/assets/refresh-20261201-page-1.webp" },
 ]
-initialScore = "export-musicxml/assets/result.webp"
+initialScore = "export-pdf/assets/refresh-20261201-page-1.webp"
 
 [[groups.skills]]
 id = "export-musicxml"
 title = { "zh-CN" = "导出 MusicXML", "en-US" = "Export MusicXML" }
-description = { "zh-CN" = "从 Ossia 乐谱导出用于其他制谱软件继续编辑的 MusicXML，并核对关键记谱。", "en-US" = "Export MusicXML for another notation editor and check important notation or lyrics." }
+description = { "zh-CN" = "导出供其他制谱软件使用的 MusicXML，并核对关键记谱。", "en-US" = "Export MusicXML for another notation editor and check important notation or lyrics." }
 turns = [
-  { prompt = { "zh-CN" = "我要把《校园晨曲 · 示例原稿》拿到别的制谱软件编辑。导出 MusicXML 给我，歌词要跟着走。", "en-US" = "Export Morning at School as editable MusicXML and keep the lyrics with their notes." }, reply = { "zh-CN" = "已导出可编辑 MusicXML，并核对前四小节的歌词附着。", "en-US" = "Exported the editable score and checked the lyric-to-note alignment in the opening four measures." }, files = [
-    "校园晨曲-示例原稿.musicxml",
+  { prompt = { "zh-CN" = "请把舒曼《旋律》（Op. 68 No. 1）的完整乐谱导出成 MusicXML，我想在其他制谱软件继续编辑。请核对钢琴声部和关键记谱，有遗漏的话告诉我。", "en-US" = "Please export the complete score of Schumann’s Melodie (Op. 68 No. 1) to MusicXML so I can continue editing it in another notation program. Check the piano staves and key notation, and tell me about any omissions." }, reply = { "zh-CN" = "已导出完整乐谱。文件包含钢琴双谱表、24 小节和内声部；回导后核对了 303 个演奏音符的音高、起点和时值。原谱的“pas vite”和“espressivo”文字标记、终止线和版权声明未明确写入文件。", "en-US" = "Exported the complete score, including both piano staves, 24 measures and the inner voice. After reimporting, I checked the pitches, onsets and durations of all 303 performed notes. The source’s “pas vite” and “espressivo” text markings, final barline and copyright notice are not explicitly included." }, files = [
+    "Melodie-Op68-No1.musicxml",
   ] },
 ]
-initialScore = "export-musicxml/assets/result.webp"
+initialScore = "export-musicxml/assets/schumann-melodie-full-page.webp"
 
 [[groups.skills]]
 id = "export-midi"
 title = { "zh-CN" = "导出 MIDI", "en-US" = "Export MIDI" }
 description = { "zh-CN" = "从已保存乐谱导出用于音序器的 MIDI，核对轨道、时序和节拍。", "en-US" = "Export MIDI for a sequencer and check tracks, timing and meter." }
 turns = [
-  { prompt = { "zh-CN" = "《小乐团课 · 黄昏练习》想给同学拿进音序器。可以导一份 MIDI 吗？长笛和大提琴最好各自能编辑。", "en-US" = "Export a MIDI of Evening Practice with distinct flute and cello tracks." }, reply = { "zh-CN" = "已导出 MIDI，保留长笛、大提琴独立轨道与原拍号、速度。", "en-US" = "Saved a MIDI with separate flute and cello tracks. The file retains 4/4 and quarter note 84." }, files = [
-    "小乐团课-黄昏练习.mid",
-  ] },
-  { prompt = { "zh-CN" = "再单独导出第 5–8 小节。", "en-US" = "Please also export measures 5–8 separately." }, reply = { "zh-CN" = "已导出片段，全曲和片段都保留长笛、大提琴独立轨道。", "en-US" = "Exported the excerpt; both files keep separate flute and cello tracks." }, files = [
-    "小乐团课-黄昏练习-第5至8小节.mid",
+  { prompt = { "zh-CN" = "请把《巴赫 C 大调前奏曲 BWV 846》完整导出为 MIDI，我想在音序器里继续编辑。", "en-US" = "Please export the complete Bach Prelude in C Major, BWV 846, as MIDI so I can continue editing it in a sequencer." }, reply = { "zh-CN" = "已将《巴赫 C 大调前奏曲 BWV 846》完整导出为 MIDI，可直接导入音序器继续编辑。全曲 35 小节，4/4 拍，速度为每分钟 60 拍；文件包含两条音符轨和一条记录速度与拍号的轨道。", "en-US" = "Exported the complete Bach Prelude in C Major, BWV 846, as MIDI for editing in a sequencer. The piece has 35 measures in 4/4 at 60 beats per minute; the file contains two note tracks and a track for tempo and meter." }, files = [
+    "Bach-BWV-846-Prelude.mid",
   ] },
 ]
-initialScore = "extract-part/assets/input.webp"
+initialScore = "export-midi/assets/bwv846-page-1-hd.webp"
 
 [[groups.skills]]
 id = "export-wav"
@@ -371,7 +354,7 @@ turns = [
   { prompt = { "zh-CN" = "帮我把《Piano: Praeludium I (BWV 846)》第 1–4 小节导成 WAV，我要先试听开头。", "en-US" = "Export measures 1–4 of the BWV 846 Prelude as a WAV I can listen to." }, reply = { "zh-CN" = "已交付第 1–4 小节的试听 WAV，约 13.7 秒。", "en-US" = "Delivered a playable WAV excerpt about 13.7 seconds long." }, files = [
     "BWV 846-第1至4小节.wav",
   ] },
-  { prompt = { "zh-CN" = "再导出第 1–8 小节，我想听完整一点。", "en-US" = "Please also export measures 1–8 for a longer listen." }, reply = { "zh-CN" = "已另导出第 1–8 小节，保留原来的四小节音频。", "en-US" = "Exported measures 1–8 separately and kept the original four-measure audio." }, files = [
+  { prompt = { "zh-CN" = "再导出第 1–8 小节，我想听完整一点。", "en-US" = "Please also export measures 1–8 for a longer listen." }, reply = { "zh-CN" = "第 1–8 小节已另存为 WAV，约 27.0 秒。前四小节的音频也可以继续用。", "en-US" = "Exported measures 1–8 as a separate WAV, about 27.0 seconds long. The four-measure file is still available." }, files = [
     "BWV 846-第1至8小节.wav",
   ] },
 ]
@@ -382,27 +365,21 @@ id = "export-png"
 title = { "zh-CN" = "导出 PNG", "en-US" = "Export PNG" }
 description = { "zh-CN" = "从已保存乐谱批量导出同一宽度的分页 PNG。", "en-US" = "Export one or more score pages as PNG images of the same width." }
 turns = [
-  { prompt = { "zh-CN" = "麻烦把《校园晨曲 · 示例原稿》两页分别导出一张 PNG，宽都用 1600 像素，我要按顺序插到课件里。", "en-US" = "Export both pages of Morning at School as 1600-pixel-wide PNGs for a slide deck." }, reply = { "zh-CN" = "已按顺序导出两页，PNG 均为 1600 像素宽。", "en-US" = "Delivered both 1600-pixel-wide images in page order." }, files = [
+  { prompt = { "zh-CN" = "我要把《C大调前奏曲 BWV 846》的完整乐谱放进课件，能把每一页分别导出成 1600 像素宽的 PNG 吗？", "en-US" = "I want to put the complete Prelude in C Major, BWV 846, into my teaching slides. Could you export each page as a 1600-pixel-wide PNG?" }, reply = { "zh-CN" = "已逐页导出完整乐谱，共 3 页；每张 PNG 均为 1600 × 2263 像素。", "en-US" = "Exported the complete score as three PNGs, each 1600 × 2263 pixels." }, image = "export-png/assets/bwv846-export-page-1.webp", files = [
     "page-001.png",
     "page-002.png",
-  ] },
-  { prompt = { "zh-CN" = "再另存一组 2000 像素宽的投影版。", "en-US" = "Please also export a 2000-pixel-wide set for projection." }, reply = { "zh-CN" = "已导出两组，每组两页，页序保持一致。", "en-US" = "Delivered two sets of two pages, both in the original order." }, files = [
-    "02-page-001.png",
-    "02-page-002.png",
+    "page-003.png",
   ] },
 ]
-initialScore = "export-musicxml/assets/result.webp"
+initialScore = "export-png/assets/bwv846-ui-page-1.webp"
 
 [[groups.skills]]
 id = "export-svg"
 title = { "zh-CN" = "导出 SVG", "en-US" = "Export SVG" }
 description = { "zh-CN" = "从指定乐谱页导出用于排版的 SVG 矢量图片。", "en-US" = "Export a chosen score page as an SVG for print or digital layout." }
+initialScore = "export-svg/assets/schumann-svg-page-1.webp"
 turns = [
-  { prompt = { "zh-CN" = "《校园晨曲 · 示例原稿》第一页想放在可缩放的讲义里，能给我 SVG 文件吗？", "en-US" = "Give me page one of Morning at School as a scalable SVG for a handout." }, reply = { "zh-CN" = "已从保存版本导出第一页独立 SVG。", "en-US" = "Saved page one as an independent SVG from the requested score version." }, files = [
-    "校园晨曲-示例原稿-第一页.svg",
-  ] },
-  { prompt = { "zh-CN" = "第二页也单独导出，并注明页号。", "en-US" = "Please export page two separately and label the page number." }, reply = { "zh-CN" = "已交付同一乐谱版本的第一页和第二页 SVG。", "en-US" = "Delivered separate SVG files for pages one and two of the same score version." }, files = [
-    "校园晨曲-示例原稿-第2页.svg",
+  { prompt = { "zh-CN" = "请把舒曼《旋律》的钢琴谱导出为 SVG，我想放进讲义里并且能够清晰缩放。请导出完整的第 1 页。", "en-US" = "Please export the complete first page of Schumann’s Melodie as an SVG for a handout, so it stays clear when scaled." }, reply = { "zh-CN" = "已将舒曼《旋律》钢琴谱的完整第 1 页导出为 SVG 文件。文件保留 A4 整页版式，谱面可清晰缩放，适合插入讲义。", "en-US" = "Exported the complete first page of Schumann’s Melodie as an SVG file. It retains the full A4 page layout and scales clearly for a handout." }, image = "export-svg/assets/schumann-svg-page-1.webp", files = [
+    "melodie-page-1.svg",
   ] },
 ]
-initialScore = "export-musicxml/assets/result.webp"

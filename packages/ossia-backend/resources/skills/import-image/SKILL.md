@@ -5,4 +5,4 @@ description: 'Transcribe a photographed score and proofread the result against t
 
 # Transcribe a score image
 
-Check orientation, crop, blur and recognition warnings. Correct or transcribe from the image as needed. Verify pitches, rhythm, meter, lyrics and score layout. Flag marks that cannot be read confidently.
+Check orientation, crop, blur and recognition warnings. Use available recognition or transcribe against the image, and state which you used. Check pitches, rhythm, meter and lyrics against the image. If a marking could change the score, point to its location and request a clearer view. Confirm the affected measure and save the correction once the detail is visible.

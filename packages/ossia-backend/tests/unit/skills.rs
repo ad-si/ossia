@@ -4,11 +4,40 @@ const CUSTOM: &str =
     "---\nname: my-skill\ndescription: Helps with scores.\n---\n\n# Instructions\nDo the task.\n";
 
 #[test]
+fn merged_practice_skill_preserves_existing_installation() {
+    let dir = tempfile::tempdir().unwrap();
+    change(
+        dir.path(),
+        SkillsChange::Add {
+            name: "practice-plan".into(),
+        },
+    )
+    .unwrap();
+    let snapshot = state(dir.path()).unwrap();
+    assert!(!snapshot
+        .groups
+        .iter()
+        .flat_map(|group| &group.skills)
+        .any(|skill| skill.id == "practice-plan"));
+    assert!(snapshot
+        .builtin
+        .iter()
+        .any(|skill| skill.name == "practice-plan"));
+    change(
+        dir.path(),
+        SkillsChange::Remove {
+            name: "practice-plan".into(),
+        },
+    )
+    .unwrap();
+}
+
+#[test]
 fn agent_management_reads_changes_and_rejects_stale_writes() {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path();
     let catalog = agent_list(home).unwrap();
-    assert_eq!(catalog.len(), 37);
+    assert_eq!(catalog.len(), 35);
     assert!(catalog.iter().all(|item| !item.added));
     let original = agent_read(home, "create-score").unwrap();
     assert!(!original.skill.added);
@@ -352,11 +381,11 @@ fn every_builtin_has_valid_matching_metadata() {
             .iter()
             .map(|group| group.skills.len())
             .collect::<Vec<_>>(),
-        [5, 5, 5, 6, 4, 6, 6]
+        [5, 4, 5, 5, 4, 6, 6]
     );
     for dir in BUILTIN_SKILLS.dirs() {
         let name = dir.path().file_name().unwrap().to_str().unwrap();
-        assert!(indexed.contains(name));
+        assert!(indexed.contains(name) || name == "practice-plan");
         let content = BUILTIN_SKILLS
             .get_file(format!("{name}/SKILL.md"))
             .unwrap()
@@ -371,9 +400,19 @@ fn every_builtin_has_valid_matching_metadata() {
             .get_file(format!("{name}/assets/result.webp"))
             .is_some());
     }
-    assert_eq!(indexed.len(), BUILTIN_SKILLS.dirs().count());
+    assert_eq!(indexed.len() + 1, BUILTIN_SKILLS.dirs().count());
     let examples: Vec<_> = groups.iter().flat_map(|group| &group.skills).collect();
     assert!(examples.iter().all(|skill| !skill.turns.is_empty()));
+    for skill in &examples {
+        let prompt = &skill.turns[0].prompt;
+        for text in [&prompt.zh_cn, &prompt.en_us] {
+            assert!(
+                !text.trim_start().starts_with("/ossia"),
+                "{}: the demo adds the /ossia prefix",
+                skill.id
+            );
+        }
+    }
     for id in [
         "read-passage",
         "analyze-phrasing",
@@ -385,7 +424,6 @@ fn every_builtin_has_valid_matching_metadata() {
         "arrange-jianpu",
         "transpose-instrument-part",
         "change-clef",
-        "unfold-repeat",
         "extend-passage",
         "export-musicxml",
     ] {
@@ -403,18 +441,50 @@ fn every_builtin_has_valid_matching_metadata() {
         .iter()
         .find(|skill| skill.id == "arrange-guitar")
         .unwrap();
-    assert!(guitar.turns[1].prompt.zh_cn.contains("换把"));
+    assert!(guitar.turns[0].reply.zh_cn.contains("第一把位"));
     let pdf = examples
         .iter()
         .find(|skill| skill.id == "export-pdf")
         .unwrap();
-    assert!(pdf.turns[1]
-        .files
-        .iter()
-        .any(|file| file.contains("完整乐谱")));
     let serialized = serde_json::to_value(pdf).unwrap();
-    assert_eq!(serialized["turns"][0]["files"][0], "校园晨曲-第二页.pdf");
-    assert_eq!(serialized["turns"].as_array().unwrap().len(), 2);
+    assert_eq!(serialized["turns"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        serialized["turns"][0]["files"][0],
+        "Mozart K. 525 第一乐章 中提琴.pdf"
+    );
+    assert_eq!(
+        serialized["turns"][0]["filePreviews"][0]["pages"]
+            .as_array()
+            .unwrap()
+            .len(),
+        3
+    );
+    for id in ["export-musicxml", "export-midi", "export-png", "export-svg"] {
+        let example = examples.iter().find(|skill| skill.id == id).unwrap();
+        assert_eq!(example.turns.len(), 1, "{id}");
+        assert!(!example.turns[0].files.is_empty(), "{id}");
+    }
+    let photos = examples
+        .iter()
+        .find(|skill| skill.id == "import-image")
+        .unwrap();
+    assert_eq!(
+        photos.turns[0].prompt_image.as_deref(),
+        Some("import-image/assets/photo.webp")
+    );
+    assert_eq!(photos.turns.len(), 2);
+    assert!(photos.turns[1..]
+        .iter()
+        .all(|turn| turn.prompt_image.is_none()));
+    assert!(photos.turns.iter().all(|turn| turn.image.is_none()));
+    let jianpu = examples
+        .iter()
+        .find(|skill| skill.id == "jianpu-to-staff")
+        .unwrap();
+    assert_eq!(
+        jianpu.initial_score.as_deref(),
+        Some("arrange-jianpu/assets/result.webp")
+    );
 }
 
 #[test]

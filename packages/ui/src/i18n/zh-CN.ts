@@ -12,9 +12,9 @@ export const zhCN: Record<MessageKey, string> = {
   skillsAdded: '已添加',
   skillsCustom: '自定义',
   skillsDescription:
-    '技能可以帮助 Agent 更有效率地完成特定任务，下面列出的是内置技能，你也可以自定义技能。',
+    '技能可以帮助 Agent 更有效率地完成任务，点击下方内置技能查看演示案例。你也可以自定义技能打磨专属工作流。',
   skillsMineAgentHint:
-    'Agent 会自动查找并使用这里的技能。可以让 Agent 创建、修改、删除、启停技能。',
+    'Agent 会自动使用这里的技能。你也可以让 Agent 创建、修改、删除、启停技能。',
   skillsEditAgentHint: '可以让 Agent 替你总结、修改、优化技能。',
   skillsTitle: '技能名称',
   skillsTitlePlaceholder: '例如：和声分析助手',
@@ -25,6 +25,8 @@ export const zhCN: Record<MessageKey, string> = {
   skillsConvert: '转谱与分谱',
   skillsCreate: '找谱与导入',
   skillsViewImage: '查看大图',
+  skillsPreviousPage: '上一页',
+  skillsNextPage: '下一页',
   skillsDemo: '案例演示',
   skillsLearn: '学习',
   skillsArrange: '改编',
