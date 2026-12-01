@@ -1142,11 +1142,13 @@ for (const fallback of [false, true]) {
     const open = demo.getByRole('button', { name: '查看大图' });
     await open.click();
     const enlarged = page.getByRole('dialog', { name: '成品乐谱' });
+    await expect(enlarged).not.toHaveAttribute('data-tauri-drag-region');
     await enlarged.getByRole('img').click();
     await expect(enlarged).toBeVisible();
     await page.mouse.click(10, 10);
     await expect(enlarged).not.toBeVisible();
     await expect(open).toBeFocused();
+    await expect(open).toHaveCSS('outline-style', 'none');
     await open.click();
     await page.mouse.click(10, 150);
     await expect(enlarged).not.toBeVisible();

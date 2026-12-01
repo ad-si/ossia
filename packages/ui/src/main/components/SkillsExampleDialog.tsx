@@ -144,7 +144,8 @@ export function SkillsExampleDialog({
           setImageIsAttachment(true);
           setPdfPages([]);
           setEnlargedImage(imageUrl(path));
-          if (imageDialog.current) openDialog(imageDialog.current, event.currentTarget);
+          if (imageDialog.current)
+            openDialog(imageDialog.current, event.currentTarget, { dragRegion: false });
         }}
       >
         <img src={imageUrl(path)} alt="" />
@@ -156,7 +157,7 @@ export function SkillsExampleDialog({
     setPdfName(name);
     setPdfPages(pages);
     setPdfPage(0);
-    if (imageDialog.current) openDialog(imageDialog.current, invoker);
+    if (imageDialog.current) openDialog(imageDialog.current, invoker, { dragRegion: false });
   }
 
   function fileAttachment(name: string, pages: string[], className: string) {
@@ -243,7 +244,9 @@ export function SkillsExampleDialog({
                           setPdfPages([]);
                           setEnlargedImage(imageUrl(turn.scoreImage!));
                           if (imageDialog.current)
-                            openDialog(imageDialog.current, event.currentTarget);
+                            openDialog(imageDialog.current, event.currentTarget, {
+                              dragRegion: false,
+                            });
                         }}
                       >
                         <FileMusic aria-hidden="true" />
@@ -260,7 +263,9 @@ export function SkillsExampleDialog({
                           setPdfPages([]);
                           setEnlargedImage(imageUrl(turn.image!));
                           if (imageDialog.current)
-                            openDialog(imageDialog.current, event.currentTarget);
+                            openDialog(imageDialog.current, event.currentTarget, {
+                              dragRegion: false,
+                            });
                         }}
                       >
                         <img src={imageUrl(turn.image)} alt={t('skillsResult')} />
@@ -318,7 +323,8 @@ export function SkillsExampleDialog({
                   setImageIsAttachment(false);
                   setPdfPages([]);
                   setEnlargedImage(displayedImage);
-                  if (imageDialog.current) openDialog(imageDialog.current, event.currentTarget);
+                  if (imageDialog.current)
+                    openDialog(imageDialog.current, event.currentTarget, { dragRegion: false });
                 }}
               >
                 <span className="skills-result-page">

@@ -8,9 +8,13 @@ let topLayerExit: boolean | undefined;
 const fallbackFocus = new WeakMap<HTMLDialogElement, HTMLElement>();
 
 /** Open a modal on both native and older WebViews. */
-export function openDialog(dialog: HTMLDialogElement, invoker?: HTMLElement) {
-  // Backdrop events target the dialog, leaving its descendants interactive.
-  dialog.setAttribute('data-tauri-drag-region', '');
+export function openDialog(
+  dialog: HTMLDialogElement,
+  invoker?: HTMLElement,
+  { dragRegion = true }: { dragRegion?: boolean } = {},
+) {
+  // Native backdrop events target the dialog, allowing the window to be dragged.
+  if (dragRegion) dialog.setAttribute('data-tauri-drag-region', '');
   if (registerDialogFallback(dialog)) {
     dialog.setAttribute('aria-modal', 'true');
     dialog.addEventListener('close', () => {
