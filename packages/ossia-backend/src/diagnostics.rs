@@ -524,7 +524,8 @@ mod tests {
         prepare_directory(home.path(), &directory).unwrap();
         let date = chrono::NaiveDate::from_ymd_opt(2026, 12, 1).unwrap();
         let active = directory.join("ossia-2026-12-01.0000.jsonl");
-        let file = open_file(&active).unwrap();
+        drop(open_file(&active).unwrap());
+        let file = OpenOptions::new().write(true).open(&active).unwrap();
         file.set_len(MAX_SIZE).unwrap();
         drop(file);
         append_locked_at(&directory, &json!({"event":"test"}), date).unwrap();

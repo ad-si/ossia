@@ -74,13 +74,12 @@ impl Download {
                 Some(download::text(url, self.token.as_deref()).await?)
             }
         };
-        let expected = verify::expected(&self.asset, sums.as_deref()).map_err(|error| {
+        let expected = verify::expected(&self.asset, sums.as_deref()).inspect_err(|_| {
             ossia_backend::diagnostics::event(
                 "warn",
                 "update.failed",
                 serde_json::json!({"phase":"verify","errorCode":"checksum-unavailable"}),
             );
-            error
         })?;
         let progress = progress.clone();
         let actual = download::to_file(
