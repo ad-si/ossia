@@ -690,6 +690,17 @@
     ]
   },
   {
+    "id": "mozart-k1a",
+    "source": "mozart-k1a.ly",
+    "origin": "Mozart K. 1a, complete piano score with a meter change",
+    "selection": { "measures": 10, "staves": 2 },
+    "checks": [
+      { "kind": "playhead", "time": 0, "pitch": 67, "needle": "67 } } \\U g8", "offset": 7 },
+      { "kind": "playhead", "time": 10.746264, "pitch": 64, "needle": "} \\U e8 [ \\U d16 \\U c16 ]", "offset": 2 },
+      { "kind": "forward", "from": 0, "to": 21 }
+    ]
+  },
+  {
     "id": "swing-tuplets",
     "source": "swing-tuplets.ly",
     "origin": "Piano excerpt with repeated notes and tuplets in simultaneous voices",

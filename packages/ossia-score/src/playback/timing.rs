@@ -90,11 +90,20 @@ pub(super) fn measure_times(
             measure_ticks(ppqn, signature)?
         };
         let end = tick.checked_add(length)?;
-        if signatures
+        if let Some(next) = signatures
             .get(signature_index + 1)
-            .is_some_and(|next| end > next.tick)
+            .filter(|next| next.tick < end)
         {
-            return None;
+            // LilyPond may emit a meter change at a grace note before the barline
+            // and repeat the same signature at the actual barline.
+            let boundary = signatures.get(signature_index + 2)?;
+            if boundary.tick != end
+                || boundary.numerator != next.numerator
+                || boundary.denominator != next.denominator
+            {
+                return None;
+            }
+            signature_index += 1;
         }
         result.push(MeasureTime {
             measure,
@@ -106,6 +115,10 @@ pub(super) fn measure_times(
     }
     Some(result)
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/playback_timing.rs"]
+mod tests;
 
 pub(super) fn midi_clusters(
     midi: &MidiFile,
