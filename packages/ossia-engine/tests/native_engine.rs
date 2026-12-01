@@ -49,7 +49,7 @@ fn native_starter_scores_identify_solo_instruments() {
     let engine = Engine::verify(&root, &work.path().join("scratch"), &context).unwrap();
     for (source, expected) in [
         (
-            include_str!("../../ossia-backend/resources/starter/bach-bwv1002-01-allemanda.ly"),
+            include_str!("../../ossia-backend/resources/starter/bach-bwv1004-05-chaconne.ly"),
             SampleInstrument::Violin,
         ),
         (
