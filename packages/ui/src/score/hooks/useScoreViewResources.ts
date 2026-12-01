@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { describe } from '../../errors.ts';
 import type { RenderGeometry, RenderReference } from '../../generated/protocol.ts';
 import type { Api } from '../utils/api.ts';
+import { reportBrowserFailure } from '../utils/diagnostics.ts';
 import { loadRenderGeometry, peekRenderGeometry } from '../utils/renderCache.ts';
 
 /** Retains the displayed geometry until its replacement has loaded and validated. */
@@ -42,7 +43,10 @@ export function useScoreViewResources(api: Api, render: RenderReference) {
         setResult({ render, geometry });
       })
       .catch((reason) => {
-        if (live) setError(describe(reason));
+        if (live) {
+          reportBrowserFailure('resource-load', reason);
+          setError(describe(reason));
+        }
       });
     return () => {
       live = false;

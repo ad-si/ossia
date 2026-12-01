@@ -208,4 +208,5 @@ pub(crate) struct Pending {
     pub(crate) work: Work,
     pub(crate) preview: bool,
     pub(crate) context: RunContext,
+    pub(crate) request_id: Option<String>,
 }

@@ -1,3 +1,5 @@
+import { reportBrowserFailure } from './diagnostics.ts';
+
 const namespace = 'http://www.w3.org/2000/svg';
 const tags = new Set([
   'svg',
@@ -121,8 +123,10 @@ async function importDrawing(
     parsed.querySelector('parsererror') ||
     parsed.documentElement.localName !== 'svg' ||
     parsed.doctype
-  )
+  ) {
+    reportBrowserFailure('svg-parse');
     throw new Error('Invalid score SVG');
+  }
   const reference = (value: string) => {
     if (!/url\s*\(/i.test(value)) return value;
     const match = /^url\(\s*['"]?#([^\s'"()]+)['"]?\s*\)$/.exec(value);

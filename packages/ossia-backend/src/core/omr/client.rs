@@ -13,6 +13,25 @@ use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::json;
 use std::time::Duration;
 
+fn phase<T>(name: &'static str, work: impl FnOnce() -> Result<T>) -> Result<T> {
+    let started = std::time::Instant::now();
+    let result = work();
+    let failure = result.as_ref().err().and_then(|error| {
+        error
+            .detail
+            .as_ref()
+            .and_then(|detail| detail.get("reason"))
+            .and_then(|reason| reason.as_str())
+            .filter(|reason| *reason == "timeout")
+    });
+    crate::diagnostics::event(
+        if result.is_ok() { "info" } else { "warn" },
+        "omr.phase",
+        json!({"phase":name,"failure":failure,"success":result.is_ok(),"errorCode":result.as_ref().err().map(|error| error.code),"durationMs":started.elapsed().as_millis() as u64}),
+    );
+    result
+}
+
 pub(crate) struct OmrClient {
     http: Client,
     config: OmrConfig,
@@ -47,15 +66,17 @@ impl OmrClient {
             .map_err(|error| invalid(format!("cannot build OMR upload: {error}")))?;
         let form = Form::new().text("metadata", metadata).part("file", part);
         context.check()?;
-        let response = self
-            .http
-            .post(format!("{}/v1/jobs", self.config.url))
-            .bearer_auth(&self.config.token)
-            .multipart(form)
-            .send()
-            .map_err(http_error)?;
-        let job: OmrJob = decode(response)?;
-        let result = self.wait(&job.job_id, context);
+        let job: OmrJob = phase("submit", || {
+            let response = self
+                .http
+                .post(format!("{}/v1/jobs", self.config.url))
+                .bearer_auth(&self.config.token)
+                .multipart(form)
+                .send()
+                .map_err(http_error)?;
+            decode(response)
+        })?;
+        let result = phase("wait", || self.wait(&job.job_id, context));
         match result {
             Ok((bytes, diagnostics)) => Ok((bytes, diagnostics)),
             Err(error) => {
@@ -79,7 +100,7 @@ impl OmrClient {
                 JobState::Queued | JobState::Running => {
                     std::thread::sleep(Duration::from_secs(1));
                 }
-                JobState::Done => return self.download(id, job.diagnostics),
+                JobState::Done => return phase("retrieve", || self.download(id, job.diagnostics)),
                 JobState::Error => {
                     return Err(job.error.unwrap_or_else(|| {
                         AppError::new(ErrorCode::CompileFailed, "remote OMR job failed")
@@ -200,6 +221,7 @@ fn status_message(status: StatusCode) -> String {
 
 fn http_error(error: reqwest::Error) -> AppError {
     if error.is_timeout() {
+        crate::diagnostics::event("warn", "omr.network_failed", json!({"phase":"timeout"}));
         AppError::new(
             ErrorCode::RuntimeUnavailable,
             "remote OMR request timed out",

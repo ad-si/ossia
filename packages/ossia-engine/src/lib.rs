@@ -44,6 +44,7 @@ pub(crate) fn io_error(error: std::io::Error) -> AppError {
 pub struct Engine {
     root: PathBuf,
     scratch_root: PathBuf,
+    log_root: Option<PathBuf>,
     version: String,
     target: Target,
     audio_root: Option<PathBuf>,
@@ -90,6 +91,16 @@ impl Engine {
     pub fn verify(
         root: &Path,
         scratch_root: &Path,
+        context: &RunContext,
+    ) -> Result<Self, AppError> {
+        Self::verify_with_log_root(root, scratch_root, None, context)
+    }
+
+    /// Verify the engine and place temporary process logs in the supplied directory.
+    pub fn verify_with_log_root(
+        root: &Path,
+        scratch_root: &Path,
+        log_root: Option<PathBuf>,
         context: &RunContext,
     ) -> Result<Self, AppError> {
         context.check()?;
@@ -162,6 +173,7 @@ impl Engine {
         let engine = Self {
             root,
             scratch_root,
+            log_root,
             version: lock.version,
             target,
             audio_root: None,
@@ -222,6 +234,7 @@ impl Engine {
             &prefix,
             args,
             scratch,
+            self.log_root.as_deref(),
             context,
         )
     }

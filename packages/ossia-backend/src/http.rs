@@ -100,7 +100,13 @@ pub fn router(
         .with_state(state)
 }
 
-async fn boundary(State(state): State<WebState>, request: Request, next: Next) -> Response {
+async fn boundary(State(state): State<WebState>, mut request: Request, next: Next) -> Response {
+    let request_id = uuid::Uuid::new_v4().to_string();
+    request
+        .extensions_mut()
+        .insert(RequestId(request_id.clone()));
+    let started = std::time::Instant::now();
+    let operation = diagnostic_operation(request.method().as_str(), request.uri().path());
     let base = state.runtime.info.web_base_url.as_str();
     let expected_port = Uri::try_from(base)
         .ok()
@@ -112,8 +118,7 @@ async fn boundary(State(state): State<WebState>, request: Request, next: Next) -
         .and_then(|host| host.to_str().ok())
         .is_some_and(|host| allowed_host(host, expected_port, &state.allowed_hosts));
     if !valid_host {
-        return AppErrorResponse(AppError::new(ErrorCode::Forbidden, "invalid Host"))
-            .into_response();
+        return rejected_request(&request_id, "host");
     }
     let origin = request.headers().get(header::ORIGIN).cloned();
     if let Some(origin) = &origin {
@@ -122,8 +127,7 @@ async fn boundary(State(state): State<WebState>, request: Request, next: Next) -
                 || allowed_origin(s, expected_port, &state.allowed_hosts)
         });
         if !allowed {
-            return AppErrorResponse(AppError::new(ErrorCode::Forbidden, "Origin is not allowed"))
-                .into_response();
+            return rejected_request(&request_id, "origin");
         }
     }
     let mut response = if request.method() == axum::http::Method::OPTIONS {
@@ -157,7 +161,74 @@ async fn boundary(State(state): State<WebState>, request: Request, next: Next) -
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),
     );
+    if let Ok(value) = HeaderValue::from_str(&request_id) {
+        response.headers_mut().insert("x-ossia-request-id", value);
+    }
+    let status = response.status().as_u16();
+    crate::diagnostics::event(
+        if status >= 400 {
+            "warn"
+        } else if matches!(
+            operation,
+            "import"
+                | "edit"
+                | "check"
+                | "commit"
+                | "version-render"
+                | "restore"
+                | "output"
+                | "cancel"
+        ) {
+            "info"
+        } else {
+            "debug"
+        },
+        "http.response",
+        json!({"requestId":request_id,"operation":operation,"status":status,"durationMs":started.elapsed().as_millis() as u64}),
+    );
     response
+}
+
+fn rejected_request(request_id: &str, phase: &'static str) -> Response {
+    crate::diagnostics::event(
+        "warn",
+        "http.rejected",
+        json!({"requestId":request_id,"phase":phase}),
+    );
+    let mut response = AppErrorResponse(AppError::new(
+        ErrorCode::Forbidden,
+        if phase == "host" {
+            "invalid Host"
+        } else {
+            "Origin is not allowed"
+        },
+    ))
+    .into_response();
+    if let Ok(value) = HeaderValue::from_str(request_id) {
+        response.headers_mut().insert("x-ossia-request-id", value);
+    }
+    response
+}
+
+#[derive(Clone)]
+struct RequestId(String);
+
+fn diagnostic_operation(method: &str, path: &str) -> &'static str {
+    let parts: Vec<_> = path.trim_start_matches("/api/v1/").split('/').collect();
+    match (method, parts.as_slice()) {
+        ("POST", ["documents"]) => "import",
+        ("POST", ["documents", _, "edits"]) => "edit",
+        ("POST", ["documents", _, "check"]) => "check",
+        ("POST", ["documents", _, "commit"]) => "commit",
+        ("POST", ["documents", _, "versions", _, "render"]) => "version-render",
+        ("POST", ["documents", _, "restore"]) => "restore",
+        ("POST", ["outputs"]) => "output",
+        ("POST", ["jobs", _, "cancel"]) => "cancel",
+        (_, ["diagnostics", "browser"]) => "browser-diagnostic",
+        (_, ["events"]) => "events",
+        (_, ["status"]) => "status",
+        _ => "other",
+    }
 }
 
 fn normalized_host(host: &str) -> String {

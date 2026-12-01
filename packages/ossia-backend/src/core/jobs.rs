@@ -78,6 +78,11 @@ impl Runtime {
                         None,
                         None,
                     )?;
+                    crate::diagnostics::event(
+                        "info",
+                        "job.superseded",
+                        json!({"jobId":old.job.job_id,"documentId":old.job.document_id}),
+                    );
                     self.emit_locked(
                         &mut state,
                         "job-changed",
@@ -97,7 +102,13 @@ impl Runtime {
             work,
             preview,
             context: RunContext::new(timeout),
+            request_id: crate::diagnostics::request_id(),
         });
+        crate::diagnostics::event(
+            "info",
+            "job.queued",
+            json!({"jobId":job.job_id,"documentId":job.document_id,"kind":job.kind,"preview":preview}),
+        );
         self.emit_locked(
             &mut state,
             "job-changed",
@@ -346,6 +357,11 @@ impl Runtime {
             job.source_hash.clone(),
             json!({"jobId":id,"state":job.state,"phase":job.phase}),
         );
+        crate::diagnostics::event(
+            "info",
+            "job.cancel",
+            json!({"jobId":id,"documentId":job.document_id,"state":job.state,"phase":job.phase}),
+        );
         Ok(job)
     }
 
@@ -412,18 +428,73 @@ impl Runtime {
                 tokio::spawn(async move {
                     let id = task.job.job_id;
                     let document = task.job.document_id;
+                    let request_id = task.request_id.clone();
+                    crate::diagnostics::with_request(request_id.clone(), || {
+                        crate::diagnostics::event(
+                            "info",
+                            "job.started",
+                            json!({"jobId":id,"documentId":document}),
+                        )
+                    });
+                    let started = Instant::now();
                     let worker = runtime.clone();
-                    let result = tokio::task::spawn_blocking(move || worker.run(task)).await;
-                    if let Err(error) = result {
-                        let _ = runtime.library.transition_job(
-                            id,
-                            JobState::Running,
-                            JobState::Error,
-                            "panic",
-                            None,
-                            Some(storage(error)),
-                        );
+                    let worker_request_id = request_id.clone();
+                    let result = tokio::task::spawn_blocking(move || {
+                        crate::diagnostics::with_request(worker_request_id, || {
+                            crate::diagnostics::with_job(id.to_string(), || worker.run(task))
+                        })
+                    })
+                    .await;
+                    match result {
+                        Err(error) => {
+                            crate::diagnostics::event(
+                                "error",
+                                "job.worker_panicked",
+                                json!({"jobId":id,"documentId":document}),
+                            );
+                            let _ = runtime.library.transition_job(
+                                id,
+                                JobState::Running,
+                                JobState::Error,
+                                "panic",
+                                None,
+                                Some(storage(error)),
+                            );
+                        }
+                        Ok(Err(error)) => crate::diagnostics::event(
+                            "error",
+                            "job.worker_failed",
+                            json!({"jobId":id,"documentId":document,"errorCode":error.code}),
+                        ),
+                        Ok(Ok(())) => {}
                     }
+                    crate::diagnostics::with_request(request_id, || {
+                        match runtime.library.get_job(id) {
+                            Ok(job)
+                                if matches!(job.state, JobState::Queued | JobState::Running) =>
+                            {
+                                crate::diagnostics::event(
+                                    "error",
+                                    "job.unsettled",
+                                    json!({"jobId":id,"documentId":document,"state":job.state,"phase":job.phase,"durationMs":started.elapsed().as_millis() as u64}),
+                                )
+                            }
+                            Ok(job) => crate::diagnostics::event(
+                                if job.state == JobState::Error {
+                                    "warn"
+                                } else {
+                                    "info"
+                                },
+                                "job.finished",
+                                json!({"jobId":id,"documentId":document,"state":job.state,"phase":job.phase,"errorCode":job.error.map(|error| error.code),"durationMs":started.elapsed().as_millis() as u64}),
+                            ),
+                            Err(_) => crate::diagnostics::event(
+                                "error",
+                                "job.lookup_failed",
+                                json!({"jobId":id}),
+                            ),
+                        }
+                    });
                     runtime.state().running.remove(&id);
                     runtime.emit("job-changed", document, None, json!({"jobId":id}));
                     if let Some(document) = document {

@@ -27,15 +27,23 @@ import { jobStateKey, translate } from '../../i18n.tsx';
 import { createUuid } from './uuid.ts';
 
 export class ApiError extends Error {
-  constructor(publicStatus: number, code: string, message: string, detail?: unknown) {
+  constructor(
+    publicStatus: number,
+    code: string,
+    message: string,
+    detail?: unknown,
+    requestId?: string | null,
+  ) {
     super(message);
     this.status = publicStatus;
     this.code = code;
     this.detail = detail;
+    this.requestId = requestId ?? null;
   }
   status: number;
   code: string;
   detail?: unknown;
+  requestId: string | null;
 }
 export function makeApi(language: () => UiLanguage, signal?: AbortSignal) {
   const clientId = createUuid();
@@ -52,6 +60,7 @@ export function makeApi(language: () => UiLanguage, signal?: AbortSignal) {
         error?.code ?? 'http-error',
         error?.message ?? translate(language(), 'requestFailed', { status: response.status }),
         error?.detail,
+        response.headers.get('X-Ossia-Request-Id'),
       );
     }
     return response;

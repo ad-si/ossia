@@ -1,4 +1,5 @@
 import type { SampleInstrument } from '../generated/protocol.ts';
+import { reportBrowserFailure } from './utils/diagnostics.ts';
 
 interface Sample {
   name: string;
@@ -112,7 +113,13 @@ export class ScoreAudio {
   }
 
   private async loadCatalog(): Promise<AudioState> {
-    const context = new (contextConstructor())();
+    let context: AudioContext;
+    try {
+      context = new (contextConstructor())();
+    } catch (error) {
+      reportBrowserFailure('audio-init');
+      throw error;
+    }
     const master = context.createGain();
     master.connect(context.destination);
     const base = new URL(`${import.meta.env.BASE_URL}audio/`, window.location.href);
@@ -123,6 +130,7 @@ export class ScoreAudio {
       const catalog: AudioCatalog = await response.json();
       return { context, master, catalog, base };
     } catch (error) {
+      reportBrowserFailure('audio-init');
       await context.close().catch(() => {});
       throw error;
     }
@@ -159,6 +167,7 @@ export class ScoreAudio {
         );
         return { samples, buffers, gain };
       })().catch((error) => {
+        reportBrowserFailure('audio-sample');
         this.banks.delete(instrument);
         throw error;
       });

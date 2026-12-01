@@ -96,6 +96,7 @@ export const enUS = {
   appearance: 'Appearance',
   behavior: 'Behavior',
   storage: 'Storage',
+  logs: 'Logs',
   storageUsage: 'Storage usage',
   storageSummary: 'Score library {core} · Reusable cache {cache} · Imports and runtime {transient}',
   storageRecords: 'History: {jobs} task records · {renders} render records',
@@ -111,6 +112,10 @@ export const enUS = {
     'Expired task records are removed; cache is evicted least-recently-used first only after it exceeds 75% of the limit.',
   storageAutoCleanupOff: 'Automatic cleanup is off. You can still clean manually.',
   storageCleanupAction: 'Clean now',
+  diagnosticLogs: 'Diagnostic logs',
+  diagnosticLogsDescription:
+    'Logs are stored locally. Sharing them helps developers diagnose issues.',
+  openLogDirectory: 'View logs',
   storageCleanupResult:
     'Freed {size}; removed {jobs} tasks and {renders} render records. Cache within the limit is kept.',
   storageCleanupCompleted:

@@ -318,6 +318,29 @@ test('storage settings show usage and run cleanup for the connected backend', as
     .toBeGreaterThan(1);
 });
 
+test('opens diagnostic logs while the backend is stopped', async ({ page }) => {
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '常规', exact: true }).click();
+  const storage = page.getByRole('region', { name: '存储' });
+  const logs = page.getByRole('region', { name: '日志', exact: true });
+  await expect(logs.getByText('诊断日志')).toBeVisible();
+  await expect(logs.getByText('日志保存在本地，提供日志有助于开发者排查问题。')).toBeVisible();
+  await expect(storage.getByText('诊断日志')).toHaveCount(0);
+  await expect(storage.locator('xpath=following-sibling::*[1]')).toHaveAttribute(
+    'aria-labelledby',
+    'logs-title',
+  );
+  await page.getByRole('button', { name: '查看日志' }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as typeof window & { managementCommands: string[] }).managementCommands,
+      ),
+    )
+    .toContain('management_open_log_directory');
+});
+
 test('storage failures appear as dismissible error toasts', async ({ page }) => {
   await mockManagement(page);
   await page.goto('/main.html');

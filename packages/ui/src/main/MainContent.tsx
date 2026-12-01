@@ -741,6 +741,11 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
               onAutostart={(enabled) => void setAutostart(enabled)}
               onStorageLimit={(limit) => void setStorageLimit(limit)}
               onCleanup={() => void cleanStorage()}
+              onOpenLogs={() => {
+                void invoke('management_open_log_directory').catch((caught) =>
+                  notify(describe(caught), 'error'),
+                );
+              }}
               onAutoCleanup={(enabled) => void setAutoCleanup(enabled)}
               onLanAccess={setPendingLanAccess}
               pendingLanAccess={pendingLanAccess}

@@ -42,6 +42,9 @@ clap = { version = "4", features = ["derive"] }
 async-stream = "0.3"
 dirs = "7"
 fs2 = "0.4"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["registry"] }
 include_dir = "0.7"
 if-addrs = "0.15"
 percent-encoding = "2"

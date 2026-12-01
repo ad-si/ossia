@@ -5,6 +5,7 @@ import type { DocumentContext, UiLanguage } from '../../generated/protocol.ts';
 import { matchSystemLanguage } from '../../i18n.tsx';
 import { ApiError, delay } from '../utils/api.ts';
 import type { Api } from '../utils/api.ts';
+import { reportBrowserFailure } from '../utils/diagnostics.ts';
 import { initialState, reducer } from '../utils/state.ts';
 
 /** Publishes document data independently of status and version metadata. */
@@ -194,6 +195,7 @@ export function useScoreSync(
           if (!lifetime.signal.aborted)
             dispatch({ type: 'connection', connection: 'reconnecting' });
         } catch (error) {
+          if (!lifetime.signal.aborted) reportBrowserFailure('event-stream', error);
           onError(error);
           if (!lifetime.signal.aborted)
             dispatch({ type: 'connection', connection: 'reconnecting' });

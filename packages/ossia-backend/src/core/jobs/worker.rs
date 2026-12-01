@@ -8,9 +8,20 @@ impl Runtime {
             return Ok(());
         }
         if matches!(task.work, Work::Check) {
-            let _ = self
-                .library
-                .run_check(self.engine.as_ref(), task.job.job_id, &task.context);
+            if let Err(error) =
+                self.library
+                    .run_check(self.engine.as_ref(), task.job.job_id, &task.context)
+            {
+                if self.library.get_job(task.job.job_id).map_or(true, |job| {
+                    matches!(job.state, JobState::Queued | JobState::Running)
+                }) {
+                    crate::diagnostics::event(
+                        "warn",
+                        "job.check_failed",
+                        json!({"jobId":task.job.job_id,"documentId":task.job.document_id,"errorCode":error.code}),
+                    );
+                }
+            }
             return Ok(());
         }
         self.library.transition_job(
@@ -79,6 +90,11 @@ impl Runtime {
                             &task.context,
                         )?
                     };
+                    crate::diagnostics::event(
+                        "info",
+                        "import.result",
+                        json!({"jobId":task.job.job_id,"status":outcome.report.status,"format":args.format}),
+                    );
                     if let Some(document) = &outcome.document {
                         self.emit(
                             "document-created",
@@ -102,8 +118,13 @@ impl Runtime {
                     &task.context,
                 )?),
                 Work::Output(args, destination, drawing, settings) => {
+                    crate::diagnostics::event(
+                        "info",
+                        "output.started",
+                        json!({"jobId":task.job.job_id,"format":args.format}),
+                    );
                     task.context.report_progress("preparing", None);
-                    match destination {
+                    let result = (|| match destination {
                         OutputDestination::File(destination) => {
                             value(self.library.output_with_settings(
                                 self.engine.as_ref(),
@@ -145,7 +166,13 @@ impl Runtime {
                             &task.context,
                             drawing.as_ref(),
                         )?),
-                    }
+                    })();
+                    crate::diagnostics::event(
+                        if result.is_ok() { "info" } else { "warn" },
+                        "output.finished",
+                        json!({"jobId":task.job.job_id,"format":args.format,"phase":"export","success":result.is_ok(),"errorCode":result.as_ref().err().map(|error: &AppError| error.code)}),
+                    );
+                    result
                 }
             }
         })();

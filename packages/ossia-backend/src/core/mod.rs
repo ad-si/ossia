@@ -68,6 +68,7 @@ pub struct Runtime {
     parent_pid: Mutex<Option<u32>>,
     pub changed: Notify,
     pub stopping: AtomicBool,
+    pub(crate) browser_diagnostics: Mutex<VecDeque<Instant>>,
     maintenance: AtomicBool,
     last_maintenance: Mutex<Instant>,
 }
@@ -105,6 +106,7 @@ impl Runtime {
         web_base_url: String,
     ) -> Arc<Self> {
         Arc::new(Self {
+            browser_diagnostics: Mutex::new(VecDeque::new()),
             documentation: std::sync::RwLock::new(Err(invalid(
                 "offline documentation is not configured",
             ))),
@@ -353,6 +355,11 @@ impl Runtime {
         let edit = self.edit_capability(args.edit_id)?;
         let _mutation = self.begin_document_mutation(edit.document_id)?;
         let result = self.library.write_source(&args)?;
+        crate::diagnostics::event(
+            "info",
+            "edit.source_written",
+            json!({"documentId":edit.document_id}),
+        );
         self.observe(edit.document_id)?;
         if !args.preview {
             self.state()
@@ -388,6 +395,11 @@ impl Runtime {
         }
         let doc = self.observe(args.document_id)?;
         if doc.source_hash != args.expected_source_hash {
+            crate::diagnostics::event(
+                "warn",
+                "edit.conflict",
+                json!({"documentId":args.document_id}),
+            );
             let mut error = AppError::new(ErrorCode::Conflict, "public source changed");
             error.detail = Some(json!({
                 "currentSourceHash": doc.source_hash,
@@ -396,6 +408,7 @@ impl Runtime {
             }));
             return Err(error);
         }
+        let action = args.action;
         let edit = match args.action {
             EditAction::Begin => Some(self.library.begin_edit(BeginEditRequest {
                 document_id: args.document_id,
@@ -439,6 +452,11 @@ impl Runtime {
                 None
             }
         };
+        crate::diagnostics::event(
+            "info",
+            "edit.completed",
+            json!({"documentId":args.document_id,"action":action}),
+        );
         self.emit("document-changed", Some(args.document_id), None, json!({}));
         value(edit)
     }
@@ -454,6 +472,11 @@ impl Runtime {
             expected_source_hash: &args.expected_source_hash,
             summary: &args.summary,
         })?;
+        crate::diagnostics::event(
+            "info",
+            "version.committed",
+            json!({"documentId":edit.document_id}),
+        );
         self.emit(
             "version-created",
             Some(edit.document_id),

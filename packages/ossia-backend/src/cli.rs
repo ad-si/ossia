@@ -343,6 +343,9 @@ pub fn entry(args: Args) -> Option<i32> {
         }
     };
     let result = runtime.block_on(run(args));
+    if let Err(error) = &result {
+        crate::diagnostics::event("error", "process.failed", json!({"errorCode":error.code}));
+    }
     match result {
         Ok(Some(data)) => {
             if startup_log.is_none() {

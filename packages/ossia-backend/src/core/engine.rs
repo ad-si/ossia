@@ -143,8 +143,15 @@ impl EngineBackend for RuntimeEngine {
         context: &RunContext,
     ) -> Result<ImportReport> {
         if format.is_omr() {
-            let (musicxml, mut diagnostics) =
-                omr::transcribe(&self.home, format.try_into()?, input, context)?;
+            crate::diagnostics::event("info", "omr.started", serde_json::json!({"format":format}));
+            let started = std::time::Instant::now();
+            let outcome = omr::transcribe(&self.home, format.try_into()?, input, context);
+            crate::diagnostics::event(
+                if outcome.is_err() { "warn" } else { "info" },
+                "omr.finished",
+                serde_json::json!({"errorCode":outcome.as_ref().err().map(|error| error.code),"durationMs":started.elapsed().as_millis() as u64}),
+            );
+            let (musicxml, mut diagnostics) = outcome?;
             let mut report = self.engine.convert_with_options(
                 &musicxml,
                 InputFormat::MusicXml,

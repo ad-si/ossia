@@ -32,7 +32,24 @@ pub(crate) fn run(
     for directory in [&output, &home, &xdg, &cache, &temporary] {
         fs::create_dir_all(directory).map_err(storage)?;
     }
-    let log_path = output.join("audiveris.log");
+    let home_root = job_dir
+        .parent()
+        .and_then(Path::parent)
+        .ok_or_else(|| storage("invalid OMR job directory"))?;
+    let log_dir = home_root.join("logs");
+    fs::create_dir_all(&log_dir).map_err(storage)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&log_dir, fs::Permissions::from_mode(0o700)).map_err(storage)?;
+    }
+    let log_path = log_dir.join(format!(
+        "omr-{}.log",
+        job_dir
+            .file_name()
+            .ok_or_else(|| storage("invalid OMR job directory"))?
+            .to_string_lossy()
+    ));
     let log = File::create(&log_path).map_err(storage)?;
     let language = format!(
         "org.audiveris.omr.text.Language.defaultSpecification={}",

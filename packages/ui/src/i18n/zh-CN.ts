@@ -96,6 +96,7 @@ export const zhCN: Record<MessageKey, string> = {
   appearance: '外观',
   behavior: '行为',
   storage: '存储',
+  logs: '日志',
   storageUsage: '存储占用',
   storageSummary: '乐谱库 {core} · 可复用缓存 {cache} · 导入与运行数据 {transient}',
   storageRecords: '历史记录：{jobs} 条任务记录 · {renders} 条渲染记录',
@@ -109,6 +110,9 @@ export const zhCN: Record<MessageKey, string> = {
   storageCleanupNote: '清理过期任务记录；缓存占用超过设置上限的 75% 后，才开始按最近最少使用淘汰。',
   storageAutoCleanupOff: '自动清理已关闭，仍可手动清理。',
   storageCleanupAction: '立即清理',
+  diagnosticLogs: '诊断日志',
+  diagnosticLogsDescription: '日志保存在本地，提供日志有助于开发者排查问题。',
+  openLogDirectory: '查看日志',
   storageCleanupResult:
     '已释放 {size}；移除 {jobs} 条任务和 {renders} 条渲染记录。上限内缓存会保留。',
   storageCleanupCompleted: '上次清理已完成；上限内缓存继续保留，自动清理按当前设置执行。',

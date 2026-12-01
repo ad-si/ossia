@@ -206,10 +206,19 @@ fn secure_run(home: &Path) -> Result<PathBuf> {
 }
 
 pub async fn serve(config: Config) -> Result<()> {
+    crate::diagnostics::event("info", "backend.start", json!({}));
+    let startup_error = |phase: &'static str, error: AppError| {
+        crate::diagnostics::event(
+            "error",
+            "backend.start_failed",
+            json!({"phase":phase,"errorCode":error.code}),
+        );
+        error
+    };
     if let Some(origin) = &config.dev_origin {
         let uri: axum::http::Uri = origin
             .parse()
-            .map_err(|_| invalid("invalid development Origin"))?;
+            .map_err(|_| startup_error("configuration", invalid("invalid development Origin")))?;
         if uri.scheme_str() != Some("http")
             || !matches!(uri.host(), Some("127.0.0.1" | "localhost"))
             || uri.port_u16().is_none()
@@ -217,51 +226,73 @@ pub async fn serve(config: Config) -> Result<()> {
             || uri.query().is_some()
             || origin.ends_with('/')
         {
-            return Err(invalid("development Origin must be an explicit loopback HTTP origin without trailing slash"));
+            return Err(startup_error("configuration", invalid("development Origin must be an explicit loopback HTTP origin without trailing slash")));
         }
     }
-    let library = ossia_library::Library::open(&config.home)?;
-    crate::guide::outcome(library.home())?;
+    let library = ossia_library::Library::open(&config.home)
+        .map_err(|error| startup_error("library", error))?;
+    crate::diagnostics::event("info", "backend.library_ready", json!({}));
+    crate::guide::outcome(library.home()).map_err(|error| startup_error("configuration", error))?;
     ossia_integrations::launcher::publish(
         library.home(),
-        &std::env::current_exe().map_err(storage)?,
-    )?;
-    let ui_preferences = crate::preferences::load(library.home())?;
+        &std::env::current_exe()
+            .map_err(storage)
+            .map_err(|error| startup_error("configuration", error))?,
+    )
+    .map_err(|error| startup_error("configuration", error))?;
+    let ui_preferences = crate::preferences::load(library.home())
+        .map_err(|error| startup_error("configuration", error))?;
     if ui_preferences.storage_auto_cleanup {
         if let Err(error) = library.storage_cleanup(ui_preferences.storage_cache_limit) {
             crate::startup_note(format!("ossia: startup storage cleanup failed: {error}"));
         }
     }
-    let run = secure_run(library.home())?;
+    let run = secure_run(library.home()).map_err(|error| startup_error("configuration", error))?;
     let root = config.engine_root.clone();
     let scratch = run.join("scratch");
+    let log_root = crate::diagnostics::ensure_directory(library.home()).ok();
     let engine = tokio::task::spawn_blocking(move || {
-        ossia_engine::Engine::verify(&root, &scratch, &ossia_engine::RunContext::default())
+        ossia_engine::Engine::verify_with_log_root(
+            &root,
+            &scratch,
+            log_root,
+            &ossia_engine::RunContext::default(),
+        )
     })
     .await
-    .map_err(storage)??;
+    .map_err(storage)
+    .and_then(|result| result)
+    .map_err(|error| startup_error("engine", error))?;
+    crate::diagnostics::event("info", "backend.engine_ready", json!({}));
     let listen = configured_listen(config.listen, ui_preferences.lan_access);
     let local = if listen.is_unspecified() {
-        local_ipv4_addresses()?
+        local_ipv4_addresses().map_err(|error| startup_error("http", error))?
     } else {
         Vec::new()
     };
     let listener = tokio::net::TcpListener::bind((listen, config.port))
         .await
         .map_err(|e| {
-            AppError::new(
-                ErrorCode::RuntimeUnavailable,
-                format!("cannot bind {listen}:{}: {e}", config.port),
-            )
+            startup_error("http", {
+                AppError::new(
+                    ErrorCode::RuntimeUnavailable,
+                    format!("cannot bind {listen}:{}: {e}", config.port),
+                )
+            })
         })?;
-    let port = listener.local_addr().map_err(storage)?.port();
+    let port = listener
+        .local_addr()
+        .map_err(storage)
+        .map_err(|error| startup_error("http", error))?
+        .port();
     let access = resolve_web_access(
         config.listen,
         ui_preferences.lan_access,
         config.public_url.as_deref(),
         &local,
         port,
-    )?;
+    )
+    .map_err(|error| startup_error("http", error))?;
     let listener6 = match tokio::net::TcpListener::bind((Ipv6Addr::LOCALHOST, port)).await {
         Ok(listener) => Some(listener),
         Err(error)
@@ -273,9 +304,12 @@ pub async fn serve(config: Config) -> Result<()> {
             None
         }
         Err(error) => {
-            return Err(AppError::new(
-                ErrorCode::RuntimeUnavailable,
-                format!("cannot bind requested loopback IPv6 port {port}: {error}"),
+            return Err(startup_error(
+                "http",
+                AppError::new(
+                    ErrorCode::RuntimeUnavailable,
+                    format!("cannot bind requested loopback IPv6 port {port}: {error}"),
+                ),
             ))
         }
     };
@@ -289,8 +323,9 @@ pub async fn serve(config: Config) -> Result<()> {
     runtime.initialize_documentation(&config.docs_root);
     runtime.initialize_ui_language(ui_preferences.language);
     watch_parent(runtime.clone());
-    let endpoint = ipc::endpoint(runtime.library.home())?;
-    let ipc_listener = ipc::listen(&endpoint)?;
+    let endpoint =
+        ipc::endpoint(runtime.library.home()).map_err(|error| startup_error("ipc", error))?;
+    let ipc_listener = ipc::listen(&endpoint).map_err(|error| startup_error("ipc", error))?;
     let discovery = ipc::Discovery {
         runtime: runtime.info.clone(),
         endpoint: endpoint.to_string_lossy().into_owned(),
@@ -308,6 +343,11 @@ pub async fn serve(config: Config) -> Result<()> {
         std::fs::remove_file(&discovery_path).map_err(storage)?;
     }
     std::fs::rename(&temp, &discovery_path).map_err(storage)?;
+    crate::diagnostics::event(
+        "info",
+        "backend.ready",
+        json!({"instanceId": runtime.info.instance_id}),
+    );
     crate::startup_note(format!(
         "Ossia runtime {} at {}",
         runtime.info.instance_id, runtime.info.web_base_url
@@ -319,6 +359,11 @@ pub async fn serve(config: Config) -> Result<()> {
     let watcher = tokio::spawn(async move {
         let result = watch_runtime.clone().watch().await;
         if let Err(error) = result {
+            crate::diagnostics::event(
+                "warn",
+                "watch.error",
+                json!({"phase":"stopped","errorCode":error.code}),
+            );
             watch_runtime.emit("watch-error", None, None, json!({"error":error}));
         }
     });
@@ -335,19 +380,20 @@ pub async fn serve(config: Config) -> Result<()> {
     let shutdown = tokio::spawn(async move {
         let signal = shutdown_signal();
         tokio::pin!(signal);
-        loop {
+        let reason = loop {
             if stop_runtime
                 .stopping
                 .load(std::sync::atomic::Ordering::Acquire)
             {
-                break;
+                break "requested";
             }
             tokio::select! {
-                _ = &mut signal => { let _ = stop_runtime.stop(); break; }
+                _ = &mut signal => { let _ = stop_runtime.stop(); break "signal"; }
                 _ = tokio::time::sleep(Duration::from_millis(50)) => {}
             }
-        }
+        };
         let _ = shutdown_tx.send(true);
+        reason
     });
     let mut shutdown4 = shutdown_rx.clone();
     let http6 = listener6.map(|listener| {
@@ -367,7 +413,12 @@ pub async fn serve(config: Config) -> Result<()> {
         })
         .await;
     let _ = runtime.stop();
-    let _ = shutdown.await;
+    let reason = shutdown.await.unwrap_or("unknown");
+    crate::diagnostics::event(
+        "info",
+        "backend.stop",
+        json!({"phase": if http_result.is_err() { "http-error" } else { reason }}),
+    );
     if let Some(http6) = http6 {
         http6.await.map_err(storage)?.map_err(storage)?;
     }
@@ -412,11 +463,16 @@ async fn ensure_runtime_inner(
     }
     let deadline = Instant::now() + Duration::from_secs(15);
     loop {
-        let startup_path = tempfile::Builder::new()
-            .prefix("ossia-startup-")
-            .tempfile()
-            .map_err(storage)?
-            .into_temp_path();
+        let mut builder = tempfile::Builder::new();
+        builder.prefix("ossia-startup-").suffix(".log");
+        let startup_file = match crate::diagnostics::ensure_directory(&config.home) {
+            Ok(directory) => builder
+                .tempfile_in(directory)
+                .or_else(|_| builder.tempfile()),
+            Err(_) => builder.tempfile(),
+        }
+        .map_err(storage)?;
+        let startup_path = startup_file.into_temp_path();
         let mut args = vec![
             "--home".into(),
             config.home.as_os_str().to_owned(),

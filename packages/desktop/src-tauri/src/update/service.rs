@@ -55,6 +55,7 @@ pub struct UpdateService {
     installing: Arc<AtomicBool>,
     install_settled: Arc<(Mutex<()>, Condvar)>,
     announce: Arc<Mutex<Option<Sink>>>,
+    logged_state: Arc<Mutex<Option<UpdateState>>>,
 }
 
 impl UpdateService {
@@ -147,6 +148,7 @@ impl UpdateService {
             installing: Arc::new(AtomicBool::new(false)),
             install_settled: Arc::new((Mutex::new(()), Condvar::new())),
             announce: Arc::new(Mutex::new(None)),
+            logged_state: Arc::new(Mutex::new(None)),
         }
     }
 
@@ -215,9 +217,19 @@ impl UpdateService {
     }
 
     fn notify(&self) {
+        let snapshot = self.snapshot();
+        let mut logged = self.logged_state.lock().unwrap();
+        if *logged != Some(snapshot.state) {
+            ossia_backend::diagnostics::event(
+                "info",
+                "update.state",
+                serde_json::json!({"state":snapshot.state,"source":snapshot.source,"channel":snapshot.channel}),
+            );
+            *logged = Some(snapshot.state);
+        }
+        drop(logged);
         let sink = self.announce.lock().unwrap().clone();
         if let Some(sink) = sink {
-            let snapshot = self.snapshot();
             sink(&snapshot);
         }
     }
@@ -248,6 +260,17 @@ impl UpdateService {
     }
 
     fn fail(&self, error: &Error) -> UpdateSnapshot {
+        let phase = match self.snapshot().state {
+            UpdateState::Checking => "check",
+            UpdateState::Downloading => "download",
+            UpdateState::Installing => "install",
+            _ => "prepare",
+        };
+        ossia_backend::diagnostics::event(
+            "warn",
+            "update.failed",
+            serde_json::json!({"phase":phase,"errorCode":"update-failed"}),
+        );
         UpdateSnapshot {
             state: UpdateState::Error,
             error: Some(error.to_string()),
@@ -257,6 +280,11 @@ impl UpdateService {
 
     fn fail_check(&self, error: &Error) -> UpdateSnapshot {
         if self.staged().is_some() {
+            ossia_backend::diagnostics::event(
+                "warn",
+                "update.failed",
+                serde_json::json!({"phase":"check","errorCode":"update-failed"}),
+            );
             return UpdateSnapshot {
                 state: UpdateState::Ready,
                 error: Some(error.to_string()),

@@ -105,7 +105,7 @@ pub fn listen(path: &Path) -> Result<Listener> {
 }
 
 #[cfg(windows)]
-fn current_user_descriptor() -> Result<widestring::U16CString> {
+pub(crate) fn current_user_descriptor() -> Result<widestring::U16CString> {
     use windows_sys::Win32::{
         Foundation::{CloseHandle, LocalFree},
         Security::Authorization::ConvertSidToStringSidW,
@@ -182,6 +182,8 @@ pub async fn call(endpoint: &str, method: &str, params: Value) -> Result<Value> 
         &RpcRequest {
             method: method.into(),
             params,
+            request_id: Some(uuid::Uuid::new_v4()),
+            source: Some(crate::diagnostics::rpc_source()),
         },
     )
     .await?;
@@ -215,13 +217,36 @@ pub async fn serve(runtime: Arc<Runtime>, listener: Listener) -> Result<()> {
         tokio::select! {
             result=listener.accept()=>{let mut stream=result.map_err(storage)?;let runtime=runtime.clone();tokio::spawn(async move{
                 let result:Result<Value>=async{let bytes=tokio::time::timeout(Duration::from_secs(10),read_frame(&mut stream)).await.map_err(|_|invalid("IPC request timed out"))??;let request:RpcRequest=serde_json::from_slice(&bytes).map_err(|e|invalid(e.to_string()))?;
-                    let worker=runtime.clone();tokio::task::spawn_blocking(move||dispatch(&worker,&request.method,request.params)).await.map_err(storage)?}.await;
+                    let worker=runtime.clone();tokio::task::spawn_blocking(move|| {
+                        let request_id = request.request_id.map(|id| id.to_string());
+                        crate::diagnostics::with_request(request_id, || {
+                            let start = std::time::Instant::now();
+                            let result = dispatch(&worker,&request.method,request.params);
+                            let method = if tools_method(&request.method) { request.method.as_str() } else { "internal" };
+                            let level = if result.is_err() { "warn" } else if matches!(method, "edit" | "check" | "commit" | "import" | "restore" | "output" | "delete" | "purge" | "untrash") { "info" } else { "debug" };
+                            crate::diagnostics::event(level, "ipc.operation", json!({"operation":method,"source":request.source,"errorCode":result.as_ref().err().map(|error| error.code),"durationMs":start.elapsed().as_millis() as u64}));
+                            result
+                        })
+                    }).await.map_err(storage)?}.await;
                 let response=rpc_response(result);let _=write_frame(&mut stream,&response).await;
             });},
             _=tokio::time::sleep(Duration::from_millis(50))=>{if runtime.stopping.load(std::sync::atomic::Ordering::Acquire){break;}}
         }
     }
     Ok(())
+}
+
+fn tools_method(method: &str) -> bool {
+    static METHODS: std::sync::OnceLock<std::collections::HashSet<String>> =
+        std::sync::OnceLock::new();
+    METHODS
+        .get_or_init(|| {
+            crate::mcp::tools()
+                .iter()
+                .filter_map(|tool| tool.name.strip_prefix("ossia_").map(str::to_owned))
+                .collect()
+        })
+        .contains(method)
 }
 
 fn rpc_response(result: Result<Value>) -> RpcResponse {

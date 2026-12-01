@@ -414,6 +414,36 @@ async fn real_mcp_cli_http_native_loop_and_runtime_lifecycle() {
         assert!(start.elapsed() < Duration::from_secs(5));
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
+    let log = home.join("logs").join(format!(
+        "ossia-{}.0000.jsonl",
+        chrono::Utc::now().date_naive()
+    ));
+    let diagnostic_text = std::fs::read_to_string(log).unwrap();
+    assert!(!diagnostic_text.contains(&home.to_string_lossy().to_string()));
+    let records: Vec<Value> = diagnostic_text
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    let queued = records
+        .iter()
+        .find(|record| record["event"] == "job.queued" && record["requestId"].is_string())
+        .expect("request associated with queued job");
+    assert!(records
+        .iter()
+        .any(|record| record["event"] == "job.finished"
+            && record["jobId"] == queued["jobId"]
+            && record["requestId"] == queued["requestId"]));
+    let preview = records
+        .iter()
+        .find(|record| record["event"] == "watch.preview")
+        .expect("automatic preview is identified");
+    assert!(records
+        .iter()
+        .any(|record| record["event"] == "job.finished" && record["jobId"] == preview["jobId"]));
+    assert!(records
+        .iter()
+        .any(|record| record["event"] == "output.finished" && record["success"] == true));
+    assert!(!diagnostic_text.contains("Native runtime edit 中文"));
     let child_guide = guide_path.parent().unwrap().join("guide/editing.md");
     std::fs::write(&child_guide, "stale").unwrap();
     let restart = cli(&executable, &home, &engine, "status", None).await;
@@ -641,6 +671,22 @@ async fn native_crash_stale_endpoint_edit_recovery_port_conflict() {
         "MCP startup errors must not pollute protocol stdout"
     );
     assert!(String::from_utf8_lossy(&output.stderr).contains("error"));
+    let startup_logs = work.path().join("mcp-start-error/logs");
+    let records: Vec<Value> = std::fs::read_dir(startup_logs)
+        .unwrap()
+        .filter_map(|entry| entry.ok())
+        .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "jsonl"))
+        .flat_map(|entry| {
+            std::fs::read_to_string(entry.path())
+                .unwrap()
+                .lines()
+                .filter_map(|line| serde_json::from_str(line).ok())
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(records
+        .iter()
+        .any(|record| record["event"] == "backend.start_failed" && record["phase"] == "engine"));
     let occupied = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = occupied.local_addr().unwrap().port();
     let conflict = work.path().join("port-conflict");

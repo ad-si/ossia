@@ -1,6 +1,7 @@
 use super::transfer::{events, upload};
 use super::{
-    bind_document, body, id, job_args, page_args, AppErrorResponse, WebState, CLIENT_ID_HEADER,
+    bind_document, body, id, job_args, page_args, AppErrorResponse, RequestId, WebState,
+    CLIENT_ID_HEADER,
 };
 use crate::*;
 use axum::{
@@ -22,6 +23,38 @@ pub(super) async fn api(
         .to_owned();
     let parts: Vec<_> = path.split('/').collect();
     let method = request.method().clone();
+    let request_id = request
+        .extensions()
+        .get::<RequestId>()
+        .map(|id| id.0.clone());
+    if parts == ["diagnostics", "browser"] && method == "POST" {
+        if !request.headers().contains_key(header::ORIGIN) {
+            return Err(AppError::new(ErrorCode::Forbidden, "Origin is required").into());
+        }
+        let diagnostic: BrowserDiagnostic = decode(body(request, 1024).await?)?;
+        let mut recent = state
+            .runtime
+            .browser_diagnostics
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let now = std::time::Instant::now();
+        while recent
+            .front()
+            .is_some_and(|time| now.duration_since(*time) >= std::time::Duration::from_secs(60))
+        {
+            recent.pop_front();
+        }
+        if recent.len() >= 30 {
+            return Ok(StatusCode::TOO_MANY_REQUESTS.into_response());
+        }
+        recent.push_back(now);
+        crate::diagnostics::event(
+            "warn",
+            "browser.failure",
+            json!({"failure":diagnostic.failure,"documentId":diagnostic.document_id,"requestId":diagnostic.request_id}),
+        );
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
     let pagination = page_args(request.uri().query().unwrap_or(""))?;
     let client_id = request
         .headers()
@@ -33,7 +66,9 @@ pub(super) async fn api(
         return events(state, request.uri().query().unwrap_or("")).map_err(Into::into);
     }
     if parts == ["documents"] && method == "POST" {
-        return upload(state.runtime, request).await.map_err(Into::into);
+        return upload(state.runtime, request, request_id)
+            .await
+            .map_err(Into::into);
     }
     if parts.len() == 4 && parts[0] == "renders" && parts[2] == "pages" && method == "GET" {
         let key: ContentHash = parts[1].to_string().try_into()?;
@@ -144,7 +179,7 @@ pub(super) async fn api(
         json!({})
     };
     let path = parts.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-    let result = tokio::task::spawn_blocking(move || -> Result<(Value, bool)> {
+    let work = move || -> Result<(Value, bool)> {
         let p: Vec<_> = path.iter().map(String::as_str).collect();
         let mut queued = false;
         let result = match (method.as_str(), p.as_slice()) {
@@ -315,9 +350,11 @@ pub(super) async fn api(
             _ => return Err(AppError::new(ErrorCode::NotFound, "route not found")),
         };
         Ok((result, queued))
-    })
-    .await
-    .map_err(storage)??;
+    };
+    let result =
+        tokio::task::spawn_blocking(move || crate::diagnostics::with_request(request_id, work))
+            .await
+            .map_err(storage)??;
     let (mut result, queued) = result;
     normalize_outbound_paths(&mut result);
     Ok((

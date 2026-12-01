@@ -257,8 +257,13 @@ pub(crate) async fn update_apply(
         async move {
             if was_running && !quitting {
                 let executable = std::env::current_exe().map_err(storage)?;
-                let _ =
+                let result =
                     server::ensure_runtime_owned(&config, &executable, std::process::id()).await;
+                ossia_backend::diagnostics::event(
+                    if result.is_ok() { "info" } else { "warn" },
+                    "update.backend_restart",
+                    serde_json::json!({"success":result.is_ok(),"errorCode":result.as_ref().err().map(|error| error.code)}),
+                );
             }
             Ok::<_, AppError>(())
         }

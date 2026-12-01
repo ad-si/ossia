@@ -11,7 +11,11 @@ use axum::{
 use serde_json::{json, Value};
 use std::{convert::Infallible, sync::Arc, time::Duration};
 
-pub(super) async fn upload(runtime: Arc<Runtime>, request: Request) -> Result<Response> {
+pub(super) async fn upload(
+    runtime: Arc<Runtime>,
+    request: Request,
+    request_id: Option<String>,
+) -> Result<Response> {
     let mut multipart = Multipart::from_request(request, &())
         .await
         .map_err(|_| invalid("expected multipart/form-data"))?;
@@ -52,10 +56,12 @@ pub(super) async fn upload(runtime: Arc<Runtime>, request: Request) -> Result<Re
             _ => return Err(invalid("expected one metadata and one file field")),
         }
     }
-    let job = runtime.import(
-        metadata.ok_or_else(|| invalid("missing metadata"))?,
-        bytes.ok_or_else(|| invalid("missing file"))?,
-    )?;
+    let job = crate::diagnostics::with_request(request_id, || {
+        runtime.import(
+            metadata.ok_or_else(|| invalid("missing metadata"))?,
+            bytes.ok_or_else(|| invalid("missing file"))?,
+        )
+    })?;
     let mut job = value(job)?;
     normalize_outbound_paths(&mut job);
     Ok((StatusCode::ACCEPTED, axum::Json(job)).into_response())

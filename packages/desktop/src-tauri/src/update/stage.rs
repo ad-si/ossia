@@ -74,7 +74,14 @@ impl Download {
                 Some(download::text(url, self.token.as_deref()).await?)
             }
         };
-        let expected = verify::expected(&self.asset, sums.as_deref())?;
+        let expected = verify::expected(&self.asset, sums.as_deref()).map_err(|error| {
+            ossia_backend::diagnostics::event(
+                "warn",
+                "update.failed",
+                serde_json::json!({"phase":"verify","errorCode":"checksum-unavailable"}),
+            );
+            error
+        })?;
         let progress = progress.clone();
         let actual = download::to_file(
             &self.asset.url,
@@ -90,12 +97,22 @@ impl Download {
         )
         .await?;
         if actual != expected {
+            ossia_backend::diagnostics::event(
+                "warn",
+                "update.failed",
+                serde_json::json!({"phase":"verify","errorCode":"checksum-mismatch"}),
+            );
             let _ = std::fs::remove_file(&self.path);
             return Err(Error::other(format!(
                 "{}: checksum mismatch, expected {expected}, got {actual}",
                 self.asset.name
             )));
         }
+        ossia_backend::diagnostics::event(
+            "info",
+            "update.verified",
+            serde_json::json!({"phase":"verify"}),
+        );
         Ok(self.path)
     }
 }

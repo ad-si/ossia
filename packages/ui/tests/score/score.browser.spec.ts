@@ -10,6 +10,27 @@ import {
   secondId,
 } from './score-runtime.ts';
 
+test('reports a resource failure with document and request context', async ({ context, page }) => {
+  await mockScoreRuntime(context, { languageEvent: 'en-US' });
+  const requestId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  await page.route('**/api/v1/renders/*/geometry', (route) =>
+    route.fulfill({
+      status: 500,
+      headers: { 'X-Ossia-Request-Id': requestId },
+      json: { error: { code: 'storage-error', message: 'failed' } },
+    }),
+  );
+  const report = page.waitForRequest('**/api/v1/diagnostics/browser');
+  await page.route('**/api/v1/diagnostics/browser', (route) => route.abort());
+  await page.goto(`/scores?documentId=${firstId}`);
+  expect((await report).postDataJSON()).toEqual({
+    failure: 'resource-load',
+    documentId: firstId,
+    requestId,
+  });
+  await expect(page.getByRole('button', { name: 'Help' })).toBeVisible();
+});
+
 test('score controls and menu choices show the pointer cursor', async ({ context, page }) => {
   await mockScoreRuntime(context, { languageEvent: 'en-US' });
   await page.goto(`/scores?documentId=${firstId}`);

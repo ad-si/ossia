@@ -3,6 +3,7 @@ mod agent_response;
 mod browser;
 pub mod cli;
 mod core;
+pub mod diagnostics;
 mod guide;
 pub mod http;
 pub mod ipc;

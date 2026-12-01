@@ -42,12 +42,10 @@ impl Runtime {
                                 }
                             }
                             Ok(_) => {}
-                            Err(error) => self.emit(
-                                "watch-error",
-                                None,
-                                None,
-                                json!({"message": error.to_string()}),
-                            ),
+                            Err(error) => {
+                                crate::diagnostics::event("warn", "watch.error", json!({}));
+                                self.emit("watch-error", None, None, json!({"message": error.to_string()}));
+                            },
                         }
                     }
                 }
@@ -83,6 +81,7 @@ impl Runtime {
         let mut watcher = match watcher {
             Ok(watcher) => watcher,
             Err(error) => {
+                crate::diagnostics::event("warn", "watch.fallback", json!({"mode":"content-poll"}));
                 self.emit(
                     "watch-fallback",
                     None,
@@ -93,6 +92,7 @@ impl Runtime {
             }
         };
         if let Err(error) = watcher.watch(root, RecursiveMode::Recursive) {
+            crate::diagnostics::event("warn", "watch.fallback", json!({"mode":"content-poll"}));
             self.emit(
                 "watch-fallback",
                 None,
@@ -108,6 +108,11 @@ impl Runtime {
         let doc = match self.observe(id) {
             Ok(doc) => doc,
             Err(error) => {
+                crate::diagnostics::event(
+                    "warn",
+                    "watch.reconcile_failed",
+                    json!({"documentId":id,"phase":"observe","errorCode":error.code}),
+                );
                 self.emit("source-error", Some(id), None, json!({"error": error}));
                 return Ok(());
             }
@@ -140,7 +145,7 @@ impl Runtime {
             .as_ref()
             .is_some_and(|render| render.source_hash == doc.source_hash);
         if !pending_match && !running_match && !has_current_render {
-            let _ = self.check(
+            let result = self.check(
                 CheckArgs {
                     expect: None,
                     reference: None,
@@ -151,6 +156,18 @@ impl Runtime {
                 },
                 true,
             );
+            match result {
+                Ok(job) => crate::diagnostics::event(
+                    "info",
+                    "watch.preview",
+                    json!({"documentId":id,"jobId":job.job_id,"source":"watch"}),
+                ),
+                Err(error) => crate::diagnostics::event(
+                    "warn",
+                    "watch.reconcile_failed",
+                    json!({"documentId":id,"phase":"preview","errorCode":error.code}),
+                ),
+            }
         }
         Ok(())
     }

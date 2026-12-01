@@ -62,6 +62,11 @@ impl UpdateService {
         self.clear_installing();
         match outcome {
             Ok(Ok(installation)) => {
+                ossia_backend::diagnostics::event(
+                    "info",
+                    "update.installed",
+                    serde_json::json!({"phase":"install"}),
+                );
                 if !cfg!(target_os = "windows") {
                     if let Some(dir) = self
                         .staged()

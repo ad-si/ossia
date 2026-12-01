@@ -27,6 +27,7 @@ export function SettingsPage({
   onAutostart,
   onStorageLimit,
   onCleanup,
+  onOpenLogs,
   onAutoCleanup,
   onLanAccess,
   pendingLanAccess,
@@ -51,6 +52,7 @@ export function SettingsPage({
   onAutostart: (enabled: boolean) => void;
   onStorageLimit: (limit: StorageCacheLimit) => void;
   onCleanup: () => void;
+  onOpenLogs: () => void;
   onAutoCleanup: (enabled: boolean) => void;
   onLanAccess: (enabled: boolean) => void;
   pendingLanAccess: boolean | null;
@@ -550,6 +552,27 @@ export function SettingsPage({
                   <span />
                 </button>
               </div>
+            </div>
+          </div>
+        </section>
+        <section className="settings-group" aria-labelledby="logs-title">
+          <h2 className="settings-group-title" id="logs-title">
+            {t('logs')}
+          </h2>
+          <div className="settings-list">
+            <div className="settings-row">
+              <div className="setting-copy">
+                <span className="setting-label">{t('diagnosticLogs')}</span>
+                <span className="setting-note">{t('diagnosticLogsDescription')}</span>
+              </div>
+              <button
+                className="secondary-button"
+                type="button"
+                disabled={!native}
+                onClick={onOpenLogs}
+              >
+                {t('openLogDirectory')}
+              </button>
             </div>
           </div>
         </section>

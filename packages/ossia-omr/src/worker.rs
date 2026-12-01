@@ -181,5 +181,13 @@ mod tests {
         }
         stop.store(true, Ordering::Release);
         worker.join().unwrap();
+        let log = root
+            .path()
+            .join("logs")
+            .join(format!("omr-{}.log", job.job_id));
+        assert!(fs::read_to_string(log)
+            .unwrap()
+            .contains("WARN mock warning"));
+        assert!(!queue.output_dir(job.job_id).join("audiveris.log").exists());
     }
 }

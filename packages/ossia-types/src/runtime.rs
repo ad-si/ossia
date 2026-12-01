@@ -340,11 +340,47 @@ pub struct LocateOutcome {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct EmptyArgs {}
+
+/// Browser failure categories accepted by the local diagnostics endpoint.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "kebab-case")]
+pub enum BrowserFailure {
+    ResourceLoad,
+    SvgParse,
+    EventStream,
+    AudioInit,
+    AudioSample,
+}
+
+/// Minimal browser-side diagnostic event.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BrowserDiagnostic {
+    pub failure: BrowserFailure,
+    pub document_id: Option<DocumentId>,
+    pub request_id: Option<uuid::Uuid>,
+}
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct RpcRequest {
     pub method: String,
     pub params: serde_json::Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub request_id: Option<uuid::Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub source: Option<RpcSource>,
+}
+
+/// Origin of a local IPC request.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "kebab-case")]
+pub enum RpcSource {
+    Cli,
+    Mcp,
+    Desktop,
+    Backend,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase")]

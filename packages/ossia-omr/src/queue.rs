@@ -314,7 +314,11 @@ impl Queue {
         for (id, finished) in retained {
             let size = id
                 .parse::<JobId>()
-                .map(|id| directory_size(&self.job_dir(id)))
+                .map(|id| {
+                    directory_size(&self.job_dir(id)).saturating_add(directory_size(
+                        &self.home.join("logs").join(format!("omr-{id}.log")),
+                    ))
+                })
                 .unwrap_or_default();
             total = total.saturating_add(size);
             sizes.push((id, finished, size));
@@ -336,6 +340,7 @@ impl Queue {
         drop(conn);
         if let Ok(id) = id.parse::<JobId>() {
             let _ = fs::remove_dir_all(self.job_dir(id));
+            let _ = fs::remove_file(self.home.join("logs").join(format!("omr-{id}.log")));
         }
         Ok(())
     }
@@ -569,6 +574,21 @@ mod tests {
             queue.cancel(job.job_id).unwrap().0.state,
             JobState::Cancelled
         );
+    }
+
+    #[test]
+    fn removing_job_removes_its_log() {
+        let root = tempfile::tempdir().unwrap();
+        let queue = Queue::open(root.path()).unwrap();
+        let job = queue
+            .create(OmrSourceFormat::Pdf, b"%PDF-1", &["eng".into()], "5.11.0")
+            .unwrap();
+        let logs = root.path().join("logs");
+        fs::create_dir_all(&logs).unwrap();
+        let log = logs.join(format!("omr-{}.log", job.job_id));
+        fs::write(&log, b"diagnostic").unwrap();
+        queue.remove_job(&job.job_id.to_string()).unwrap();
+        assert!(!log.exists());
     }
 
     #[test]

@@ -383,8 +383,10 @@ impl Library {
                 rows.collect::<std::result::Result<_, _>>()
                     .map_err(storage_error)?
             };
+            let mut interrupted = Vec::new();
             for body in jobs {
                 let mut job: Job = db::decode(body)?;
+                interrupted.push((job.job_id, job.document_id));
                 job.state = JobState::Interrupted;
                 job.phase = "interrupted".into();
                 job.result = None;
@@ -394,6 +396,11 @@ impl Library {
             tx.execute("DELETE FROM check_receipts", [])
                 .map_err(storage_error)?;
             tx.commit().map_err(storage_error)?;
+            for (job_id, document_id) in interrupted {
+                let fields =
+                    serde_json::json!({"jobId":job_id,"documentId":document_id}).to_string();
+                tracing::info!(target: "ossia_diagnostics", event_name = "job.recovered_interrupted", event_fields = fields.as_str());
+            }
         }
         let intents: Vec<Intent> = {
             let conn = self.db()?;

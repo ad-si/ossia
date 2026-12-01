@@ -8,6 +8,78 @@ use serde_json::{json, Value};
 use std::{sync::Arc, time::Duration};
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn browser_diagnostics_validate_origin_payload_and_rate() {
+    let root = tempfile::tempdir().unwrap();
+    let library = Library::open(root.path()).unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    let runtime = Runtime::new(library, Arc::new(Engine::default()), base.clone());
+    let server = tokio::spawn(async move {
+        axum::serve(listener, http::router(runtime, None, None, Vec::new()))
+            .await
+            .unwrap()
+    });
+    let client = reqwest::Client::new();
+    let url = format!("{base}/api/v1/diagnostics/browser");
+    let body = json!({"failure":"svg-parse", "documentId":null, "requestId":null});
+    assert_eq!(
+        client.post(&url).json(&body).send().await.unwrap().status(),
+        403
+    );
+    let rejected = client
+        .post(&url)
+        .header("Origin", "https://evil.example")
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(rejected.status(), 403);
+    assert!(rejected.headers().contains_key("x-ossia-request-id"));
+    let rejected_host = client
+        .get(&url)
+        .header("Host", "evil.example:1")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(rejected_host.status(), 403);
+    assert!(rejected_host.headers().contains_key("x-ossia-request-id"));
+    assert_eq!(
+        client
+            .post(&url)
+            .header("Origin", &base)
+            .json(&json!({"failure":"unrecognized"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    for _ in 0..30 {
+        let response = client
+            .post(&url)
+            .header("Origin", &base)
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 204);
+        assert!(response.headers().contains_key("x-ossia-request-id"));
+    }
+    assert_eq!(
+        client
+            .post(&url)
+            .header("Origin", &base)
+            .json(&body)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        429
+    );
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn language_route_persists_and_broadcasts_only_valid_changes() {
     let root = tempfile::tempdir().unwrap();
     let mut initial = preferences::load(root.path()).unwrap();

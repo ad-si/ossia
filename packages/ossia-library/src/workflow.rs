@@ -267,6 +267,10 @@ impl Library {
                 return Err(error);
             }
         };
+        for failure in &render.format_errors {
+            let fields = serde_json::json!({"jobId":id,"format":failure.format,"errorCode":failure.error.code}).to_string();
+            tracing::warn!(target: "ossia_diagnostics", event_name = "render.format_failed", event_fields = fields.as_str());
+        }
         let verification = match (&parameters.expect, &parameters.reference) {
             (Some(expect), None) => ossia_score::verify_music(&music, Some(expect)),
             (None, Some(reference)) => ossia_score::verify_reference(&music, reference),

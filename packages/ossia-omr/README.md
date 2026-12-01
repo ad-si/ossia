@@ -16,6 +16,8 @@ On startup, jobs that were running are marked interrupted, queued jobs remain qu
 
 `ossia-omr serve` accepts `--home` and `--listen`. Without those flags, `OSSIA_OMR_HOME` defaults to `/var/lib/ossia-omr` and `OSSIA_OMR_LISTEN` to `127.0.0.1:3212`. `OSSIA_OMR_TOKEN` is required. `AUDIVERIS_BIN` selects Audiveris 5.11.0; `OSSIA_OMR_LANGUAGES` selects the traineddata files expected under `<home>/tessdata`. `OSSIA_OMR_MAX_JOB_SECONDS` sets the deadline. Startup validates the executable, language files and heap limit; see [`src/config.rs`](src/config.rs).
 
+Audiveris output is stored in `<home>/logs/omr-<job-id>.log` and is removed with its job.
+
 The default listen port is also used by the local development backend, so select a different port when running both on the same host.
 
 ## Checks

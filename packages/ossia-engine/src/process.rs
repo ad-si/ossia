@@ -1,7 +1,7 @@
 use crate::{failure, io_error};
 use ossia_types::{AppError, ErrorCode, JobProgress};
 use std::{
-    fs::{self, File},
+    fs,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::{
@@ -130,11 +130,31 @@ pub(crate) fn run(
     prefix: &[String],
     args: &[&str],
     scratch: &Scratch,
+    log_root: Option<&Path>,
     context: &RunContext,
 ) -> Result<Output, AppError> {
     context.check()?;
-    let log_path = scratch.path().join("process.log");
-    let log = File::create(&log_path).map_err(io_error)?;
+    let tool = match program.file_stem().and_then(|name| name.to_str()) {
+        Some("lilypond") => "lilypond",
+        Some("convert-ly") => "convert-ly",
+        Some("musicxml2ly") => "musicxml2ly",
+        Some("midi2ly") => "midi2ly",
+        _ => "engine-tool",
+    };
+    let started = Instant::now();
+    let fields = serde_json::json!({"tool":tool}).to_string();
+    tracing::debug!(target: "ossia_diagnostics", event_name = "engine.started", event_fields = fields.as_str());
+    let mut builder = tempfile::Builder::new();
+    builder.prefix("engine-").suffix(".log");
+    let log_file = match log_root {
+        Some(root) => builder
+            .tempfile_in(root)
+            .or_else(|_| builder.tempfile_in(scratch.path())),
+        None => builder.tempfile_in(scratch.path()),
+    }
+    .map_err(io_error)?;
+    let log_path = log_file.path();
+    let log = log_file.reopen().map_err(io_error)?;
     let program = executable_path(program);
     let mut command = Command::new(program);
     command
@@ -171,19 +191,38 @@ pub(crate) fn run(
         use windows_sys::Win32::System::Threading::{CREATE_NO_WINDOW, CREATE_SUSPENDED};
         command.creation_flags(CREATE_SUSPENDED | CREATE_NO_WINDOW);
     }
-    let child = command
-        .spawn()
-        .map_err(|_| failure("spawn", "cannot start engine tool"))?;
+    let child = command.spawn().map_err(|_| {
+        let fields = serde_json::json!({"tool":tool,"phase":"spawn"}).to_string();
+        tracing::error!(target: "ossia_diagnostics", event_name = "engine.failed", event_fields = fields.as_str());
+        failure("spawn", "cannot start engine tool")
+    })?;
     let mut tree = ProcessTree::new(child)?;
     loop {
-        context.check()?;
-        if fs::metadata(&log_path).map_err(io_error)?.len() > 16 * 1024 * 1024 {
+        if let Err(error) = context.check() {
+            let phase = if error.code == ErrorCode::Cancelled {
+                "cancelled"
+            } else {
+                "timeout"
+            };
+            let fields = serde_json::json!({"tool":tool,"phase":phase,"errorCode":error.code,"durationMs":started.elapsed().as_millis() as u64}).to_string();
+            tracing::warn!(target: "ossia_diagnostics", event_name = "engine.interrupted", event_fields = fields.as_str());
+            return Err(error);
+        }
+        if fs::metadata(log_path).map_err(io_error)?.len() > 16 * 1024 * 1024 {
+            let fields = serde_json::json!({"tool":tool,"phase":"output-limit"}).to_string();
+            tracing::warn!(target: "ossia_diagnostics", event_name = "engine.failed", event_fields = fields.as_str());
             return Err(failure("output-limit", "engine log exceeded 16 MiB"));
         }
         if let Some(status) = tree.child.try_wait().map_err(io_error)? {
+            let fields = serde_json::json!({"tool":tool,"success":status.success(),"exitCode":status.code(),"durationMs":started.elapsed().as_millis() as u64}).to_string();
+            if status.success() {
+                tracing::debug!(target: "ossia_diagnostics", event_name = "engine.finished", event_fields = fields.as_str());
+            } else {
+                tracing::warn!(target: "ossia_diagnostics", event_name = "engine.finished", event_fields = fields.as_str());
+            }
             // A successful parent may still leave descendants holding files open.
             tree.terminate();
-            let bytes = fs::read(&log_path).map_err(io_error)?;
+            let bytes = fs::read(log_path).map_err(io_error)?;
             return Ok(Output {
                 success: status.success(),
                 log: String::from_utf8_lossy(&bytes).into_owned(),
@@ -398,6 +437,77 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "subprocess fixture for temporary process logs"]
+    fn fixture_process_log() {
+        fs::write("ready", b"ready").unwrap();
+        std::thread::sleep(Duration::from_millis(500));
+        println!("process-log-test");
+    }
+
+    #[test]
+    fn process_log_uses_log_directory_and_is_removed() {
+        let root = tempfile::tempdir().unwrap();
+        let scratch = Scratch::new(root.path()).unwrap();
+        let logs = root.path().join("logs");
+        fs::create_dir(&logs).unwrap();
+        std::thread::scope(|scope| {
+            let worker = scope.spawn(|| {
+                run(
+                    &std::env::current_exe().unwrap(),
+                    &[],
+                    &[
+                        "--ignored",
+                        "--exact",
+                        "process::tests::fixture_process_log",
+                        "--nocapture",
+                    ],
+                    &scratch,
+                    Some(&logs),
+                    &RunContext::new(Duration::from_secs(5)),
+                )
+            });
+            let deadline = Instant::now() + Duration::from_secs(3);
+            while !scratch.path().join("ready").exists() {
+                assert!(Instant::now() < deadline);
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            assert_eq!(fs::read_dir(&logs).unwrap().count(), 1);
+            assert!(!scratch.path().join("process.log").exists());
+            assert!(worker
+                .join()
+                .unwrap()
+                .unwrap()
+                .log
+                .contains("process-log-test"));
+            assert_eq!(fs::read_dir(&logs).unwrap().count(), 0);
+        });
+    }
+
+    #[test]
+    fn unavailable_log_directory_does_not_block_engine() {
+        let root = tempfile::tempdir().unwrap();
+        let scratch = Scratch::new(root.path()).unwrap();
+        let missing = root.path().join("missing");
+        let output = run(
+            &std::env::current_exe().unwrap(),
+            &[],
+            &[
+                "--ignored",
+                "--exact",
+                "process::tests::fixture_process_log",
+                "--nocapture",
+            ],
+            &scratch,
+            Some(&missing),
+            &RunContext::new(Duration::from_secs(5)),
+        )
+        .unwrap();
+        assert!(output.success);
+        assert!(output.log.contains("process-log-test"));
+        assert!(!missing.exists());
+    }
+
+    #[test]
     fn engine_executable_paths_do_not_use_windows_verbatim_prefixes() {
         #[cfg(windows)]
         {
@@ -444,6 +554,7 @@ mod tests {
                 "--nocapture",
             ],
             &scratch,
+            None,
             &RunContext::new(Duration::from_secs(5)),
         )
         .unwrap();
@@ -556,6 +667,7 @@ mod tests {
                     "--nocapture",
                 ],
                 &scratch,
+                None,
                 &context,
             );
             if let Some(thread) = canceller {

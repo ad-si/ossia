@@ -265,7 +265,17 @@ async fn management_stop(state: tauri::State<'_, Management>) -> Result<()> {
 
 #[tauri::command]
 async fn management_open_data_directory(state: tauri::State<'_, Management>) -> Result<()> {
+    open_directory(config(&state)?.home).await
+}
+
+#[tauri::command]
+async fn management_open_log_directory(state: tauri::State<'_, Management>) -> Result<()> {
     let home = config(&state)?.home;
+    let directory = ossia_backend::diagnostics::ensure_directory(&home).map_err(storage)?;
+    open_directory(directory).await
+}
+
+async fn open_directory(home: std::path::PathBuf) -> Result<()> {
     tauri::async_runtime::spawn_blocking(move || {
         #[cfg(target_os = "macos")]
         let mut command = std::process::Command::new("/usr/bin/open");
@@ -638,6 +648,7 @@ pub(crate) fn open_external(target: &str) -> Result<()> {
 }
 
 pub fn run(config: Result<server::Config>, show_main_window: bool) {
+    ossia_backend::diagnostics::event("info", "desktop.start", serde_json::json!({}));
     let config = config.and_then(|config| {
         ossia_integrations::launcher::publish(
             &config.home,
@@ -645,6 +656,13 @@ pub fn run(config: Result<server::Config>, show_main_window: bool) {
         )?;
         Ok(config)
     });
+    if let Err(error) = &config {
+        ossia_backend::diagnostics::event(
+            "error",
+            "desktop.configuration_failed",
+            serde_json::json!({"errorCode":error.code}),
+        );
+    }
     let initial_preferences = match &config {
         Ok(config) => preferences::initialize(config),
         Err(error) => Err(error.clone()),
@@ -710,6 +728,7 @@ pub fn run(config: Result<server::Config>, show_main_window: bool) {
             management_skills_state,
             management_skills_change,
             management_open_data_directory,
+            management_open_log_directory,
             management_open_service,
             management_start,
             management_stop,
@@ -761,6 +780,7 @@ pub fn run(config: Result<server::Config>, show_main_window: bool) {
         }
         _ => {}
     });
+    ossia_backend::diagnostics::event("info", "desktop.stop", serde_json::json!({}));
 }
 
 #[cfg(test)]

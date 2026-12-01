@@ -15,6 +15,7 @@ import { annotationColor } from '../utils/annotationColors.ts';
 import { annotationOccurrences, draftOccurrences } from '../utils/annotationGeometry.ts';
 import type { Api } from '../utils/api.ts';
 import { selectionKey } from '../utils/api.ts';
+import { reportBrowserFailure } from '../utils/diagnostics.ts';
 import { cachedRenderPages, loadRenderPage } from '../utils/renderCache.ts';
 import {
   selectedBounds,
@@ -115,7 +116,10 @@ export const ScoreSheet = memo(function ScoreSheet({
           );
       })
       .catch((reason: unknown) => {
-        if (!controller.signal.aborted) svgError(reason);
+        if (!controller.signal.aborted) {
+          reportBrowserFailure('resource-load', reason);
+          svgError(reason);
+        }
       });
     return () => controller.abort();
   }, [api, renderKey, page, pageLayout, priority, svgError]);
