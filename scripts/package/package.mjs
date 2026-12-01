@@ -386,12 +386,15 @@ function materials(stage, target, entry) {
 
 function buildUI() {
   run('pnpm', ['--filter', '@ossia/ui', 'build'], { stdio: 'inherit' });
+  run('pnpm', ['--filter', '@ossia/ui', 'exec', 'vite', 'build', '--mode', 'browser'], {
+    stdio: 'inherit',
+  });
 }
 
 function overlay(stage, target, entry) {
   const spec = specFor(target);
   const engine = path.join(ROOT, 'vendor/lilypond', `${entry.version}-${target}`);
-  const ui = path.join(ROOT, 'packages/ui/dist');
+  const ui = path.join(ROOT, 'packages/ui/dist-browser');
   const licenses = path.join(stage, 'materials/licenses');
   const config = {
     bundle: {
@@ -1040,11 +1043,7 @@ async function buildPackage(target) {
   const spec = specFor(target);
   const engine = path.join(ROOT, 'vendor/lilypond', `${entry.version}-${target}`);
   verifyTree(engine, lock, target === hostTarget() && process.platform !== 'win32');
-  if (
-    !fs.existsSync(path.join(ROOT, 'packages/ui/dist/main.html')) ||
-    !fs.existsSync(path.join(ROOT, 'packages/ui/dist/scores.html'))
-  )
-    buildUI();
+  buildUI();
   const stage = path.join(ROOT, 'target/package', target);
   fs.rmSync(stage, { recursive: true, force: true });
   fs.mkdirSync(stage, { recursive: true });

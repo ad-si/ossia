@@ -56,26 +56,30 @@ function scoresRoute(): Plugin {
   };
 }
 
-export default defineConfig({
-  base: './',
-  customLogger: devProxyLogging.logger,
-  plugins: [react(), scoresRoute(), skillResources()],
-  build: {
-    target: 'es2022',
-    outDir: 'dist',
-    sourcemap: false,
-    rolldownOptions: { input: { index: 'index.html', main: 'main.html', scores: 'scores.html' } },
-  },
-  server: {
-    host: '127.0.0.1',
-    port: 5173,
-    strictPort: true,
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:3211',
-        changeOrigin: true,
-        configure: devProxyLogging.configure,
+export default defineConfig(({ mode }) => {
+  const input: Record<string, string> = { index: 'index.html', scores: 'scores.html' };
+  if (mode !== 'browser') input.main = 'main.html';
+  return {
+    base: './',
+    customLogger: devProxyLogging.logger,
+    plugins: [react(), scoresRoute(), skillResources()],
+    build: {
+      target: 'es2022',
+      outDir: mode === 'browser' ? 'dist-browser' : 'dist',
+      sourcemap: false,
+      rolldownOptions: { input },
+    },
+    server: {
+      host: '127.0.0.1',
+      port: 5173,
+      strictPort: true,
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:3211',
+          changeOrigin: true,
+          configure: devProxyLogging.configure,
+        },
       },
     },
-  },
+  };
 });

@@ -11,7 +11,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-static BUILTIN_SKILLS: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/resources/skills");
+static BUILTIN_SKILLS: Dir<'_> = include_dir!("$OUT_DIR/builtin-skills");
 const MARKER: &str = ".ossia-managed";
 
 #[derive(Deserialize)]
@@ -49,26 +49,6 @@ fn skill_groups() -> Result<Vec<BuiltinSkillGroup>> {
             {
                 return Err(storage(format!("Incomplete demonstration score: {name}")));
             }
-            for path in skill
-                .initial_score
-                .iter()
-                .chain(skill.attachment_preview.iter())
-                .chain(skill.turns.iter().flat_map(|turn| {
-                    turn.score_image
-                        .iter()
-                        .chain(turn.image.iter())
-                        .chain(turn.prompt_image.iter())
-                        .chain(
-                            turn.file_previews
-                                .iter()
-                                .flat_map(|preview| preview.pages.iter()),
-                        )
-                }))
-            {
-                if BUILTIN_SKILLS.get_file(path).is_none() {
-                    return Err(storage(format!("Missing demonstration image: {path}")));
-                }
-            }
             if (!skill.attachment_preview.is_empty() && skill.attachment.is_none())
                 || skill.turns.iter().any(|turn| {
                     turn.file_previews.iter().any(|preview| {
@@ -83,12 +63,13 @@ fn skill_groups() -> Result<Vec<BuiltinSkillGroup>> {
             if !skills.insert(name) {
                 return Err(storage("Duplicate skill in built-in skill index"));
             }
-            for file in ["SKILL.md", "assets/result.webp"] {
-                if BUILTIN_SKILLS.get_file(format!("{name}/{file}")).is_none() {
-                    return Err(storage(format!(
-                        "Missing built-in skill file: {name}/{file}"
-                    )));
-                }
+            if BUILTIN_SKILLS
+                .get_file(format!("{name}/SKILL.md"))
+                .is_none()
+            {
+                return Err(storage(format!(
+                    "Missing built-in skill file: {name}/SKILL.md"
+                )));
             }
         }
     }

@@ -396,9 +396,9 @@ fn every_builtin_has_valid_matching_metadata() {
             .get_file(format!("{name}/SKILL.zh-CN.md"))
             .and_then(|file| file.contents_utf8())
             .is_some_and(|body| !body.trim().is_empty()));
-        assert!(BUILTIN_SKILLS
-            .get_file(format!("{name}/assets/result.webp"))
-            .is_some());
+        assert!(Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("resources/skills/{name}/assets/result.webp"))
+            .is_file());
     }
     assert_eq!(indexed.len() + 1, BUILTIN_SKILLS.dirs().count());
     let examples: Vec<_> = groups.iter().flat_map(|group| &group.skills).collect();

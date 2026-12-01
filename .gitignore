@@ -16,6 +16,7 @@ node_modules/
 /artifacts/
 packages/*/dist/
 packages/ui/dist-tauri/
+packages/ui/dist-browser/
 packages/ui/src/generated/
 packages/desktop/src-tauri/target/
 packages/desktop/src-tauri/binaries/
