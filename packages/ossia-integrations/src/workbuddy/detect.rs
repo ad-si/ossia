@@ -12,13 +12,6 @@ pub(super) struct AppInstance {
 
 pub(super) fn app_candidates(home: &Path) -> Vec<PathBuf> {
     let mut paths = Vec::new();
-    if let Some(value) = std::env::var_os("OSSIA_WORKBUDDY_APP") {
-        paths.extend(
-            std::env::split_paths(&value)
-                .filter(|path| path.is_absolute())
-                .collect::<Vec<_>>(),
-        );
-    }
     #[cfg(target_os = "macos")]
     {
         for root in [PathBuf::from("/Applications"), home.join("Applications")] {

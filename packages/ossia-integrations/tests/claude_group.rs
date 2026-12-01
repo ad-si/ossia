@@ -10,9 +10,14 @@ fn claude_combines_hosts_and_adds_new_host_on_sync() {
     let app = home.join("Applications/Claude.app/Contents/MacOS/Claude");
     fs::create_dir_all(app.parent().unwrap()).unwrap();
     fs::write(&app, "app").unwrap();
-    let cli = temp.path().join("claude-cli");
+    let cli = temp.path().join("claude");
     let cli_home = temp.path().join("code config");
-    std::env::set_var("OSSIA_CLAUDE_BIN", &cli);
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let path = std::env::join_paths(
+        std::iter::once(temp.path().to_path_buf()).chain(std::env::split_paths(&path)),
+    )
+    .unwrap();
+    std::env::set_var("PATH", path);
     std::env::set_var("CLAUDE_CONFIG_DIR", &cli_home);
     let paths = HostPaths {
         codex_home: temp.path().join("codex"),

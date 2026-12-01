@@ -37,6 +37,10 @@ name = "integration_order"
 path = "tests/integration_order.rs"
 
 [[test]]
+name = "environment_overrides"
+path = "tests/environment_overrides.rs"
+
+[[test]]
 name = "native_hosts"
 path = "tests/native_hosts.rs"
 

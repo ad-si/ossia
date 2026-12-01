@@ -61,8 +61,8 @@ impl HostPaths {
             dsh_home: absolute_env("DSH_HOME").unwrap_or_else(|| user.join(".dsh")),
             workbuddy_home: user.clone(),
             workbuddy_apps: workbuddy::app_candidates(&user),
-            codex_bin: absolute_env("OSSIA_CODEX_BIN"),
-            dsh_bin: absolute_env("OSSIA_DSH_BIN"),
+            codex_bin: None,
+            dsh_bin: None,
             launch_env,
         }
     }

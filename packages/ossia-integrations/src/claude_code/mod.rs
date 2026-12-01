@@ -60,9 +60,8 @@ impl AgentAdapter for ClaudeCode {
         paths: &HostPaths,
         resolver: &command::AgentEnvironment,
     ) -> Result<Option<DetectedAgent>, AppError> {
-        let explicit = std::env::var_os("OSSIA_CLAUDE_BIN").map(PathBuf::from);
         let Some((executable, shell_discovered)) =
-            resolver.find("claude", explicit.as_deref(), scan::common_bin("claude"))
+            resolver.find("claude", None, scan::common_bin("claude"))
         else {
             return Ok(None);
         };

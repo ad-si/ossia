@@ -317,7 +317,7 @@ pub(crate) fn hosts(paths: &HostPaths) -> Vec<Host> {
     }
     if let Some(executable) = scan::find(
         "agy",
-        absolute_env("OSSIA_ANTIGRAVITY_CLI_BIN").as_deref(),
+        None,
         scan::common_bin("agy")
             .into_iter()
             .chain([home.join(".gemini/antigravity-cli/bin/agy")]),

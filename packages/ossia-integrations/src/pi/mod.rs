@@ -119,11 +119,9 @@ impl AgentAdapter for Pi {
         paths: &HostPaths,
         resolver: &command::AgentEnvironment,
     ) -> Result<Option<DetectedAgent>, AppError> {
-        let Some((executable, shell_discovered)) = resolver.find(
-            "pi",
-            absolute_env("OSSIA_PI_BIN").as_deref(),
-            scan::common_bin("pi"),
-        ) else {
+        let Some((executable, shell_discovered)) =
+            resolver.find("pi", None, scan::common_bin("pi"))
+        else {
             return Ok(None);
         };
         let root = absolute_env("PI_CODING_AGENT_DIR")
