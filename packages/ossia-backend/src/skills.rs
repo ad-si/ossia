@@ -433,7 +433,7 @@ fn change_locked(
             let content = file
                 .contents_utf8()
                 .ok_or_else(|| invalid("Invalid built-in skill"))?;
-            publish(&active, &name, content, "builtin")?;
+            publish(active, &name, content, "builtin")?;
         }
         SkillsChange::Remove { name } => {
             validate_name(&name)?;
@@ -452,7 +452,7 @@ fn change_locked(
             if BUILTIN_SKILLS.get_dir(&data.name).is_some() || exists(&disabled.join(&data.name))? {
                 return Err(invalid("A skill with this name already exists"));
             }
-            publish(&active, &data.name, &content, "custom")?;
+            publish(active, &data.name, &content, "custom")?;
         }
         SkillsChange::CreateManaged {
             title,
@@ -464,7 +464,7 @@ fn change_locked(
             if exists(&disabled.join(&name))? {
                 return Err(invalid("A skill with this name already exists"));
             }
-            publish(&active, &name, &content, "custom")?;
+            publish(active, &name, &content, "custom")?;
         }
         SkillsChange::UpdateManaged {
             name,

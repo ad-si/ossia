@@ -13,8 +13,7 @@ export const zhCN: Record<MessageKey, string> = {
   skillsCustom: '自定义',
   skillsDescription:
     '技能可以帮助 Agent 更有效率地完成任务，点击下方内置技能查看演示案例。你也可以自定义技能打磨专属工作流。',
-  skillsMineAgentHint:
-    'Agent 会自动使用这里的技能。你也可以让 Agent 创建、修改、删除、启停技能。',
+  skillsMineAgentHint: 'Agent 会自动使用这里的技能。你也可以让 Agent 创建、修改、删除、启停技能。',
   skillsEditAgentHint: '可以让 Agent 替你总结、修改、优化技能。',
   skillsTitle: '技能名称',
   skillsTitlePlaceholder: '例如：和声分析助手',
