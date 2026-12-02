@@ -1,5 +1,6 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,6 +36,8 @@ const binary =
 const engine = process.env.OSSIA_TEST_LILYPOND_ROOT ?? candidateRoots(root).roots[0]!.dir;
 let temporary: string;
 let home: string;
+let backend: ChildProcess | undefined;
+let backendExit: Promise<unknown[]> | undefined;
 
 function measureWhitespace(page: GeometryPage, region: GeometryRegion) {
   for (const dy of [0.2, 0.5, 0.8]) {
@@ -121,10 +124,43 @@ async function expectDocumentHint(page: Page, text: string, timeout = 5_000) {
 test.beforeAll(async () => {
   temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'ossia-p05-'));
   home = path.join(temporary, 'library with spaces');
+  backend = spawn(
+    binary,
+    [
+      '--home',
+      home,
+      '--port',
+      '0',
+      '--engine-root',
+      engine,
+      '--static-dir',
+      path.join(root, 'packages/ui/dist'),
+      'serve',
+    ],
+    { stdio: 'ignore' },
+  );
+  backendExit = once(backend, 'exit');
+  await expect
+    .poll(
+      async () => {
+        if (backend!.exitCode !== null || backend!.signalCode !== null) {
+          throw new Error('backend exited before becoming ready');
+        }
+        return fs.access(path.join(home, 'run/runtime.json')).then(
+          () => true,
+          () => false,
+        );
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true);
   await cli('status');
 });
 test.afterAll(async () => {
-  if (home) await cli('stop').catch(() => {});
+  if (backend && backend.exitCode === null && backend.signalCode === null) {
+    await cli('stop');
+  }
+  if (backendExit) await backendExit;
   if (temporary) await fs.rm(temporary, { recursive: true, force: true });
 });
 
