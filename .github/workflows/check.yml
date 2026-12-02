@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  release-cache:
+  cache-release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
@@ -69,16 +69,8 @@ jobs:
         if: steps.release-cache.outputs.cache-hit != 'true'
         run: pnpm --filter @ossia/desktop exec tauri build --ci --no-bundle --target "${{ matrix.target }}"
 
-  cross-platform:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            target: aarch64-apple-darwin
-          - os: windows-2022
-            target: x86_64-pc-windows-msvc
-    runs-on: ${{ matrix.os }}
+  check-macos:
+    runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
@@ -99,9 +91,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target/debug
-          key: check-v1-${{ runner.os }}-${{ matrix.target }}-rust-1.91.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: check-v1-${{ runner.os }}-aarch64-apple-darwin-rust-1.91.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            check-v1-${{ runner.os }}-${{ matrix.target }}-rust-1.91.0-${{ hashFiles('**/Cargo.lock') }}-
+            check-v1-${{ runner.os }}-aarch64-apple-darwin-rust-1.91.0-${{ hashFiles('**/Cargo.lock') }}-
       - name: Restore release dependency cache
         if: steps.check-cache.outputs.cache-hit != 'true' && steps.check-cache.outputs.cache-matched-key == ''
         uses: actions/cache/restore@v6.1.0
@@ -110,25 +102,15 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-${{ matrix.target }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-aarch64-apple-darwin-cargo-${{ hashFiles('**/Cargo.lock') }}
       - run: pnpm install --frozen-lockfile
-      - if: runner.os == 'Windows'
-        run: pnpm check
-      - if: runner.os == 'Windows'
-        run: pnpm check:mcp
       - run: pnpm build:ui
-      - if: runner.os == 'Windows'
-        run: pnpm test:scripts
-      - if: runner.os == 'Windows'
-        run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
-      - if: runner.os != 'Windows'
-        run: cargo test --workspace --exclude ossia-score --exclude ossia-types --exclude ossia-omr --lib --bins --tests -- --test-threads=1 --skip watcher_debounces_atomic_saves_and_recovers_deleted_file
+      - run: cargo test --workspace --exclude ossia-score --exclude ossia-types --exclude ossia-omr --lib --bins --tests -- --test-threads=1 --skip watcher_debounces_atomic_saves_and_recovers_deleted_file
       - name: Native watcher isolation
-        if: runner.os != 'Windows'
         run: cargo test -p ossia-backend --test watch watcher_debounces_atomic_saves_and_recovers_deleted_file -- --test-threads=1
       - name: Save Rust check cache
-        if: runner.os != 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.check-cache.outputs.cache-matched-key == ''
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.check-cache.outputs.cache-matched-key == ''
         uses: actions/cache/save@v6.1.0
         with:
           path: |
@@ -137,7 +119,49 @@ jobs:
             target/debug
           key: ${{ steps.check-cache.outputs.cache-primary-key }}
 
-  windows-rust-tests:
+  check-windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: dtolnay/rust-toolchain@1.91.0
+        with:
+          components: rustfmt, clippy
+      - uses: pnpm/setup@v3.1.2
+        with:
+          version: 12.4.1
+          runtime: node@24
+          cache: true
+          install: false
+      - name: Restore Rust check cache
+        id: check-cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/debug
+          key: check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.91.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.91.0-${{ hashFiles('**/Cargo.lock') }}-
+      - name: Restore release dependency cache
+        if: steps.check-cache.outputs.cache-hit != 'true' && steps.check-cache.outputs.cache-matched-key == ''
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-x86_64-pc-windows-msvc-cargo-${{ hashFiles('**/Cargo.lock') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm check:mcp
+      - run: pnpm build:ui
+      - name: Windows script regression
+        run: pnpm exec vp test tests/scripts/platform/windows
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  test-rust-windows:
     runs-on: windows-2022
     timeout-minutes: 60
     steps:
@@ -184,7 +208,7 @@ jobs:
             target/debug
           key: ${{ steps.check-cache.outputs.cache-primary-key }}
 
-  checks:
+  check-portable:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -201,11 +225,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm check:mcp
-      - run: pnpm test:scripts
+      - run: pnpm test:scripts:portable
+      - run: pnpm exec vp test tests/scripts/platform/unix
       - run: cargo fmt --all -- --check
       - run: cargo test -p ossia-score -p ossia-types -p ossia-omr --lib --bins --tests -- --test-threads=1
 
-  verify-jianpu:
+  test-engine-formats:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -229,7 +254,7 @@ jobs:
         env:
           OSSIA_TEST_LILYPOND_ROOT: ${{ github.workspace }}/vendor/lilypond/2.26.0-linux-x86_64
 
-  native-browser:
+  test-browser-native:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -256,7 +281,7 @@ jobs:
           retention-days: 7
 
   # Score verification needs the linux-x86_64 entry in vendor/ENGINE.lock.
-  verify:
+  verify-score-fixtures:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -282,8 +307,8 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  audition-browser:
-    needs: verify
+  test-browser-audition:
+    needs: verify-score-fixtures
     strategy:
       fail-fast: false
       matrix:
@@ -319,11 +344,36 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  browser:
+  test-browser-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/setup@v3.1.2
+        with:
+          version: 12.4.1
+          runtime: node@24
+          cache: true
+          install: false
+      - run: pnpm install --frozen-lockfile
+      - name: Install browser test runtime and dependencies
+        run: pnpm --filter @ossia/ui exec playwright install --with-deps chrome
+      - name: Browser regression
+        run: pnpm test:ui
+      - name: Upload browser failure traces
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: browser-failures-ubuntu-latest
+          path: packages/ui/test-results/browser/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  test-browser-platform-keyboard:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-2022, ubuntu-latest]
+        os: [macos-latest, windows-2022]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -336,16 +386,8 @@ jobs:
           install: false
       - run: pnpm install --frozen-lockfile
       - name: Install browser test runtime
-        if: runner.os != 'Linux'
         run: pnpm --filter @ossia/ui exec playwright install chrome
-      - name: Install browser test runtime and dependencies
-        if: runner.os == 'Linux'
-        run: pnpm --filter @ossia/ui exec playwright install --with-deps chrome
-      - name: Browser regression
-        if: runner.os == 'Linux'
-        run: pnpm test:ui
       - name: Platform keyboard regression
-        if: runner.os != 'Linux'
         run: pnpm --filter @ossia/ui exec playwright test --project=browser tests/score/annotation-platform.browser.spec.ts
       - name: Upload browser failure traces
         if: failure()

@@ -243,7 +243,11 @@ parent tests and are not standalone checks.
 
 macOS app-bundle and OS-specific path and command tests live in `macos.rs`,
 `*_windows.rs` and `*_unix.rs` alongside their owning modules. Windows registry integration
-tests live in `tests/scripts/package/windows-install-state.windows.test.mjs`;
+tests live in `tests/scripts/platform/windows/`;
 the registry cleanup logic is tested independently of the OS. Browser
 modifier-key tests live in `packages/ui/tests/score/annotation-platform.browser.spec.ts`
 and run on each supported CI platform.
+
+CI runs portable script tests and Unix-specific tests on Linux, and
+Windows-specific tests on Windows. Put native script tests under
+`tests/scripts/platform/unix/` or `tests/scripts/platform/windows/`.

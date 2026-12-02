@@ -49,33 +49,42 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-test('passes only selected fixture data and the flattened trace to Playwright', () => {
-  assert.equal(runAuditionCases(['two']), 0);
-  const input = path.join(directory, 'fixtures.json');
-  assert.deepEqual(JSON.parse(writeFileSync.mock.calls[0][1]), [
-    {
-      id: 'two',
-      ...bundle,
-      auditionAttacks: { 0: [60] },
-      trace: [{ time: 0, x: 12, page: 1, system: 0 }, { time: 1 }],
-    },
-  ]);
-  const [command, args, options] = execFileSync.mock.calls[0];
-  assert.equal(command, process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm');
-  assert.deepEqual(args, [
-    '--filter',
-    '@ossia/ui',
-    'exec',
-    'playwright',
-    'test',
-    '--project=browser',
-    '--reporter=list',
-    'tests/score/audition-fixture.browser.spec.ts',
-  ]);
-  assert.equal(options.cwd, root);
-  assert.equal(options.env.OSSIA_AUDITION_FIXTURES, input);
-  assert.equal(options.shell, process.platform === 'win32');
-  assert.deepEqual(rmSync.mock.calls, [[directory, { recursive: true }]]);
+test.each([
+  ['linux', 'pnpm', false],
+  ['win32', 'pnpm.cmd', true],
+])('passes selected fixture data to Playwright on %s', (platform, expectedCommand, shell) => {
+  const descriptor = Object.getOwnPropertyDescriptor(process, 'platform');
+  Object.defineProperty(process, 'platform', { value: platform });
+  try {
+    assert.equal(runAuditionCases(['two']), 0);
+    const input = path.join(directory, 'fixtures.json');
+    assert.deepEqual(JSON.parse(writeFileSync.mock.calls[0][1]), [
+      {
+        id: 'two',
+        ...bundle,
+        auditionAttacks: { 0: [60] },
+        trace: [{ time: 0, x: 12, page: 1, system: 0 }, { time: 1 }],
+      },
+    ]);
+    const [command, args, options] = execFileSync.mock.calls[0];
+    assert.equal(command, expectedCommand);
+    assert.deepEqual(args, [
+      '--filter',
+      '@ossia/ui',
+      'exec',
+      'playwright',
+      'test',
+      '--project=browser',
+      '--reporter=list',
+      'tests/score/audition-fixture.browser.spec.ts',
+    ]);
+    assert.equal(options.cwd, root);
+    assert.equal(options.env.OSSIA_AUDITION_FIXTURES, input);
+    assert.equal(options.shell, shell);
+    assert.deepEqual(rmSync.mock.calls, [[directory, { recursive: true }]]);
+  } finally {
+    Object.defineProperty(process, 'platform', descriptor);
+  }
 });
 
 test('exports validated fixtures for browser shards without starting Playwright', () => {

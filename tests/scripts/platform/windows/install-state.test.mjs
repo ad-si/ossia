@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 
 import { test } from 'vite-plus/test';
 
-import { withWindowsInstallState } from '../../../scripts/package/windows-install-state.mjs';
+import { withWindowsInstallState } from '../../../../scripts/package/windows-install-state.mjs';
 
 function registry(args) {
   const result = spawnSync('reg', args, {
