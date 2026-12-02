@@ -19,10 +19,5 @@ fn explicit_and_known_candidate_paths_are_both_accepted() {
 }
 
 #[cfg(windows)]
-#[test]
-fn install_roots_include_the_real_user_local_app_data() {
-    let home = dirs::home_dir().unwrap();
-
-    assert!(program_files("DeepSeek Harness")
-        .contains(&home.join("AppData/Local/Programs/DeepSeek Harness")));
-}
+#[path = "scan_windows.rs"]
+mod windows;

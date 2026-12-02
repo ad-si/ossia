@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -21,10 +21,7 @@ import {
   verifyMaterials,
   waitForStarterPreviews,
 } from '../../scripts/package/package.mjs';
-import {
-  windowsInstallerArgs,
-  withWindowsInstallState,
-} from '../../scripts/package/windows-install-state.mjs';
+import { windowsInstallerArgs } from '../../scripts/package/windows-install-state.mjs';
 
 function temporaryRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'ossia-package-test-'));
@@ -478,129 +475,3 @@ test('payload inspection rejects a package without documentation', () => {
 test('windows smoke installs do not create user shortcuts', () => {
   assert.deepEqual(windowsInstallerArgs('C:\\Temp\\Ossia'), ['/S', '/NS', '/D=C:\\Temp\\Ossia']);
 });
-
-test(
-  'windows registry cleanup tolerates a key removed during deletion',
-  { skip: process.platform === 'win32' },
-  () => {
-    const root = temporaryRoot();
-    try {
-      const count = path.join(root, 'count');
-      fs.writeFileSync(count, '0');
-      fs.writeFileSync(
-        path.join(root, 'powershell'),
-        `#!/bin/sh
-n=$(cat "$OSSIA_TEST_COUNT")
-n=$((n + 1))
-printf %s "$n" > "$OSSIA_TEST_COUNT"
-if [ "$n" = 3 ] || { [ "$n" = 4 ] && [ "$OSSIA_TEST_REMAINS" = 1 ]; }; then exit 0; fi
-exit 1
-`,
-        { mode: 0o755 },
-      );
-      fs.writeFileSync(path.join(root, 'reg'), '#!/bin/sh\necho deletion-failed >&2\nexit 1\n', {
-        mode: 0o755,
-      });
-      const moduleUrl = new URL('../../scripts/package/windows-install-state.mjs', import.meta.url)
-        .href;
-      const result = spawnSync(
-        process.execPath,
-        [
-          '--input-type=module',
-          '-e',
-          `import { withWindowsInstallState } from ${JSON.stringify(moduleUrl)};
-       await withWindowsInstallState({ productName: 'Ossia', manufacturer: 'Ossia' }, async () => {});`,
-        ],
-        {
-          encoding: 'utf8',
-          env: { ...process.env, PATH: `${root}:${process.env.PATH}`, OSSIA_TEST_COUNT: count },
-        },
-      );
-      assert.equal(result.status, 0, result.stderr);
-      assert.equal(fs.readFileSync(count, 'utf8'), '5');
-      fs.writeFileSync(count, '0');
-      const stillExists = spawnSync(
-        process.execPath,
-        [
-          '--input-type=module',
-          '-e',
-          `import { withWindowsInstallState } from ${JSON.stringify(moduleUrl)};
-       await withWindowsInstallState({ productName: 'Ossia', manufacturer: 'Ossia' }, async () => {});`,
-        ],
-        {
-          encoding: 'utf8',
-          env: {
-            ...process.env,
-            PATH: `${root}:${process.env.PATH}`,
-            OSSIA_TEST_COUNT: count,
-            OSSIA_TEST_REMAINS: '1',
-          },
-        },
-      );
-      assert.notEqual(stillExists.status, 0);
-      assert.match(stillExists.stderr, /cannot delete registry key.*deletion-failed/);
-    } finally {
-      fs.rmSync(root, { recursive: true, force: true });
-    }
-  },
-);
-
-function registry(args) {
-  const result = spawnSync('reg', args, {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-    windowsHide: true,
-  });
-  if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(result.stderr.trim());
-  return result.stdout;
-}
-
-test(
-  'windows smoke state restores installer registry keys',
-  { skip: process.platform !== 'win32', timeout: 60_000 },
-  async () => {
-    const suffix = `${process.pid}-${Date.now()}`;
-    const manufacturer = `OssiaStateTest-${suffix}`;
-    const productName = `OssiaStateTest-${suffix}`;
-    const software = `HKCU\\Software\\${manufacturer}`;
-    const uninstall = `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${productName}`;
-    try {
-      registry(['add', software, '/ve', '/d', 'before', '/f']);
-      registry(['add', uninstall, '/v', 'DisplayVersion', '/d', '1.2.3', '/f']);
-
-      await withWindowsInstallState({ productName, manufacturer }, async () => {
-        registry(['add', software, '/ve', '/d', 'during', '/f']);
-        registry(['add', uninstall, '/v', 'DisplayVersion', '/d', '9.9.9', '/f']);
-        registry(['add', uninstall, '/v', 'Extra', '/d', 'temporary', '/f']);
-      });
-
-      assert.match(registry(['query', software, '/ve']), /before/);
-      assert.match(registry(['query', uninstall, '/v', 'DisplayVersion']), /1\.2\.3/);
-      assert.throws(() => registry(['query', uninstall, '/v', 'Extra']));
-    } finally {
-      spawnSync('reg', ['delete', software, '/f'], { stdio: 'ignore', windowsHide: true });
-      spawnSync('reg', ['delete', uninstall, '/f'], { stdio: 'ignore', windowsHide: true });
-    }
-  },
-);
-
-test(
-  'windows smoke state removes installer registry keys it created',
-  { skip: process.platform !== 'win32', timeout: 60_000 },
-  async () => {
-    const suffix = `${process.pid}-${Date.now()}`;
-    const manufacturer = `OssiaStateMissing-${suffix}`;
-    const productName = `OssiaStateMissing-${suffix}`;
-    const software = `HKCU\\Software\\${manufacturer}`;
-    const uninstall = `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${productName}`;
-
-    await withWindowsInstallState({ productName, manufacturer }, async () => {
-      registry(['add', software, '/ve', '/d', 'temporary', '/f']);
-      registry(['add', uninstall, '/v', 'DisplayVersion', '/d', '9.9.9', '/f']);
-    });
-
-    assert.throws(() => registry(['query', software]));
-    assert.throws(() => registry(['query', uninstall]));
-  },
-);

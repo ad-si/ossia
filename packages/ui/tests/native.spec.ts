@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { unzipSync } from 'fflate';
 
+import { candidateRoots } from '../../../scripts/engine/engine.mjs';
 import type {
   AgentDocumentContext,
   DocumentContext,
@@ -24,9 +25,14 @@ import type {
 
 const exec = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const binary = process.env.OSSIA_TEST_EXECUTABLE ?? path.join(root, 'target/debug/ossia-desktop');
-const engine =
-  process.env.OSSIA_TEST_LILYPOND_ROOT ?? path.join(root, 'vendor/lilypond/2.26.0-darwin-arm64');
+const binary =
+  process.env.OSSIA_TEST_EXECUTABLE ??
+  path.join(
+    root,
+    'target/debug',
+    process.platform === 'win32' ? 'ossia-desktop.exe' : 'ossia-desktop',
+  );
+const engine = process.env.OSSIA_TEST_LILYPOND_ROOT ?? candidateRoots(root).roots[0]!.dir;
 let temporary: string;
 let home: string;
 
@@ -122,7 +128,7 @@ test.afterAll(async () => {
   if (temporary) await fs.rm(temporary, { recursive: true, force: true });
 });
 
-test('Jianpu starts at a selected measure and follows the score onto the next page', async ({
+test('@ci-native Jianpu starts at a selected measure and follows the score onto the next page', async ({
   page,
 }) => {
   const source = await fs.readFile(
@@ -175,7 +181,7 @@ test('Jianpu starts at a selected measure and follows the score onto the next pa
   await expect(secondPage.locator('.score-playhead')).toHaveCount(1, { timeout: 15_000 });
 });
 
-test('real score drawing persists and exports with the score', async ({ page }) => {
+test('@ci-native real score drawing persists and exports with the score', async ({ page }) => {
   await waitJob(
     await cli<Job>('import', {
       title: '自由绘画回归',
@@ -265,9 +271,9 @@ test('real score drawing persists and exports with the score', async ({ page }) 
       expect(bytes.toString('latin1')).toContain('1 0.23137254901960785 0.18823529411764706 RG');
   }
 });
-test('a supplied score auditions notes without creating click selections', async ({ page }) => {
-  const source = process.env.OSSIA_TEST_SELECTION_SOURCE;
-  test.skip(!source, 'requires OSSIA_TEST_SELECTION_SOURCE');
+test('a real score auditions notes without creating click selections', async ({ page }) => {
+  const source =
+    process.env.OSSIA_TEST_SELECTION_SOURCE ?? path.join(fixtures, 'polyphonic-pages.ly');
   await waitJob(
     await cli<Job>('import', {
       title: '实际谱面点选回归',
@@ -332,7 +338,9 @@ test('a supplied score auditions notes without creating click selections', async
     .first()
     .screenshot({ path: test.info().outputPath('supplied-score-no-selection.png') });
 });
-test('real browser, LilyPond, Agent editing, history, restore and exports', async ({ page }) => {
+test('@ci-native real browser, LilyPond, Agent editing, history, restore and exports', async ({
+  page,
+}) => {
   await waitJob(
     await cli<Job>('import', {
       title: '合成钢琴练习',
@@ -480,22 +488,19 @@ test('real browser, LilyPond, Agent editing, history, restore and exports', asyn
     }
     if (format === 'png') {
       await dialog.getByLabel('透明背景').check();
-      const review = path.join(root, '.impeccable/review');
       await page.screenshot({
-        path: path.join(review, 'export-dialog-png.png'),
+        path: test.info().outputPath('export-dialog-png.png'),
         fullPage: true,
       });
     }
     if (format === 'pdf') {
-      const review = path.join(root, '.impeccable/review');
-      await fs.mkdir(review, { recursive: true });
       await page.screenshot({
-        path: path.join(review, 'export-dialog-desktop.png'),
+        path: test.info().outputPath('export-dialog-desktop.png'),
         fullPage: true,
       });
       await page.setViewportSize({ width: 390, height: 1000 });
       await page.screenshot({
-        path: path.join(review, 'export-dialog-mobile.png'),
+        path: test.info().outputPath('export-dialog-mobile.png'),
         fullPage: true,
       });
       await page.setViewportSize({ width: 1440, height: 1000 });
@@ -568,21 +573,19 @@ test('real browser, LilyPond, Agent editing, history, restore and exports', asyn
   }
   await dialog.getByRole('button', { name: '关闭' }).click();
   await expect(dialog).not.toBeVisible();
-  const review = path.join(root, '.impeccable/review');
-  await fs.mkdir(review, { recursive: true });
   for (const [width, name] of [
     [1440, 'desktop'],
     [390, 'mobile'],
   ] as const) {
     await page.setViewportSize({ width, height: 1000 });
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: path.join(review, `${name}.png`), fullPage: true });
+    await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBeTruthy();
   }
   await fs.writeFile(
-    path.join(review, 'p05-native.json'),
+    test.info().outputPath('p05-native.json'),
     JSON.stringify(
       {
         pages: geometry.pages.length,

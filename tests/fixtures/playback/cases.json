@@ -82,6 +82,20 @@
     "origin": "Single note starting at the end of a measure and tied into the next",
     "checks": [
       {
+        "kind": "playhead",
+        "time": 0,
+        "pitch": 60,
+        "needle": "c'4",
+        "duration": 0.5
+      },
+      {
+        "kind": "playhead",
+        "time": 1,
+        "pitch": 64,
+        "needle": "e'4",
+        "duration": 0.5
+      },
+      {
         "kind": "mapped",
         "time": 1.5,
         "pitch": 65,
@@ -95,6 +109,20 @@
         "time": 2.5,
         "pitch": 67,
         "needle": "g'4"
+      },
+      {
+        "kind": "playhead",
+        "time": 3,
+        "pitch": 69,
+        "needle": "a'4",
+        "duration": 0.5
+      },
+      {
+        "kind": "playhead",
+        "time": 3.5,
+        "pitch": 71,
+        "needle": "b'4",
+        "duration": 0.5
       }
     ]
   },
@@ -547,6 +575,22 @@
         "offset": 0
       },
       {
+        "kind": "mapped",
+        "time": 12.333333333333334,
+        "pitch": 74,
+        "duration": 0.3333333333333333,
+        "needle": "r8 d''8 e''8",
+        "offset": 3
+      },
+      {
+        "kind": "mapped",
+        "time": 12.666666666666666,
+        "pitch": 76,
+        "duration": 0.3333333333333333,
+        "needle": "r8 d''8 e''8",
+        "offset": 8
+      },
+      {
         "kind": "rest",
         "time": 13,
         "duration": 3,
@@ -559,6 +603,13 @@
         "duration": 2,
         "needle": "120 r1",
         "offset": 4
+      },
+      {
+        "kind": "mapped",
+        "time": 18,
+        "pitch": 72,
+        "duration": 2,
+        "needle": "c''1 |\n  r4"
       },
       {
         "kind": "rest",

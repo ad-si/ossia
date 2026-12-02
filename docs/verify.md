@@ -28,7 +28,8 @@ pnpm verify:selection doraemon-original bach-sheep-four-hands sor-original-locat
 
 ## MusicXML export
 
-Run `pnpm verify:musicxml` with the installed LilyPond engine. The suite checks
+Run `pnpm verify:musicxml` with the installed LilyPond engine. CI runs this
+suite on Linux. It checks
 complete scores and focused excerpts covering grace notes, cross-staff voices,
 guitar tablature, chord diagrams, mid-measure repeats, and alternative endings.
 
@@ -93,7 +94,8 @@ timed groups and playhead movement across every page. Any finding fails the
 suite, including cases with an empty `checks` array. Manual checkpoints add
 independent pitch, timing and source-position expectations; they must not be
 copied from current output.
-CI installs the locked LilyPond engine on macOS and runs `pnpm verify`.
+CI installs the locked Linux LilyPond engine for the score fixtures. Audition
+browser tests run in six shards.
 
 To add a case, add a self-contained `.ly` source and an entry in `cases.json`.
 Confirm the case fails for the reported problem before applying its fix; retain
@@ -219,3 +221,29 @@ the intended score. Simultaneous voices need not all move the playhead. The
 audit does not exercise the browser, audio output, seeking, repeats or the
 visible animation in real time. Verify confirmed failures with independent
 score or MIDI evidence and add a focused regression test before fixing them.
+
+## Native integration tests
+
+CI runs the MusicXML export and playback ornament Rust tests with the locked
+engine. The `@ci-native` browser tests exercise the real backend, Jianpu
+playback, score editing, drawing, history and exports.
+
+The native browser tests use the installed engine for the current platform and
+the built backend by default. `OSSIA_TEST_LILYPOND_ROOT` and
+`OSSIA_TEST_EXECUTABLE` select other builds; `OSSIA_TEST_SELECTION_SOURCE` can
+replace the included score for the audition test.
+
+Other ignored Rust tests cover native engine selection and conversion, library
+recovery and outputs, backend CLI/MCP lifecycle, and installed Agent hosts.
+Their prerequisites are stated on each test; run selected targets with
+`cargo test -p <crate> --test <target> -- --ignored` after setting the required
+paths. External-score and host tests also require the corresponding input or
+installed application. Ignored subprocess fixtures are invoked by their
+parent tests and are not standalone checks.
+
+macOS app-bundle and OS-specific path and command tests live in `macos.rs`,
+`*_windows.rs` and `*_unix.rs` alongside their owning modules. Windows registry integration
+tests live in `tests/scripts/package/windows-install-state.windows.test.mjs`;
+the registry cleanup logic is tested independently of the OS. Browser
+modifier-key tests live in `packages/ui/tests/score/annotation-platform.browser.spec.ts`
+and run on each supported CI platform.
