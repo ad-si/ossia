@@ -10,45 +10,11 @@ export function highestTag(tags) {
     .reduce((highest, tag) => (!highest || isNewerTag(tag, highest) ? tag : highest), null);
 }
 
-/** Allocate a stable patch above every existing release tag, including unpublished betas. */
-export function nextPatchTag(tags) {
-  const highest = highestTag(tags);
-  if (!highest) throw new Error('no release tags; create the first release tag manually');
-  const [major, minor, patch] = parseTag(highest).split('-')[0].split('.');
-  return `v${major}.${minor}.${BigInt(patch) + 1n}`;
-}
-
 async function refresh(root) {
   await runGit(
     ['fetch', '--tags', '--force', 'origin', '+refs/heads/main:refs/remotes/origin/main'],
     root,
   );
-}
-
-/** Push an annotated tag only for the checked main HEAD; return a reason when skipped. */
-export async function createNextTag(sha, root = process.cwd()) {
-  if (!/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(sha)) {
-    throw new Error('automatic tagging requires a full checked commit SHA');
-  }
-  await refresh(root);
-  if ((await runGit(['rev-parse', 'refs/remotes/origin/main'], root)).trim() !== sha) {
-    return { status: 'stale' };
-  }
-
-  const message = await runGit(['show', '-s', '--format=%B', sha], root);
-  if (message.split('\n', 1)[0].includes('[skip release]')) return { status: 'skipped' };
-
-  const existing = (await runGit(['tag', '--points-at', sha], root)).trim().split('\n');
-  if (existing.some(isReleaseTag)) return { status: 'tagged' };
-
-  const tags = (await runGit(['tag', '--list'], root)).trim().split('\n');
-  const tag = nextPatchTag(tags);
-  const remoteMain = await runGit(['ls-remote', '--exit-code', 'origin', 'refs/heads/main'], root);
-  if (remoteMain.trim().split(/\s+/)[0] !== sha) return { status: 'stale' };
-
-  await runGit(['tag', '-a', tag, sha, '-m', `Ossia ${tag}`], root);
-  await runGit(['push', 'origin', `refs/tags/${tag}:refs/tags/${tag}`], root);
-  return { status: 'created', tag };
 }
 
 /** Refresh remote state and reject publication of a tag superseded by a higher version. */
@@ -62,12 +28,10 @@ export async function isCurrentRelease(tag, root = process.cwd()) {
 
 async function main([command, value]) {
   let result;
-  if (command === 'auto') {
-    result = await createNextTag(value);
-  } else if (command === 'current') {
+  if (command === 'current') {
     result = { current: String(await isCurrentRelease(value)) };
   } else {
-    throw new Error('usage: tags.mjs <auto SHA|current TAG>');
+    throw new Error('usage: tags.mjs current TAG');
   }
   console.log(JSON.stringify(result));
   if (process.env.GITHUB_OUTPUT) {

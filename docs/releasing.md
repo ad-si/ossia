@@ -5,13 +5,10 @@
 The release workflows expect the repository `micooz/ossia`, with `main` as the release branch. Configure:
 
 - `DEEPSEEK_API_KEY` repository secret for bilingual release notes.
-- `OSSIA_BOT_CLIENT_ID` and `OSSIA_BOT_APP_ID` repository variables, plus
-  `OSSIA_BOT_PRIVATE_KEY` as a repository secret, for automatic tagging.
 - `OSSIA_RELEASES_URL`, `OSSIA_RELEASES_BUCKET`, `OSSIA_RELEASES_REGION`,
   `OSSIA_RELEASES_SECRET_ID` and `OSSIA_RELEASES_SECRET_KEY` repository secrets for
   the Ossia update feed. `OSSIA_RELEASES_PREFIX`, `OSSIA_RELEASES_SECURITY_TOKEN`
   and `OSSIA_RELEASES_ACL` are optional secrets.
-- A GitHub App installed on the repository with **Contents: write** permission.
 
 Set the DeepSeek key without putting it in shell history:
 
@@ -19,24 +16,11 @@ Set the DeepSeek key without putting it in shell history:
 gh secret set DEEPSEEK_API_KEY --repo micooz/ossia
 ```
 
-Set the GitHub App credentials after downloading its PEM private key:
-
-```sh
-gh variable set OSSIA_BOT_CLIENT_ID --repo micooz/ossia --body '<client-id>'
-gh variable set OSSIA_BOT_APP_ID --repo micooz/ossia --body '<app-id>'
-gh secret set OSSIA_BOT_PRIVATE_KEY --repo micooz/ossia < /path/to/ossia-bot.pem
-```
-
-`Check` runs on pull requests and `main` pushes. After a successful `main`
-check, `Auto tag` creates the next patch tag for the latest commit. Include
-`[skip release]` in the first line of that commit message to skip automatic tagging.
-The first release tag must be created manually.
-
-Include `[skip ci]` in a commit message to skip GitHub Actions workflows triggered
-by that push or pull request, including `Check` and website deployment. Without
-a successful `Check`, the commit cannot trigger automatic tagging or satisfy the
-release check gate. Manually dispatched workflows are unaffected. Skipped required
-checks can remain pending and block pull request merges.
+`Check` runs on pull requests and `main` pushes. Include `[skip ci]` in a
+commit message to skip workflows triggered by that push or pull request,
+including `Check` and website deployment. A release requires a successful
+`Check` for the tagged commit. Manually dispatched workflows are unaffected.
+Skipped required checks can remain pending and block pull request merges.
 
 ## Tag format
 
@@ -51,16 +35,19 @@ Stable tags become the Latest release. Beta tags become Pre-releases and never
 become Latest. Tags are immutable; a failed or superseded tag is abandoned and
 the next beta or patch version is used.
 
-Automatic tagging allocates the next stable patch above every existing release
-tag, including beta tags. During beta testing, create and push beta tags
-manually and use `[skip release]` on commits that should not trigger a stable
-release.
-
 ## Release flow
 
 1. Push to `main`. `Check` validates on macOS arm64 and Windows x86_64,
-   including browser regression tests on both platforms. `Auto tag` creates
-   the next stable patch tag after the check succeeds.
+   including browser regression tests on both platforms. Create and push an
+   annotated tag for the commit to release:
+
+   ```sh
+   git tag -a v0.1.0 -m "Ossia v0.1.0" <commit>
+   git push origin v0.1.0
+   ```
+
+   Choose a new version above all existing release tags. The tagged commit must
+   be an ancestor of `main`.
 2. `Release` validates the annotated tag. Each package build temporarily injects
    the tag version into the manifests and lockfile.
 3. Release waits for the latest successful `main` Check for the exact tagged
