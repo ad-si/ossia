@@ -79,16 +79,21 @@ function interactionBounds(geometry, playback) {
       if (headers.some((header) => overlapsY(header) && overlapsX(header))) {
         issues.push({ kind: 'measure-overlaps-header', ...location });
       }
-      if (
-        page.regions.some(
-          (other) =>
-            other.systemIndex === systemIndex &&
-            other.locator.staffIndex < locator.staffIndex &&
-            overlapsY(other.bounds) &&
-            overlapsX(other.bounds),
-        )
-      ) {
-        issues.push({ kind: 'overlapping-staff-selection', ...location });
+      const overlappingStaff = page.regions.find(
+        (other) =>
+          other.systemIndex === systemIndex &&
+          other.locator.staffIndex < locator.staffIndex &&
+          overlapsY(other.bounds) &&
+          overlapsX(other.bounds),
+      );
+      if (overlappingStaff) {
+        issues.push({
+          kind: 'overlapping-staff-selection',
+          ...location,
+          bounds,
+          otherLocator: overlappingStaff.locator,
+          otherBounds: overlappingStaff.bounds,
+        });
       }
     }
     const spans = new Map();
