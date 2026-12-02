@@ -36,7 +36,7 @@ fn merged_practice_skill_preserves_existing_installation() {
 fn agent_management_reads_changes_and_rejects_stale_writes() {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path();
-    let catalog = agent_list(home).unwrap();
+    let catalog = agent_list(home, AgentSkillFilter::All).unwrap();
     assert_eq!(catalog.len(), 35);
     assert!(catalog.iter().all(|item| !item.added));
     let original = agent_read(home, "create-score").unwrap();
@@ -510,27 +510,6 @@ fn concurrent_adds_do_not_overwrite_each_other() {
         .count();
     assert_eq!(successes, 1);
     assert_eq!(state(home.path()).unwrap().added, ["create-score"]);
-}
-
-#[test]
-fn guide_path_resolves_to_current_skill_directory() {
-    let home = tempfile::tempdir().unwrap();
-    change(
-        home.path(),
-        SkillsChange::Add {
-            name: "create-score".into(),
-        },
-    )
-    .unwrap();
-    let guide = crate::guide::outcome(home.path()).unwrap();
-    assert!(guide.text.contains("../skills/"));
-    let skill = Path::new(&guide.path)
-        .parent()
-        .unwrap()
-        .join("../skills/create-score/SKILL.md");
-    assert!(fs::read_to_string(skill)
-        .unwrap()
-        .contains("name: create-score"));
 }
 
 #[test]

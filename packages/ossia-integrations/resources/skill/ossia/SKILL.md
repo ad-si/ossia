@@ -12,7 +12,7 @@ Work with the local Ossia score library through MCP or CLI.
 1. Call `ossia_guide` and read its `text`.
 2. Before opening topic guides or calling score tools, call `ossia_skills_list`
    (CLI `skills-list`). Match the request against the titles and descriptions of
-   entries with `enabled: true`. Read each matching skill with `ossia_skills_read`
+   returned entries. Read each matching skill with `ossia_skills_read`
    (CLI `skills-read '{"id":"…"}'`) and follow its instructions. Check the catalog
    even when the user gives a score link or describes the task without naming a
    skill. If nothing matches, use the guide alone.

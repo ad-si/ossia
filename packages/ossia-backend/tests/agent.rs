@@ -5,10 +5,55 @@ use serde_json::json;
 use std::fs;
 
 #[tokio::test]
+async fn skill_catalog_filters_enabled_disabled_and_unadded() {
+    let f = Fixture::new(false).await;
+    let list = |args| ipc::dispatch(&f.runtime, "skills_list", args).unwrap();
+    let contains = |items: &serde_json::Value, id: &str| {
+        items
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| item["id"] == id)
+    };
+    assert!(!contains(&list(json!({})), "create-score"));
+    assert!(contains(
+        &list(json!({"filter":"disabled"})),
+        "create-score"
+    ));
+    ipc::dispatch(
+        &f.runtime,
+        "skills_change",
+        json!({"action":"add", "id":"create-score"}),
+    )
+    .unwrap();
+    let custom = ipc::dispatch(
+        &f.runtime,
+        "skills_change",
+        json!({"action":"create", "title":"Test", "description":"Test skill", "body":"Test"}),
+    )
+    .unwrap();
+    let id = custom["skill"]["id"].as_str().unwrap();
+    assert!(contains(&list(json!({})), "create-score"));
+    assert_eq!(list(json!({})), list(json!({"filter":"enabled"})));
+    ipc::dispatch(
+        &f.runtime,
+        "skills_change",
+        json!({"action":"set-enabled", "id":id, "enabled":false}),
+    )
+    .unwrap();
+    assert!(!contains(&list(json!({})), id));
+    assert!(contains(&list(json!({"filter":"disabled"})), id));
+    let all = list(json!({"filter":"all"}));
+    assert!(contains(&all, "create-score") && contains(&all, id));
+    assert!(ipc::dispatch(&f.runtime, "skills_list", json!({"filter":"invalid"})).is_err());
+    f.finish().await;
+}
+
+#[tokio::test]
 async fn skill_operations_share_state_across_ipc_and_desktop() {
     let f = Fixture::new(false).await;
     let home = f.runtime.library.home();
-    let catalog = ipc::dispatch(&f.runtime, "skills_list", json!({})).unwrap();
+    let catalog = ipc::dispatch(&f.runtime, "skills_list", json!({"filter":"all"})).unwrap();
     assert!(catalog
         .as_array()
         .unwrap()

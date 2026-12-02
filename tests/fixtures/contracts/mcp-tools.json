@@ -75,11 +75,30 @@
   },
   {
     "name": "ossia_skills_list",
-    "description": "List built-in and managed skills without their full content.",
+    "description": "List skills without full content. Defaults to enabled; filter may be enabled, disabled (including unadded built-ins), or all.",
     "inputSchema": {
+      "$defs": {
+        "AgentSkillFilter": {
+          "description": "Filter for the agent skill catalog.",
+          "enum": [
+            "enabled",
+            "disabled",
+            "all"
+          ],
+          "type": "string"
+        }
+      },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
-      "title": "EmptyArgs",
+      "description": "Options for listing agent skills.",
+      "properties": {
+        "filter": {
+          "$ref": "#/$defs/AgentSkillFilter",
+          "default": "enabled",
+          "description": "Enabled skills by default; disabled includes unadded built-in skills."
+        }
+      },
+      "title": "AgentSkillsListArgs",
       "type": "object"
     },
     "annotations": {

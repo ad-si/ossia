@@ -132,6 +132,20 @@ async fn skill_management_cli_and_mcp_share_a_custom_home() {
         .unwrap()
         .iter()
         .any(|item| item["id"] == id));
+    for filter in ["enabled", "disabled", "all"] {
+        let args = json!({"filter":filter});
+        let via_mcp = call(&client, "ossia_skills_list", args.clone()).await;
+        let via_cli = cli(&bin, &home, &engine, docs, "skills-list", args).await;
+        assert_eq!(via_mcp, via_cli);
+        assert_eq!(
+            via_mcp
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|item| item["id"] == id),
+            filter != "disabled"
+        );
+    }
     let stale = client
         .call_tool(
             CallToolRequestParams::new("ossia_skills_change").with_arguments(

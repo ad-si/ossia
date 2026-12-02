@@ -8,6 +8,8 @@ fn main() {
     macro_rules! register {($($ty:ty),+ $(,)?)=>{$(declarations.insert(<$ty>::ident(&cfg),<$ty>::decl(&cfg));)+};}
     register!(
         AgentSkillSummary,
+        AgentSkillFilter,
+        AgentSkillsListArgs,
         AgentSkillReadArgs,
         AgentSkillDetail,
         AgentSkillChange,

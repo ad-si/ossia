@@ -283,8 +283,11 @@ pub fn dispatch(runtime: &Runtime, method: &str, params: Value) -> Result<Value>
             value(runtime.agent_status()?)
         }
         "skills_list" => {
-            let _: EmptyArgs = decode(params)?;
-            value(crate::skills::agent_list(runtime.library.home())?)
+            let args: AgentSkillsListArgs = decode(params)?;
+            value(crate::skills::agent_list(
+                runtime.library.home(),
+                args.filter,
+            )?)
         }
         "skills_read" => {
             let args: AgentSkillReadArgs = decode(params)?;

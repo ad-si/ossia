@@ -14,6 +14,14 @@ pub struct GuideArgs {
 
 const DOCUMENTS: &[(&str, &str)] = &[
     (
+        "guide/mcp-cli.md",
+        include_str!("../resources/guide/mcp-cli.md"),
+    ),
+    (
+        "guide/skills.md",
+        include_str!("../resources/guide/skills.md"),
+    ),
+    (
         "guide/editing.md",
         include_str!("../resources/guide/editing.md"),
     ),
