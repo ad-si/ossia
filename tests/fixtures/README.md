@@ -10,7 +10,11 @@ tests. Playback cases include anonymized complete scores and focused passages.
 | `rendered/` | LilyPond 2.26.0 source/SVG pairs, a page manifest and the MIDI files used by pitch assertions. |
 | `analysis/` | Normalized token and two-staff geometry expectations captured from the independent TypeScript reference. |
 | `contracts/` | Shared DTO examples and generated MCP tool schemas. |
+| `crop/` | Score excerpt inputs and crop expectations. |
+| `jianpu/` | Numbered notation inputs and expected results. |
+| `musicxml/` | MusicXML export and import test inputs. |
 | `playback/` | LilyPond regression cases and independently specified playback checks; see `docs/verify.md`. |
+| `ui/` | Inputs for native browser integration tests. |
 
 Paths in the input and render manifests are relative to `tests/fixtures/`.
 

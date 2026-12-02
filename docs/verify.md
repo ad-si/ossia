@@ -94,8 +94,8 @@ timed groups and playhead movement across every page. Any finding fails the
 suite, including cases with an empty `checks` array. Manual checkpoints add
 independent pitch, timing and source-position expectations; they must not be
 copied from current output.
-CI installs the locked Linux LilyPond engine for the score fixtures. Audition
-browser tests run selected regression ranges.
+CI installs the locked Linux LilyPond engine for the score fixtures. Local and
+CI audition browser tests run the same selected regression ranges.
 
 To add a case, add a self-contained `.ly` source and an entry in `cases.json`.
 Confirm the case fails for the reported problem before applying its fix; retain
@@ -127,23 +127,23 @@ onset. Every sounding onset also compares the combined audition's pitches and
 counts with the MIDI attacks, including independent unison performers.
 
 The command also runs Chrome against the generated SVG, geometry and playback
-data. It clicks every notehead on every page, walks each voice forwards and
+data. It clicks the noteheads in selected ranges, walks each voice forwards and
 backwards through notes and rests, checks selection highlighting, and compares
 Alt/Option-click against simultaneous MIDI attacks. It records calls to the
 real audio player while allowing playback to run, including duplicate-attack detection across notation
 and TAB. This checks scheduled pitches, not the sound heard through speakers.
 A separate browser test advances a controlled audio clock through every group
-onset and checks the displayed playhead against the audited trace across every
-page and system. Sound output is stubbed for this positioning test. Independent
+onset in those ranges and checks the displayed playhead against the audited trace.
+Sound output is stubbed for this positioning test. Independent
 fixture checkpoints and the structural audit validate the trace itself.
 Browser cases run in parallel after all data audits pass.
 Install Chrome with `pnpm --filter @ossia/ui exec playwright install chrome`.
 
-CI keeps the full data audit and runs browser interactions for the ranges in
-`tests/fixtures/playback/audition-ci.json`. The ranges cover historical failures
-and distinct score features, including ties, tablature, long rests, cross-staff
-voices, page transitions and ornaments. The unfiltered `pnpm verify:audition`
-continues to exercise every page and onset in the browser.
+Local and CI runs use `tests/fixtures/playback/audition-ranges.json`. The ranges
+cover historical failures and distinct score features, including ties,
+tablature, long rests, cross-staff voices, page transitions and ornaments.
+Set `OSSIA_AUDITION_SUITE=full` to exercise every page and onset in the browser
+for the retained fixtures.
 
 To audit the current library without changing scores:
 

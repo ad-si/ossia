@@ -176,5 +176,35 @@
         13.2
       ]
     ]
+  },
+  {
+    "id": "bach-sheep-voices",
+    "reason": "Independent rapid notes in simultaneous voices",
+    "ranges": [
+      [
+        0.25,
+        1.5
+      ]
+    ]
+  },
+  {
+    "id": "violin-partita",
+    "reason": "Final chord and trailing rest in the original violin score",
+    "ranges": [
+      [
+        190.7,
+        195
+      ]
+    ]
+  },
+  {
+    "id": "doraemon-original",
+    "reason": "Complete guitar score with independently checked measure count",
+    "ranges": [
+      [
+        0,
+        2
+      ]
+    ]
   }
 ]

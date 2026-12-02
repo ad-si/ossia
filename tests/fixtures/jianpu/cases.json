@@ -9,7 +9,7 @@
   },
   {
     "id": "piano-prelude",
-    "source": "../playback/piano-prelude.ly",
+    "source": "piano-prelude.ly",
     "expect": {
       "measures": 35,
       "staves": 2
@@ -17,7 +17,7 @@
   },
   {
     "id": "ark-original",
-    "source": "../playback/ark-original.ly",
+    "source": "ark-original.ly",
     "expect": {
       "measures": 32,
       "staves": 2
@@ -57,10 +57,10 @@
   },
   {
     "id": "tab-staff",
-    "source": "../playback/sakura-tab.ly",
+    "source": "unsupported-tab.ly",
     "expect": {
       "unsupported": "TabStaff",
-      "line": 59
+      "line": 2
     }
   },
   {
@@ -81,7 +81,7 @@
   },
   {
     "id": "bach-goldberg-aria",
-    "source": "../playback/bach-goldberg-aria.ly",
+    "source": "bach-goldberg-aria.ly",
     "expect": {
       "measures": 32,
       "staves": 2,
@@ -99,7 +99,7 @@
   },
   {
     "id": "hollow-knight-original",
-    "source": "../playback/hollow-knight-original.ly",
+    "source": "hollow-knight-original.ly",
     "expect": {
       "measures": 27,
       "staves": 2,
@@ -117,10 +117,10 @@
   },
   {
     "id": "multi-measure-rest",
-    "source": "../playback/majo-original.ly",
+    "source": "unsupported-multi-measure-rest.ly",
     "expect": {
       "unsupported": "multi-measure rests",
-      "line": 56
+      "line": 2
     }
   }
 ]

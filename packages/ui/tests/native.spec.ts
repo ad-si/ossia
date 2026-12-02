@@ -51,7 +51,7 @@ function measureWhitespace(page: GeometryPage, region: GeometryRegion) {
   }
   throw new Error('measure fixture has no selectable whitespace');
 }
-const fixtures = path.join(root, 'tests/fixtures/inputs');
+const fixtures = path.join(root, 'tests/fixtures/ui');
 async function cli<T>(command: string, args?: unknown): Promise<T> {
   const { stdout } = await exec(
     binary,
@@ -131,10 +131,7 @@ test.afterAll(async () => {
 test('@ci-native Jianpu starts at a selected measure and follows the score onto the next page', async ({
   page,
 }) => {
-  const source = await fs.readFile(
-    path.join(root, 'tests/fixtures/playback/piano-prelude.ly'),
-    'utf8',
-  );
+  const source = await fs.readFile(path.join(root, 'tests/fixtures/ui/piano-prelude.ly'), 'utf8');
   const candidate = path.join(temporary, 'prelude-jianpu.ly');
   await fs.writeFile(candidate, `% ossia:notation=jianpu\n${source}`);
   const title = 'BWV 846 简谱播放测试';

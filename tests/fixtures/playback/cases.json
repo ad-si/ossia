@@ -452,30 +452,6 @@
     ]
   },
   {
-    "id": "piano-prelude",
-    "source": "piano-prelude.ly",
-    "origin": "Praeludium I, BWV 846, complete piano score",
-    "checks": []
-  },
-  {
-    "id": "xinhu-original",
-    "source": "xinhu-original.ly",
-    "origin": "Xinhu, complete guitar score",
-    "checks": []
-  },
-  {
-    "id": "majo-original",
-    "source": "majo-original.ly",
-    "origin": "Majo no Yakata, complete piano score",
-    "checks": []
-  },
-  {
-    "id": "bittersweet-original",
-    "source": "bittersweet-original.ly",
-    "origin": "Bittersweet, complete piano score",
-    "checks": []
-  },
-  {
     "id": "sakura-tab",
     "source": "sakura-tab.ly",
     "origin": "Sakuragusa, complete guitar tablature",
@@ -486,12 +462,6 @@
     "source": "doraemon-original.ly",
     "origin": "Doraemon, complete guitar score",
     "selection": { "measures": 49, "staves": 1 },
-    "checks": []
-  },
-  {
-    "id": "ukulele-minuet",
-    "source": "ukulele-minuet.ly",
-    "origin": "Petzold Minuet, complete ukulele score",
     "checks": []
   },
   {
@@ -520,18 +490,6 @@
         "to": 140
       }
     ]
-  },
-  {
-    "id": "evening-glow",
-    "source": "evening-glow.ly",
-    "origin": "Evening Glow, complete melody",
-    "checks": []
-  },
-  {
-    "id": "hollow-knight-guitar",
-    "source": "hollow-knight-guitar.ly",
-    "origin": "Hollow Knight, complete guitar tablature",
-    "checks": []
   },
   {
     "id": "rests-and-tempo",

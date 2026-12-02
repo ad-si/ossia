@@ -1,7 +1,7 @@
 [
-  {"id":"schumann-melodie", "source":"../jianpu/schumann-melodie.ly", "start":11, "end":13, "width":1200, "expect":{"pages":1, "minAspect":2, "maxHeight":600}},
-  {"id":"guitar-tablature", "source":"../playback/hollow-knight-guitar.ly", "start":5, "end":8, "width":1500, "expect":{"pages":1, "minWidth":90, "maxTop":61.45, "maxBottom":95}},
+  {"id":"schumann-melodie", "source":"schumann-melodie.ly", "start":11, "end":13, "width":1200, "expect":{"pages":1, "minAspect":2, "maxHeight":600}},
+  {"id":"guitar-tablature", "source":"hollow-knight-guitar.ly", "start":5, "end":8, "width":1500, "expect":{"pages":1, "minWidth":90, "maxTop":61.45, "maxBottom":95}},
   {"id":"bach-header", "source":"bwv846-chords.ly", "start":1, "end":2, "width":1500, "expect":{"pages":1, "minTop":21}},
-  {"id":"bach-jianpu", "source":"../playback/piano-prelude.ly", "notation":"jianpu", "start":5, "end":8, "width":1500, "expect":{"pages":1, "minWidth":100, "minHeight":45}},
+  {"id":"bach-jianpu", "source":"piano-prelude.ly", "notation":"jianpu", "start":5, "end":8, "width":1500, "expect":{"pages":1, "minWidth":100, "minHeight":45}},
   {"id":"goldberg-var5", "source":"goldberg-var5.ly", "start":4, "end":6, "width":1500, "expect":{"pages":1, "minWidth":80}}
 ]

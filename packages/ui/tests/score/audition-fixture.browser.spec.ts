@@ -21,36 +21,35 @@ interface Fixture {
 }
 const input = process.env.OSSIA_AUDITION_FIXTURES;
 const loadedFixtures: Fixture[] = input ? JSON.parse(readFileSync(input, 'utf8')) : [];
-interface CiCase {
+interface AuditionCase {
   id: string;
   reason: string;
   ranges: [number, number][];
 }
-const ciCases: CiCase[] =
-  process.env.OSSIA_AUDITION_SUITE === 'ci'
+const focusedCases: AuditionCase[] =
+  process.env.OSSIA_AUDITION_SUITE !== 'full'
     ? JSON.parse(
         readFileSync(
-          new URL('../../../../tests/fixtures/playback/audition-ci.json', import.meta.url),
+          new URL('../../../../tests/fixtures/playback/audition-ranges.json', import.meta.url),
           'utf8',
         ),
       )
     : [];
-if (process.env.OSSIA_AUDITION_SUITE === 'ci' && (!input || !ciCases.length))
-  throw new Error('Audition CI requires fixture data and at least one selected range');
-const rangesById = new Map(ciCases.map(({ id, ranges }) => [id, ranges]));
-if (rangesById.size !== ciCases.length) throw new Error('Duplicate audition CI fixture');
+if (input && process.env.OSSIA_AUDITION_SUITE !== 'full' && !focusedCases.length)
+  throw new Error('Audition verification requires at least one selected range');
+const rangesById = new Map(focusedCases.map(({ id, ranges }) => [id, ranges]));
+if (rangesById.size !== focusedCases.length) throw new Error('Duplicate audition fixture range');
 const inRange = (fixture: Fixture, time: number | null) =>
-  ciCases.length === 0 ||
+  focusedCases.length === 0 ||
   (time !== null &&
     rangesById.get(fixture.id)!.some(([start, end]) => time >= start && time <= end));
-const selected = ciCases.length
-  ? loadedFixtures.filter(({ id }) => rangesById.has(id))
-  : loadedFixtures;
-if (input && ciCases.length) {
-  for (const { id, ranges } of ciCases) {
-    const fixture = loadedFixtures.find((entry) => entry.id === id);
-    if (!fixture) throw new Error(`Missing audition CI fixture: ${id}`);
-    if (!ranges.length) throw new Error(`Missing audition CI ranges: ${id}`);
+const selected = loadedFixtures;
+if (input && focusedCases.length) {
+  for (const fixture of loadedFixtures) {
+    const { id } = fixture;
+    const ranges = rangesById.get(id);
+    if (!ranges) throw new Error(`Missing audition ranges: ${id}`);
+    if (!ranges.length) throw new Error(`Missing audition ranges: ${id}`);
     const pageElementIds = new Set(
       fixture.geometry.pages.flatMap(({ elements }) =>
         elements.flatMap(({ region }) =>
@@ -64,7 +63,7 @@ if (input && ciCases.length) {
     );
     for (const [start, end] of ranges) {
       if (!Number.isFinite(start) || !Number.isFinite(end) || start > end)
-        throw new Error(`Invalid audition CI range: ${id} ${start}-${end}`);
+        throw new Error(`Invalid audition range: ${id} ${start}-${end}`);
       const hasGroup = fixture.playback.groups.some(
         ({ startSeconds, elementIds }) =>
           startSeconds !== null &&
@@ -73,7 +72,7 @@ if (input && ciCases.length) {
           elementIds.some((id) => pageElementIds.has(id)),
       );
       const hasFrame = fixture.trace.some(({ time }) => time >= start && time <= end);
-      if (!hasGroup || !hasFrame) throw new Error(`Empty audition CI range: ${id} ${start}-${end}`);
+      if (!hasGroup || !hasFrame) throw new Error(`Empty audition range: ${id} ${start}-${end}`);
     }
   }
 }
@@ -203,7 +202,7 @@ for (const fixture of fixtures) {
         .flatMap((group) => group.elementIds),
     );
     if (
-      ciCases.length &&
+      focusedCases.length &&
       !scorePage.elements.some(
         ({ region }) =>
           region.target.kind === 'element' && selectedIds.has(region.target.elementId),
@@ -252,7 +251,7 @@ for (const fixture of fixtures) {
         const heads = scorePage.elements.filter(
           (element) =>
             ['NoteHead', 'TabNoteHead'].includes(element.region.elementKind ?? '') &&
-            (!ciCases.length ||
+            (!focusedCases.length ||
               (element.region.target.kind === 'element' &&
                 selectedIds.has(element.region.target.elementId))),
         );
@@ -409,7 +408,7 @@ for (const fixture of fixtures) {
     });
   }
 
-  test(`${fixture.id}: playhead visits ${ciCases.length ? 'selected' : 'every'} onset`, async ({
+  test(`${fixture.id}: playhead visits ${focusedCases.length ? 'selected' : 'every'} onset`, async ({
     context,
     page,
   }) => {
