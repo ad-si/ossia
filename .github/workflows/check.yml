@@ -199,6 +199,7 @@ jobs:
       - name: Verify Jianpu fixtures
         run: pnpm verify:jianpu
 
+  # Score verification needs the linux-x86_64 entry in vendor/ENGINE.lock.
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 30

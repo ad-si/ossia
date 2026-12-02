@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { readLock, verifyTree, refreshGoMtimes, sha256 } from '../engine/engine.mjs';
-import { resolveBuildStamp, rpmBundleConfig, withReleaseVersion } from '../release/version.mjs';
+import { resolveBuildStamp, withReleaseVersion } from '../release/version.mjs';
 import { windowsInstallerArgs, withWindowsInstallState } from './windows-install-state.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -35,18 +35,6 @@ const TARGETS = {
     bundles: ['nsis'],
     platform: 'windows',
     artifact: 'windows-x86_64',
-  },
-  'linux-x86_64': {
-    triple: 'x86_64-unknown-linux-gnu',
-    bundles: ['deb', 'rpm'],
-    platform: 'linux',
-    artifact: 'linux-x86_64',
-  },
-  'linux-arm64': {
-    triple: 'aarch64-unknown-linux-gnu',
-    bundles: ['deb', 'rpm'],
-    platform: 'linux',
-    artifact: 'linux-arm64',
   },
 };
 
@@ -313,9 +301,6 @@ function materials(stage, target, entry) {
   const npm = collectNpmLicenses(path.join(licenses, 'npm'));
   const engineLock = JSON.parse(fs.readFileSync(path.join(ROOT, 'vendor/ENGINE.lock'), 'utf8'));
   const engineSource = engineLock.targets[target]?.source ?? null;
-  const dependencyLock = JSON.parse(
-    fs.readFileSync(path.join(ROOT, 'vendor/ENGINE.dependencies.json'), 'utf8'),
-  );
   const documentation = JSON.parse(fs.readFileSync(path.join(ROOT, 'vendor/DOCS.lock'), 'utf8'));
   const docsManifest = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'vendor/docs/lilypond/2.26.0/manifest.json'), 'utf8'),
@@ -344,16 +329,6 @@ function materials(stage, target, entry) {
       engineBuildId: entry.engineBuildId,
       archive: entry.archive,
       source: engineSource ?? null,
-      dependencyLock: {
-        path: 'vendor/ENGINE.dependencies.json',
-        sha256: sha256(path.join(ROOT, 'vendor/ENGINE.dependencies.json')),
-        packages: dependencyLock.packages.map((item) => ({
-          file: item.file,
-          url: item.url,
-          sha256: item.sha256,
-        })),
-        buildScripts: dependencyLock.buildScripts.map((item) => item.path),
-      },
     },
     source: {
       tag: BUILD_STAMP,
@@ -364,7 +339,7 @@ function materials(stage, target, entry) {
     rustDependencies: rust,
     npmDependencies: npm,
     sourceReferences: [
-      'LilyPond 2.26.0 and its dependency archives are referenced by checksum in vendor/ENGINE.lock and vendor/ENGINE.dependencies.json.',
+      'LilyPond 2.26.0 engine archives are referenced by checksum in vendor/ENGINE.lock.',
       'Rust registry sources are identified by cargo metadata and copied license files where available.',
       'npm production sources are identified by pnpm licenses list.',
     ],
@@ -921,32 +896,6 @@ async function uninstallWindows(root) {
   fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 
-function extractDeb(deb, root) {
-  try {
-    run('dpkg-deb', ['-x', deb, root]);
-  } catch (error) {
-    if (error.code === 'ENOENT') {
-      throw new Error('verifying a DEB package requires dpkg-deb');
-    }
-    throw error;
-  }
-}
-
-function extractRpm(rpm, root) {
-  const result = spawnSync(
-    'bash',
-    ['-o', 'pipefail', '-c', 'rpm2cpio "$1" | cpio -idm --quiet', 'bash', rpm],
-    { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-  );
-  if (result.error?.code === 'ENOENT') {
-    throw new Error('verifying an RPM package requires bash, rpm2cpio and cpio');
-  }
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    throw new Error(`cannot extract RPM package: ${result.stderr.trim()}`);
-  }
-}
-
 async function verifyArtifacts(target, artifactDir, files, entry) {
   const spec = specFor(target);
   if (spec.platform === 'macos') {
@@ -984,20 +933,7 @@ async function verifyArtifacts(target, artifactDir, files, entry) {
     });
     return;
   }
-  const deb = files.find((file) => file.endsWith('.deb'));
-  const rpm = files.find((file) => file.endsWith('.rpm'));
-  for (const [label, archive, extract] of [
-    ['DEB package', deb, extractDeb],
-    ['RPM package', rpm, extractRpm],
-  ]) {
-    const root = temporaryDirectory(`ossia-${label.slice(0, 3).toLowerCase()}-`);
-    try {
-      extract(archive, root);
-      await verifyPayload(root, label, entry);
-    } finally {
-      fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-    }
-  }
+  throw new Error(`unsupported package platform: ${spec.platform}`);
 }
 
 function checksums(files, destination) {
@@ -1061,21 +997,6 @@ function verifyReleaseArtifacts(target, artifactDir, files) {
     assertBinaryVersion(target);
     return;
   }
-  if (spec.platform === 'linux') {
-    const deb = files.find((file) => file.endsWith('.deb'));
-    const rpm = files.find((file) => file.endsWith('.rpm'));
-    if (!deb || !rpm) throw new Error(`expected DEB and RPM bundles for ${target}`);
-    if (run('dpkg-deb', ['--field', deb, 'Architecture']).trim() !== (arm64 ? 'arm64' : 'amd64')) {
-      throw new Error(`unexpected DEB architecture for ${target}`);
-    }
-    if (
-      run('rpm', ['-qp', '--queryformat', '%{ARCH}', rpm]).trim() !== (arm64 ? 'aarch64' : 'x86_64')
-    ) {
-      throw new Error(`unexpected RPM architecture for ${target}`);
-    }
-    assertBinaryVersion(target);
-    return;
-  }
   if (!fs.readdirSync(artifactDir).some((name) => name.endsWith('.dmg'))) {
     throw new Error(`expected a DMG for ${target}`);
   }
@@ -1114,14 +1035,6 @@ async function buildPackage(target) {
   fs.mkdirSync(stage, { recursive: true });
   const material = materials(stage, target, entry);
   const config = overlay(stage, target, entry);
-  if (spec.platform === 'linux') {
-    const packaged = JSON.parse(fs.readFileSync(config.file, 'utf8'));
-    packaged.bundle.linux = {
-      ...packaged.bundle.linux,
-      ...rpmBundleConfig(`v${APP_VERSION}`).bundle.linux,
-    };
-    fs.writeFileSync(config.file, `${JSON.stringify(packaged, null, 2)}\n`);
-  }
   const tauri = path.join(
     ROOT,
     'packages/desktop/node_modules/.bin',

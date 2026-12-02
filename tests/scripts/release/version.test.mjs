@@ -11,7 +11,6 @@ import {
   isPrereleaseTag,
   parseTag,
   resolveBuildStamp,
-  rpmBundleConfig,
   setVersion,
   withReleaseVersion,
 } from '../../../scripts/release/version.mjs';
@@ -40,21 +39,6 @@ test('release versions compare by SemVer precedence', () => {
   assert.equal(isNewerTag('v0.1.0', 'v0.1.0-beta.2'), true);
   assert.equal(isNewerTag('v0.1.0-beta.3', 'v0.1.0-beta.2'), true);
   assert.equal(isNewerTag('v0.1.0-beta.2', 'v0.1.0'), false);
-});
-
-test('beta RPM versions use a numeric release', () => {
-  assert.deepEqual(rpmBundleConfig('v0.1.0-beta.2'), {
-    version: '0.1.0',
-    bundle: {
-      linux: {
-        rpm: { release: '0.beta.2.1', compression: { type: 'xz', level: 9 } },
-      },
-    },
-  });
-  assert.deepEqual(rpmBundleConfig('v0.1.0'), {
-    version: '0.1.0',
-    bundle: { linux: { rpm: { release: '1', compression: { type: 'xz', level: 9 } } } },
-  });
 });
 
 test('version injection updates every manifest and can be checked', async () => {

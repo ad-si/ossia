@@ -1,15 +1,13 @@
 //! Installing a verified update.
 
-#[cfg(target_os = "linux")]
-use super::target;
 #[cfg(not(target_os = "macos"))]
 use super::Error;
 use super::Result;
 use std::path::Path;
 
-pub mod linux;
 #[cfg(target_os = "macos")]
 pub mod macos;
+mod relaunch;
 pub mod windows;
 
 #[allow(dead_code)]
@@ -17,10 +15,6 @@ pub mod windows;
 pub enum Installation {
     Mac {
         bundle: std::path::PathBuf,
-        executable: std::path::PathBuf,
-    },
-    Linux {
-        kind: super::github::PackageKind,
         executable: std::path::PathBuf,
     },
     Windows,
@@ -32,18 +26,12 @@ pub fn prepare() -> Result<Installation> {
     {
         macos::prepare(&exe)
     }
-    #[cfg(target_os = "linux")]
-    {
-        let target =
-            target::current().ok_or_else(|| Error::other("this install cannot update itself"))?;
-        linux::prepare(&exe, target.kind)
-    }
     #[cfg(target_os = "windows")]
     {
         let _ = exe;
         Ok(Installation::Windows)
     }
-    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         let _ = exe;
         Err(Error::other(
@@ -57,7 +45,6 @@ impl Installation {
         match self {
             #[cfg(target_os = "macos")]
             Self::Mac { bundle, .. } => macos::install(staged, bundle),
-            Self::Linux { kind, .. } => linux::install(staged, *kind),
             Self::Windows => windows::install(staged, restart),
             #[cfg(not(target_os = "macos"))]
             Self::Mac { .. } => Err(Error::other("macOS installation requires macOS")),
@@ -66,9 +53,7 @@ impl Installation {
 
     pub fn relaunch(&self, home: &Path) -> Result<()> {
         match self {
-            Self::Mac { executable, .. } | Self::Linux { executable, .. } => {
-                linux::relaunch(executable, home)
-            }
+            Self::Mac { executable, .. } => relaunch::relaunch(executable, home),
             Self::Windows => Ok(()),
         }
     }

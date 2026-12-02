@@ -15,19 +15,17 @@ import {
   writeInventory,
 } from '../../scripts/engine/engine.mjs';
 
-test('five-target lock declares actual launchers and refuses unbuilt ARM64 packages', async () => {
+test('engine lock declares actual launchers', () => {
   const lock = parseLock(
     fs.readFileSync(new URL('../../vendor/ENGINE.lock', import.meta.url), 'utf8'),
   );
-  assert.equal(Object.keys(lock.targets).length, 5);
+  assert.equal(Object.keys(lock.targets).length, 4);
   assert.equal(lock.targets['mingw-x86_64'].tools.musicxml2ly.program, 'bin/python.exe');
   assert.deepEqual(lock.targets['mingw-x86_64'].tools.musicxml2ly.args, ['bin/musicxml2ly.py']);
-  assert.equal(lock.targets['linux-arm64'].archive, null);
   assert.throws(() => parseLock('{"schemaVersion":2}'));
   assert.throws(() => hostTarget('linux', 's390x'));
   const { roots } = candidateRoots(undefined, { OSSIA_LILYPOND_ROOT: '/explicit/developer/root' });
   assert.deepEqual(roots, [{ src: 'env', dir: '/explicit/developer/root' }]);
-  await assert.rejects(install(undefined, { target: 'linux-arm64' }), /no locked binary archive/);
 });
 
 test('resource inventory detects corruption, omitted files, and traversal', () => {

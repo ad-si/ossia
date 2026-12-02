@@ -77,7 +77,7 @@ pub fn host_target() -> Result<&'static str, AppError> {
         ("macos", "aarch64") => Ok("darwin-arm64"),
         ("macos", "x86_64") => Ok("darwin-x86_64"),
         ("windows", "x86_64") => Ok("mingw-x86_64"),
-        ("linux", "aarch64") => Ok("linux-arm64"),
+        // Ubuntu CI runs score verification with the locked Linux engine.
         ("linux", "x86_64") => Ok("linux-x86_64"),
         _ => Err(AppError::new(
             ErrorCode::RuntimeIncompatible,

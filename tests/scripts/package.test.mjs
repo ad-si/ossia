@@ -393,8 +393,6 @@ test('targets map to Rust triples and platform bundles', () => {
     artifact: 'macos-arm64',
   });
   assert.equal(specFor('mingw-x86_64').triple, 'x86_64-pc-windows-msvc');
-  assert.equal(specFor('linux-arm64').triple, 'aarch64-unknown-linux-gnu');
-  assert.deepEqual(specFor('linux-x86_64').bundles, ['deb', 'rpm']);
 });
 
 test('clearing bundle outputs removes stale installers', () => {
@@ -402,10 +400,6 @@ test('clearing bundle outputs removes stale installers', () => {
   try {
     assert.deepEqual(bundleOutputDirectories(root, 'darwin-arm64'), [
       path.join(root, 'target/aarch64-apple-darwin/release/bundle/macos'),
-    ]);
-    assert.deepEqual(bundleOutputDirectories(root, 'linux-x86_64'), [
-      path.join(root, 'target/x86_64-unknown-linux-gnu/release/bundle/deb'),
-      path.join(root, 'target/x86_64-unknown-linux-gnu/release/bundle/rpm'),
     ]);
 
     const [nsis] = bundleOutputDirectories(root, 'mingw-x86_64');
@@ -435,18 +429,17 @@ test('payload inspection rejects missing audio samples', () => {
   }
 });
 
-test('unbuilt linux arm64 is rejected instead of producing a fake artifact', () => {
-  const lock = {
-    targets: {
-      'linux-arm64': { archive: null },
-      'darwin-arm64': { archive: { sha256: 'a'.repeat(64) } },
-    },
-  };
-  assert.throws(() => assertBuildable('linux-arm64', lock), /no built engine archive/);
+test('packaging requires a locked engine archive', () => {
+  const lock = { targets: { 'darwin-arm64': { archive: { sha256: 'a'.repeat(64) } } } };
   assert.equal(assertBuildable('darwin-arm64', lock).archive.sha256.length, 64);
+  assert.throws(() => assertBuildable('mingw-x86_64', lock), /not locked/);
+  assert.throws(
+    () => assertBuildable('darwin-arm64', { archive: null }),
+    /no built engine archive/,
+  );
 });
 
-test('payload inspection accepts macOS, Windows and Linux install layouts', () => {
+test('payload inspection accepts macOS and Windows install layouts', () => {
   const root = temporaryRoot();
   try {
     const macResources = path.join(root, 'mac/Ossia.app/Contents/Resources');
@@ -463,15 +456,6 @@ test('payload inspection accepts macOS, Windows and Linux install layouts', () =
     assert.deepEqual(inspectPayload(windowsRoot), {
       executable: windowsExecutable,
       resources: windowsRoot,
-    });
-
-    const linuxRoot = path.join(root, 'linux');
-    const linuxResources = path.join(linuxRoot, 'usr/lib/ossia');
-    const linuxExecutable = path.join(linuxRoot, 'usr/bin/ossia');
-    writePayload(linuxResources, linuxExecutable);
-    assert.deepEqual(inspectPayload(linuxRoot), {
-      executable: linuxExecutable,
-      resources: linuxResources,
     });
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

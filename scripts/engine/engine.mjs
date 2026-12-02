@@ -12,11 +12,8 @@ export const sha256 = (file) =>
   crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 export function hostTarget(platform = process.platform, arch = process.arch) {
   const target = `${platform === 'win32' ? 'mingw' : platform}-${arch === 'x64' ? 'x86_64' : arch}`;
-  if (
-    !['darwin-arm64', 'darwin-x86_64', 'mingw-x86_64', 'linux-arm64', 'linux-x86_64'].includes(
-      target,
-    )
-  )
+  // Ubuntu CI installs the locked Linux engine to verify score fixtures.
+  if (!['darwin-arm64', 'darwin-x86_64', 'mingw-x86_64', 'linux-x86_64'].includes(target))
     throw new Error(`unsupported engine target: ${target}`);
   return target;
 }
