@@ -95,7 +95,7 @@ suite, including cases with an empty `checks` array. Manual checkpoints add
 independent pitch, timing and source-position expectations; they must not be
 copied from current output.
 CI installs the locked Linux LilyPond engine for the score fixtures. Audition
-browser tests run in six shards.
+browser tests run selected regression ranges.
 
 To add a case, add a self-contained `.ly` source and an entry in `cases.json`.
 Confirm the case fails for the reported problem before applying its fix; retain
@@ -138,6 +138,12 @@ page and system. Sound output is stubbed for this positioning test. Independent
 fixture checkpoints and the structural audit validate the trace itself.
 Browser cases run in parallel after all data audits pass.
 Install Chrome with `pnpm --filter @ossia/ui exec playwright install chrome`.
+
+CI keeps the full data audit and runs browser interactions for the ranges in
+`tests/fixtures/playback/audition-ci.json`. The ranges cover historical failures
+and distinct score features, including ties, tablature, long rests, cross-staff
+voices, page transitions and ornaments. The unfiltered `pnpm verify:audition`
+continues to exercise every page and onset in the browser.
 
 To audit the current library without changing scores:
 
