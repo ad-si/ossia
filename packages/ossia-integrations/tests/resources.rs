@@ -80,6 +80,7 @@ fn default_integrator_reads_embedded_resources() {
             dsh_home: root.path().join("dsh"),
             workbuddy_home: root.path().join("home"),
             workbuddy_apps: Vec::new(),
+            claude_bin: None,
             codex_bin: None,
             dsh_bin: None,
             launch_env: BTreeMap::new(),

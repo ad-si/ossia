@@ -13,6 +13,7 @@ fn fixture(root: &std::path::Path) -> (Integrator, DetectedAgent) {
         dsh_home: root.join("dsh"),
         workbuddy_home: root.join("user"),
         workbuddy_apps: vec![],
+        claude_bin: None,
         codex_bin: None,
         dsh_bin: None,
         launch_env: BTreeMap::new(),

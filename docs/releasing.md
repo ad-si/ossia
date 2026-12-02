@@ -48,6 +48,7 @@ the next beta or patch version is used.
 
    Choose a new version above all existing release tags. The tagged commit must
    be an ancestor of `main`.
+
 2. `Release` validates the annotated tag. Each package build temporarily injects
    the tag version into the manifests and lockfile.
 3. Release waits for the latest successful `main` Check for the exact tagged

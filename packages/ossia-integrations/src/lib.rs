@@ -39,6 +39,7 @@ pub struct HostPaths {
     pub workbuddy_home: PathBuf,
     /// Bounded list of WorkBuddy application roots discovered by the caller.
     pub workbuddy_apps: Vec<PathBuf>,
+    pub claude_bin: Option<PathBuf>,
     pub codex_bin: Option<PathBuf>,
     pub dsh_bin: Option<PathBuf>,
     pub launch_env: BTreeMap<String, String>,
@@ -61,6 +62,7 @@ impl HostPaths {
             dsh_home: absolute_env("DSH_HOME").unwrap_or_else(|| user.join(".dsh")),
             workbuddy_home: user.clone(),
             workbuddy_apps: workbuddy::app_candidates(&user),
+            claude_bin: None,
             codex_bin: None,
             dsh_bin: None,
             launch_env,
