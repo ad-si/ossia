@@ -15,8 +15,8 @@ import type {
   ManagementPreferences,
   ManagementPreferencesChange,
   ManagementSnapshot,
-  OmrService,
-  OmrSettingsChange,
+  OssiaOmrProvider,
+  OssiaOmrSettingsChange,
   StartupAction,
   StorageCacheLimit,
   StorageCleanupReport,
@@ -411,11 +411,11 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
     }
   }
 
-  async function saveOmrSettings(change: OmrSettingsChange) {
+  async function saveOssiaOmrSettings(change: OssiaOmrSettingsChange) {
     if (!native) return false;
     setPreferencesBusy(true);
     try {
-      const saved = await invoke<ManagementPreferences>('management_omr_settings_set', {
+      const saved = await invoke<ManagementPreferences>('management_ossia_omr_settings_set', {
         change,
       });
       setPreferences(
@@ -435,12 +435,12 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
     }
   }
 
-  async function clearOmrToken(service: OmrService) {
+  async function clearOssiaOmrToken(service: OssiaOmrProvider) {
     if (!native) return false;
     setPreferencesBusy(true);
     try {
-      const saved = await invoke<ManagementPreferences>('management_omr_settings_set', {
-        change: { service, url: null, token: null, clearUrl: false, clearToken: true },
+      const saved = await invoke<ManagementPreferences>('management_ossia_omr_settings_set', {
+        change: { provider: service, url: null, token: null, clearUrl: false, clearToken: true },
       });
       setPreferences(
         (current) =>
@@ -748,8 +748,12 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
               native={native}
               preferences={preferences}
               busy={preferencesBusy}
-              onOmrSave={saveOmrSettings}
-              onOmrClearToken={clearOmrToken}
+              onOssiaOmrSave={saveOssiaOmrSettings}
+              onOssiaOmrClearToken={clearOssiaOmrToken}
+              notify={notify}
+              onAudiverisChanged={(enabled) =>
+                setPreferences((current) => current && { ...current, audiverisEnabled: enabled })
+              }
             />
           )}
           {page === 'general' && (

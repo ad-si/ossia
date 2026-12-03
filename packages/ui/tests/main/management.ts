@@ -9,7 +9,7 @@ import type {
   ManagementScorePreview,
   ManagementScoreSummary,
   ManagementSnapshot,
-  OmrSettingsChange,
+  OssiaOmrSettingsChange,
   StorageCleanupReport,
   StorageStatus,
   UpdateSnapshot,
@@ -38,11 +38,11 @@ export async function mockManagement(
     updateState,
     releaseNotesState,
     githubTokenMasked = null,
-    omrService = 'custom',
-    omrEnabled = false,
-    omrUrl = null,
-    omrTokenMasked = null,
-    omrCustomTokenMasked = null,
+    ossiaOmrProvider = 'custom',
+    ossiaOmrEnabled = false,
+    ossiaOmrUrl = null,
+    ossiaOmrTokenMasked = null,
+    ossiaOmrCustomTokenMasked = null,
     agentPaths = {},
   }: {
     claude?: boolean | 'desktop' | 'code';
@@ -72,11 +72,11 @@ export async function mockManagement(
     updateState?: UpdateSnapshot;
     releaseNotesState?: UpdateSnapshot;
     githubTokenMasked?: string | null;
-    omrService?: 'ossia' | 'custom';
-    omrEnabled?: boolean;
-    omrUrl?: string | null;
-    omrTokenMasked?: string | null;
-    omrCustomTokenMasked?: string | null;
+    ossiaOmrProvider?: 'ossia' | 'custom';
+    ossiaOmrEnabled?: boolean;
+    ossiaOmrUrl?: string | null;
+    ossiaOmrTokenMasked?: string | null;
+    ossiaOmrCustomTokenMasked?: string | null;
     agentPaths?: { codex?: string; dsh?: string };
   } = {},
 ) {
@@ -94,12 +94,13 @@ export async function mockManagement(
     updateChannelPreference: 'auto',
     updateSource: 'ossia',
     githubTokenMasked,
-    omrService,
-    omrEnabled,
-    omrOssiaUrl: 'https://ossia.maisow.com/omr',
-    omrUrl,
-    omrTokenMasked,
-    omrCustomTokenMasked,
+    ossiaOmrProvider,
+    audiverisEnabled: false,
+    ossiaOmrEnabled,
+    ossiaOmrOfficialUrl: 'https://ossia.maisow.com/omr',
+    ossiaOmrUrl,
+    ossiaOmrTokenMasked,
+    ossiaOmrCustomTokenMasked,
     launchAtLogin: false,
     launchAtLoginEditable: true,
     appVersion: '0.1.0',
@@ -386,6 +387,21 @@ export async function mockManagement(
       update: UpdateSnapshot;
       releaseNotesState?: UpdateSnapshot;
     };
+    const audiveris = {
+      supported: true,
+      installed: false,
+      downloading: false,
+      progress: 0,
+      error: null,
+    };
+    const audiverisLanguages = ['eng', 'chi_sim'].map((language) => ({
+      language,
+      enabled: false,
+      installed: false,
+      downloading: false,
+      progress: 0,
+      error: null,
+    }));
     let callbackId = 0;
     const callbacks = new Map<number, (event: unknown) => void>();
     const eventHandlers = new Map<string, number>();
@@ -420,11 +436,13 @@ export async function mockManagement(
       invoke: async (
         command: string,
         args?: {
+          enabled?: boolean;
+          language?: string;
           token?: string | null;
           event?: string;
           handler?: number;
           agentId?: string;
-          change?: AgentsChange | ManagementPreferencesChange | OmrSettingsChange;
+          change?: AgentsChange | ManagementPreferencesChange | OssiaOmrSettingsChange;
           args?: {
             limit?: number;
             offset?: number;
@@ -465,26 +483,44 @@ export async function mockManagement(
           return { ...preferences };
         }
         if (
-          command === 'management_omr_settings_set' &&
+          command === 'management_ossia_omr_settings_set' &&
           args?.change &&
           'clearToken' in args.change
         ) {
-          preferences.omrService = args.change.service;
-          if (args.change.enabled != null) preferences.omrEnabled = args.change.enabled;
+          preferences.ossiaOmrProvider = args.change.provider;
+          if (args.change.enabled != null) preferences.ossiaOmrEnabled = args.change.enabled;
           if (args.change.clearToken) {
-            if (args.change.service === 'ossia') preferences.omrTokenMasked = null;
-            else preferences.omrCustomTokenMasked = null;
+            if (args.change.provider === 'ossia') preferences.ossiaOmrTokenMasked = null;
+            else preferences.ossiaOmrCustomTokenMasked = null;
           } else if (args.change.token) {
             const masked = `••••••••${args.change.token.slice(-4)}`;
-            if (args.change.service === 'ossia') preferences.omrTokenMasked = masked;
-            else preferences.omrCustomTokenMasked = masked;
+            if (args.change.provider === 'ossia') preferences.ossiaOmrTokenMasked = masked;
+            else preferences.ossiaOmrCustomTokenMasked = masked;
           }
           if (args.change.clearUrl) {
-            preferences.omrUrl = null;
+            preferences.ossiaOmrUrl = null;
           } else if (args.change.url !== null && args.change.url !== undefined) {
-            preferences.omrUrl = args.change.url;
+            preferences.ossiaOmrUrl = args.change.url;
           }
           return { ...preferences };
+        }
+        if (command === 'management_audiveris_languages_status')
+          return audiverisLanguages.map((item) => ({ ...item }));
+        if (command === 'management_audiveris_language_set_enabled') {
+          const language = audiverisLanguages.find((item) => item.language === args?.language);
+          if (language) {
+            language.enabled = Boolean(args?.enabled);
+            language.downloading = Boolean(args?.enabled);
+            language.progress = args?.enabled ? 40 : 0;
+          }
+          return null;
+        }
+        if (command === 'management_audiveris_install_status') return { ...audiveris };
+        if (command === 'management_audiveris_set_enabled') {
+          preferences.audiverisEnabled = Boolean(args?.enabled);
+          audiveris.downloading = Boolean(args?.enabled);
+          audiveris.progress = args?.enabled ? 25 : 0;
+          return null;
         }
         if (command === 'management_status') return status;
         if (command === 'management_storage_status') return status.runtime ? storage : null;

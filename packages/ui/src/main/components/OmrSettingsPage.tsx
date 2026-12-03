@@ -1,124 +1,172 @@
-import { useEffect, useState } from 'react';
+import { invoke } from '@tauri-apps/api/core';
+import { ExternalLink } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
+import type { ToastKind } from '../../components/Toast.tsx';
+import { describe } from '../../errors.ts';
 import type {
+  AudiverisInstallStatus,
   ManagementPreferences,
-  OmrService,
-  OmrSettingsChange,
+  OssiaOmrProvider,
+  OssiaOmrSettingsChange,
 } from '../../generated/protocol.ts';
 import { useI18n } from '../../i18n.tsx';
+import { AudiverisLanguages } from './AudiverisLanguages.tsx';
 import { Segmented } from './ui.tsx';
 
 export function OmrSettingsPage({
   native,
   preferences,
   busy,
-  onOmrSave,
-  onOmrClearToken,
+  onOssiaOmrSave,
+  onOssiaOmrClearToken,
+  onAudiverisChanged,
+  notify,
 }: {
   native: boolean;
   preferences: ManagementPreferences | null;
   busy: boolean;
-  onOmrSave: (change: OmrSettingsChange) => Promise<boolean>;
-  onOmrClearToken: (service: OmrService) => Promise<boolean>;
+  onOssiaOmrSave: (change: OssiaOmrSettingsChange) => Promise<boolean>;
+  onOssiaOmrClearToken: (service: OssiaOmrProvider) => Promise<boolean>;
+  onAudiverisChanged: (enabled: boolean) => void;
+  notify: (message: string, kind?: ToastKind) => void;
 }) {
   const { t } = useI18n();
   const disabled = !native || !preferences || busy;
-  const [omrService, setOmrService] = useState<OmrService>(preferences?.omrService ?? 'custom');
-  const [omrUrl, setOmrUrl] = useState(preferences?.omrUrl ?? '');
-  const [omrToken, setOmrToken] = useState('');
-  const [omrBusy, setOmrBusy] = useState(false);
-  const [omrError, setOmrError] = useState('');
+  const [ossiaOmrProvider, setOssiaOmrProvider] = useState<OssiaOmrProvider>(
+    preferences?.ossiaOmrProvider ?? 'custom',
+  );
+  const [ossiaOmrUrl, setOssiaOmrUrl] = useState(preferences?.ossiaOmrUrl ?? '');
+  const [ossiaOmrToken, setOssiaOmrToken] = useState('');
+  const [ossiaOmrBusy, setOssiaOmrBusy] = useState(false);
+  const [installStatus, setInstallStatus] = useState<AudiverisInstallStatus | null>(null);
+  const lastInstallError = useRef<string | null>(null);
+  const lastStatusError = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!native) return;
+    let active = true;
+    const refresh = () =>
+      void invoke<AudiverisInstallStatus>('management_audiveris_install_status')
+        .then((value) => {
+          if (active) {
+            setInstallStatus(value);
+            lastStatusError.current = null;
+          }
+        })
+        .catch((error) => {
+          if (active) {
+            const message = describe(error);
+            if (message !== lastStatusError.current) notify(message, 'error');
+            lastStatusError.current = message;
+          }
+        });
+    refresh();
+    const timer = window.setInterval(refresh, 500);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [native, notify]);
+
+  useEffect(() => {
+    const error = installStatus?.error ?? null;
+    if (error && error !== lastInstallError.current) {
+      notify(`${t('omrLocalInstall')}：${error}`, 'error');
+    }
+    lastInstallError.current = error;
+  }, [installStatus, notify, t]);
+
+  async function toggleAudiveris() {
+    const enabled = !preferences?.audiverisEnabled;
+    try {
+      await invoke('management_audiveris_set_enabled', { enabled });
+      onAudiverisChanged(enabled);
+      setInstallStatus(await invoke<AudiverisInstallStatus>('management_audiveris_install_status'));
+    } catch (error) {
+      notify(describe(error), 'error');
+    }
+  }
+
   const keyConfigured =
-    omrService === 'ossia'
-      ? Boolean(preferences?.omrTokenMasked)
-      : Boolean(preferences?.omrCustomTokenMasked);
+    ossiaOmrProvider === 'ossia'
+      ? Boolean(preferences?.ossiaOmrTokenMasked)
+      : Boolean(preferences?.ossiaOmrCustomTokenMasked);
   const maskedKey =
-    omrService === 'ossia' ? preferences?.omrTokenMasked : preferences?.omrCustomTokenMasked;
-  const serviceDirty = omrService !== (preferences?.omrService ?? 'custom');
+    ossiaOmrProvider === 'ossia'
+      ? preferences?.ossiaOmrTokenMasked
+      : preferences?.ossiaOmrCustomTokenMasked;
+  const serviceDirty = ossiaOmrProvider !== (preferences?.ossiaOmrProvider ?? 'custom');
   const saveVisible = serviceDirty || !keyConfigured;
 
   useEffect(() => {
-    setOmrService(preferences?.omrService ?? 'custom');
-    setOmrUrl(preferences?.omrUrl ?? '');
-    setOmrToken('');
-  }, [preferences?.omrService, preferences?.omrUrl]);
+    setOssiaOmrProvider(preferences?.ossiaOmrProvider ?? 'custom');
+    setOssiaOmrUrl(preferences?.ossiaOmrUrl ?? '');
+    setOssiaOmrToken('');
+  }, [preferences?.ossiaOmrProvider, preferences?.ossiaOmrUrl]);
 
-  async function saveOmr(event: React.FormEvent) {
+  async function saveOssiaOmr(event: React.FormEvent) {
     event.preventDefault();
-    setOmrBusy(true);
-    setOmrError('');
+    setOssiaOmrBusy(true);
     try {
       if (
-        await onOmrSave({
-          service: omrService,
-          url: omrService === 'custom' ? omrUrl.trim() || null : null,
-          token: omrToken.trim() || null,
-          clearUrl: omrService === 'custom' && !omrUrl.trim(),
+        await onOssiaOmrSave({
+          provider: ossiaOmrProvider,
+          url: ossiaOmrProvider === 'custom' ? ossiaOmrUrl.trim() || null : null,
+          token: ossiaOmrToken.trim() || null,
+          clearUrl: ossiaOmrProvider === 'custom' && !ossiaOmrUrl.trim(),
           clearToken: false,
         })
       ) {
-        setOmrToken('');
-      } else {
-        setOmrError(t('omrSettingsSaveFailed'));
+        setOssiaOmrToken('');
       }
     } finally {
-      setOmrBusy(false);
+      setOssiaOmrBusy(false);
     }
   }
 
-  async function clearOmrToken() {
-    setOmrBusy(true);
-    setOmrError('');
+  async function clearOssiaOmrToken() {
+    setOssiaOmrBusy(true);
     try {
-      if (!(await onOmrClearToken(omrService))) {
-        setOmrError(t('omrSettingsSaveFailed'));
-      } else {
-        setOmrToken('');
-      }
+      if (await onOssiaOmrClearToken(ossiaOmrProvider)) setOssiaOmrToken('');
     } finally {
-      setOmrBusy(false);
+      setOssiaOmrBusy(false);
     }
   }
 
-  async function saveOmrService(service: OmrService) {
-    setOmrService(service);
-    setOmrToken('');
-    setOmrError('');
-    setOmrBusy(true);
+  async function saveOssiaOmrProvider(service: OssiaOmrProvider) {
+    setOssiaOmrProvider(service);
+    setOssiaOmrToken('');
+    setOssiaOmrBusy(true);
     try {
-      const saved = await onOmrSave({
-        service,
-        url: service === 'custom' ? (preferences?.omrUrl ?? null) : null,
+      const saved = await onOssiaOmrSave({
+        provider: service,
+        url: service === 'custom' ? (preferences?.ossiaOmrUrl ?? null) : null,
         token: null,
         clearUrl: false,
         clearToken: false,
       });
-      if (!saved) setOmrError(t('omrSettingsSaveFailed'));
+      if (!saved) setOssiaOmrProvider(preferences?.ossiaOmrProvider ?? 'custom');
     } finally {
-      setOmrBusy(false);
+      setOssiaOmrBusy(false);
     }
   }
 
-  async function saveOmrUrl() {
-    if (omrService !== 'custom' || !native || !preferences || busy || omrBusy) return;
-    const url = omrUrl.trim();
-    if (url === (preferences.omrUrl ?? '')) return;
-    setOmrBusy(true);
-    setOmrError('');
+  async function saveOssiaOmrUrl() {
+    if (ossiaOmrProvider !== 'custom' || !native || !preferences || busy || ossiaOmrBusy) return;
+    const url = ossiaOmrUrl.trim();
+    if (url === (preferences.ossiaOmrUrl ?? '')) return;
+    setOssiaOmrBusy(true);
     try {
-      if (
-        !(await onOmrSave({
-          service: 'custom',
-          url: url || null,
-          token: null,
-          clearUrl: !url,
-          clearToken: false,
-        }))
-      ) {
-        setOmrError(t('omrSettingsSaveFailed'));
-      }
+      await onOssiaOmrSave({
+        provider: 'custom',
+        url: url || null,
+        token: null,
+        clearUrl: !url,
+        clearToken: false,
+      });
     } finally {
-      setOmrBusy(false);
+      setOssiaOmrBusy(false);
     }
   }
 
@@ -133,12 +181,68 @@ export function OmrSettingsPage({
         </p>
       </div>
       <div className="settings-groups">
-        <section className="settings-group" aria-labelledby="omr-title">
-          <form className="settings-list" onSubmit={(event) => void saveOmr(event)}>
+        <section className="settings-group" aria-labelledby="audiveris-title">
+          <h2 className="settings-group-title" id="audiveris-title">
+            Audiveris
+          </h2>
+          <div className="settings-list">
+            <div className="settings-row">
+              <div className="setting-copy">
+                <span className="setting-label" id="audiveris-enabled-label">
+                  {t('omrLocalInstall')}
+                </span>
+                <span className="setting-note" id="audiveris-enabled-description">
+                  {t('omrLocalLicense')}
+                  <br />
+                  {t(
+                    installStatus?.installed
+                      ? preferences?.audiverisEnabled
+                        ? 'omrLocalInstalledDescription'
+                        : 'omrLocalInstalledDisabledDescription'
+                      : 'omrLocalDownloadDescription',
+                  )}
+                </span>
+                {installStatus && !installStatus.supported && (
+                  <span className="setting-note">{t('omrLocalUnsupported')}</span>
+                )}
+              </div>
+              <div className="omr-install-control">
+                {installStatus?.downloading && (
+                  <span className="setting-note" role="status">
+                    {t('omrLocalDownloading', { percent: installStatus.progress })}
+                  </span>
+                )}
+                <button
+                  className="switch"
+                  type="button"
+                  role="switch"
+                  aria-labelledby="audiveris-enabled-label"
+                  aria-describedby="audiveris-enabled-description"
+                  aria-checked={preferences?.audiverisEnabled ?? false}
+                  disabled={disabled || !installStatus?.supported}
+                  onClick={() => void toggleAudiveris()}
+                >
+                  <span />
+                </button>
+              </div>
+            </div>
+            {preferences?.audiverisEnabled && (
+              <AudiverisLanguages
+                disabled={disabled || !installStatus?.supported}
+                notify={notify}
+              />
+            )}
+          </div>
+        </section>
+        <section className="settings-group" aria-labelledby="ossia-omr-title">
+          <h2 className="settings-group-title" id="ossia-omr-title">
+            Ossia OMR
+          </h2>
+          <form className="settings-list" onSubmit={(event) => void saveOssiaOmr(event)}>
             <div className="settings-row">
               <div className="setting-copy">
                 <span className="setting-label" id="omr-enabled-label">
-                  {t('omrEnabled')}
+                  {t('ossiaOmrEnabled')}
                 </span>
                 <span className="setting-note" id="omr-enabled-description">
                   {t('omrEnabledDescription')}
@@ -150,12 +254,12 @@ export function OmrSettingsPage({
                 role="switch"
                 aria-labelledby="omr-enabled-label"
                 aria-describedby="omr-enabled-description"
-                aria-checked={preferences?.omrEnabled ?? false}
-                disabled={disabled || omrBusy}
+                aria-checked={preferences?.ossiaOmrEnabled ?? false}
+                disabled={disabled || ossiaOmrBusy}
                 onClick={() =>
-                  void onOmrSave({
-                    service: omrService,
-                    enabled: !preferences?.omrEnabled,
+                  void onOssiaOmrSave({
+                    provider: ossiaOmrProvider,
+                    enabled: !preferences?.ossiaOmrEnabled,
                     url: null,
                     token: null,
                     clearUrl: false,
@@ -166,28 +270,49 @@ export function OmrSettingsPage({
                 <span />
               </button>
             </div>
-            {preferences?.omrEnabled && (
+            {preferences?.ossiaOmrEnabled && (
               <>
                 <div className="settings-row">
                   <div className="setting-copy">
-                    <span className="setting-label">{t('omrService')}</span>
-                    <span className="setting-note">{t('omrServiceDescription')}</span>
+                    <span className="setting-label">{t('ossiaOmrProvider')}</span>
+                    <span className="setting-note">
+                      {t('omrServiceDescription')}{' '}
+                      <a
+                        className="omr-docs-link"
+                        href="https://github.com/micooz/ossia/blob/main/packages/ossia-omr/deploy/README.md"
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={t('omrSelfHostedDocs')}
+                        title={t('omrSelfHostedDocs')}
+                        onClick={(event) => {
+                          if (native) {
+                            event.preventDefault();
+                            void invoke('open_external_url', {
+                              url: 'https://github.com/micooz/ossia/blob/main/packages/ossia-omr/deploy/README.md',
+                            }).catch((error) => notify(describe(error), 'error'));
+                          }
+                        }}
+                      >
+                        <ExternalLink aria-hidden="true" />
+                      </a>
+                      {t('omrDocsPunctuation')}
+                    </span>
                   </div>
                   <Segmented
-                    ariaLabel={t('omrService')}
-                    value={omrService}
-                    disabled={!native || !preferences || busy || omrBusy}
+                    ariaLabel={t('ossiaOmrProvider')}
+                    value={ossiaOmrProvider}
+                    disabled={!native || !preferences || busy || ossiaOmrBusy}
                     options={[
                       { value: 'ossia', label: t('omrServiceOssia') },
                       { value: 'custom', label: t('omrServiceCustom') },
                     ]}
-                    onChange={(value) => void saveOmrService(value as OmrService)}
+                    onChange={(value) => void saveOssiaOmrProvider(value as OssiaOmrProvider)}
                   />
                 </div>
-                {omrService === 'custom' && (
+                {ossiaOmrProvider === 'custom' && (
                   <div className="settings-row github-token-row">
                     <div className="setting-copy">
-                      <span className="setting-label">{t('omrUrl')}</span>
+                      <span className="setting-label">{t('ossiaOmrUrl')}</span>
                       <span className="setting-note">{t('omrUrlDescription')}</span>
                     </div>
                     <div className="github-token-control">
@@ -197,22 +322,21 @@ export function OmrSettingsPage({
                         inputMode="url"
                         autoComplete="off"
                         spellCheck={false}
-                        aria-label={t('omrUrl')}
+                        aria-label={t('ossiaOmrUrl')}
                         placeholder="https://omr.example.com"
-                        value={omrUrl}
-                        disabled={!native || !preferences || busy || omrBusy}
+                        value={ossiaOmrUrl}
+                        disabled={!native || !preferences || busy || ossiaOmrBusy}
                         onChange={(event) => {
-                          setOmrUrl(event.target.value);
-                          setOmrError('');
+                          setOssiaOmrUrl(event.target.value);
                         }}
-                        onBlur={() => void saveOmrUrl()}
+                        onBlur={() => void saveOssiaOmrUrl()}
                       />
                     </div>
                   </div>
                 )}
                 <div className="settings-row github-token-row">
                   <div className="setting-copy">
-                    <span className="setting-label">{t('omrToken')}</span>
+                    <span className="setting-label">{t('ossiaOmrToken')}</span>
                     <span className="setting-note">{t('omrTokenDescription')}</span>
                   </div>
                   <div className="github-token-control">
@@ -223,16 +347,16 @@ export function OmrSettingsPage({
                           <button
                             className="secondary-button"
                             type="submit"
-                            disabled={!native || !preferences || busy || omrBusy}
+                            disabled={!native || !preferences || busy || ossiaOmrBusy}
                           >
-                            {omrBusy ? t('working') : t('save')}
+                            {ossiaOmrBusy ? t('working') : t('save')}
                           </button>
                         )}
                         <button
                           className="secondary-button"
                           type="button"
-                          disabled={!native || !preferences || busy || omrBusy}
-                          onClick={() => void clearOmrToken()}
+                          disabled={!native || !preferences || busy || ossiaOmrBusy}
+                          onClick={() => void clearOssiaOmrToken()}
                         >
                           {t('remove')}
                         </button>
@@ -245,30 +369,26 @@ export function OmrSettingsPage({
                           autoComplete="off"
                           autoCapitalize="off"
                           spellCheck={false}
-                          aria-label={t('omrToken')}
-                          placeholder={t('omrToken')}
-                          value={omrToken}
-                          disabled={!native || !preferences || busy || omrBusy}
+                          aria-label={t('ossiaOmrToken')}
+                          placeholder={t('ossiaOmrToken')}
+                          value={ossiaOmrToken}
+                          disabled={!native || !preferences || busy || ossiaOmrBusy}
                           onChange={(event) => {
-                            setOmrToken(event.target.value);
-                            setOmrError('');
+                            setOssiaOmrToken(event.target.value);
                           }}
                         />
                         <div className="omr-settings-actions">
                           <button
                             className="secondary-button"
                             type="submit"
-                            disabled={!native || !preferences || busy || omrBusy || !saveVisible}
+                            disabled={
+                              !native || !preferences || busy || ossiaOmrBusy || !saveVisible
+                            }
                           >
-                            {omrBusy ? t('working') : t('save')}
+                            {ossiaOmrBusy ? t('working') : t('save')}
                           </button>
                         </div>
                       </div>
-                    )}
-                    {omrError && (
-                      <p className="github-token-error" role="alert">
-                        {omrError}
-                      </p>
                     )}
                   </div>
                 </div>

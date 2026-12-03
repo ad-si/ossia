@@ -12,7 +12,7 @@ fn path(home: &Path) -> PathBuf {
 }
 
 /// Validate a custom remote OMR URL, optionally with a path prefix.
-pub fn validate_omr_url(raw: &str) -> Result<String> {
+pub fn validate_ossia_omr_url(raw: &str) -> Result<String> {
     let raw = raw.trim();
     if raw.is_empty() {
         return Err(crate::invalid("Remote OMR URL is required"));
@@ -59,7 +59,7 @@ pub fn validate_omr_url(raw: &str) -> Result<String> {
 }
 
 /// Normalize a remote OMR bearer token without accepting line breaks.
-pub fn normalize_omr_token(raw: &str) -> Result<String> {
+pub fn normalize_ossia_omr_token(raw: &str) -> Result<String> {
     normalize_secret(raw, "Remote OMR token")
 }
 
@@ -115,6 +115,32 @@ pub fn load(home: &Path) -> Result<UiPreferences> {
             path.display()
         ))
     })
+}
+
+/// Migrate legacy OMR preference keys once, under the shared preferences lock.
+pub fn migrate(home: &Path) -> Result<()> {
+    let _guard = lock(home)?;
+    let bytes = match std::fs::read(path(home)) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(storage(error)),
+    };
+    let preferences = load(home)?;
+    let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(storage)?;
+    let legacy_keys = [
+        "omrService",
+        "omrEnabled",
+        "omrUrl",
+        "omrToken",
+        "omrCustomToken",
+    ];
+    if value
+        .as_object()
+        .is_some_and(|object| legacy_keys.iter().any(|key| object.contains_key(*key)))
+    {
+        save(home, &preferences)?;
+    }
+    Ok(())
 }
 
 /// Serialize preference read-modify-write transactions across desktop and backend processes.

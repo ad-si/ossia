@@ -1,0 +1,119 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { mockManagement } from './management.ts';
+
+async function openRecognition(page: Page) {
+  await mockManagement(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '乐谱识别' }).click();
+}
+
+for (const target of ['audiveris', 'eng', 'chi_sim'] as const) {
+  test(`${target} download error is shown once in a toast`, async ({ page }, testInfo) => {
+    await openRecognition(page);
+    await page.getByRole('switch', { name: '启用 Audiveris 本地服务' }).click();
+    await page.evaluate((target) => {
+      type Bridge = { invoke: (command: string, args?: unknown) => Promise<unknown> };
+      const bridge = (window as unknown as { __TAURI_INTERNALS__: Bridge }).__TAURI_INTERNALS__;
+      const original = bridge.invoke;
+      bridge.invoke = async (command, args) => {
+        if (command === 'management_audiveris_install_status' && target === 'audiveris') {
+          return {
+            supported: true,
+            installed: false,
+            downloading: false,
+            progress: 0,
+            error: 'Audiveris download checksum mismatch',
+          };
+        }
+        if (command === 'management_audiveris_languages_status' && target !== 'audiveris') {
+          return ['eng', 'chi_sim'].map((language) => ({
+            language,
+            enabled: language === target,
+            installed: false,
+            downloading: false,
+            progress: 0,
+            error: language === target ? 'Language data checksum mismatch' : null,
+          }));
+        }
+        return original(command, args);
+      };
+    }, target);
+    const toast = page.locator('.toast-region').getByRole('alert');
+    await expect(toast).toContainText(
+      target === 'audiveris'
+        ? 'Audiveris download checksum mismatch'
+        : 'Language data checksum mismatch',
+    );
+    await expect(page.locator('.settings-list [role="alert"]')).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath(`${target}-error.png`) });
+    await toast.getByRole('button').click();
+    await expect(toast).toHaveCount(0);
+    await page.waitForTimeout(1200);
+    await expect(toast).toHaveCount(0);
+  });
+}
+
+test('installed files have installed descriptions even when a language is disabled', async ({
+  page,
+}) => {
+  await openRecognition(page);
+  await page.getByRole('switch', { name: '启用 Audiveris 本地服务' }).click();
+  await page.evaluate(() => {
+    type Bridge = { invoke: (command: string, args?: unknown) => Promise<unknown> };
+    const bridge = (window as unknown as { __TAURI_INTERNALS__: Bridge }).__TAURI_INTERNALS__;
+    const original = bridge.invoke;
+    bridge.invoke = async (command, args) => {
+      if (command === 'management_audiveris_install_status')
+        return { supported: true, installed: true, downloading: false, progress: 0, error: null };
+      if (command === 'management_audiveris_languages_status')
+        return [
+          {
+            language: 'eng',
+            enabled: false,
+            installed: true,
+            downloading: false,
+            progress: 0,
+            error: null,
+          },
+          {
+            language: 'chi_sim',
+            enabled: true,
+            installed: true,
+            downloading: false,
+            progress: 0,
+            error: null,
+          },
+        ];
+      return original(command, args);
+    };
+  });
+  await expect(page.getByText('Audiveris 已下载到本地。')).toBeVisible();
+  await expect(page.getByText('用于识别英文歌词和谱面文字，已下载未启用。')).toBeVisible();
+  await expect(page.getByText('用于识别简体中文歌词和谱面文字，已下载。')).toBeVisible();
+  await expect(page.getByRole('switch', { name: '英文识别' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await page.getByRole('switch', { name: '启用 Audiveris 本地服务' }).click();
+  await expect(page.getByText('Audiveris 已下载到本地，未启用。')).toBeVisible();
+});
+
+test('remote recognition switch save failure is shown in a toast', async ({ page }, testInfo) => {
+  await openRecognition(page);
+  await page.evaluate(() => {
+    type Bridge = { invoke: (command: string, args?: unknown) => Promise<unknown> };
+    const bridge = (window as unknown as { __TAURI_INTERNALS__: Bridge }).__TAURI_INTERNALS__;
+    const original = bridge.invoke;
+    bridge.invoke = async (command, args) => {
+      if (command === 'management_ossia_omr_settings_set')
+        throw { code: 'storage-error', message: '模拟设置保存失败' };
+      return original(command, args);
+    };
+  });
+  await page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' }).click();
+  await expect(page.locator('.toast-region').getByRole('alert')).toContainText('模拟设置保存失败');
+  await page.screenshot({ path: testInfo.outputPath('remote-error.png') });
+});

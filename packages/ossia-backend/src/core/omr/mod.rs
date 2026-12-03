@@ -16,8 +16,8 @@ pub(crate) fn transcribe(
     context: &RunContext,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>)> {
     let preferences = crate::preferences::load(home)?;
-    let config = config::OmrConfig::from_preferences(&preferences)?;
-    client::OmrClient::new(config)?.transcribe(format, input, context)
+    let config = config::OssiaOmrConfig::from_preferences(&preferences)?;
+    client::OssiaOmrClient::new(config)?.transcribe(format, input, context)
 }
 
 pub(crate) fn retain_musicxml(

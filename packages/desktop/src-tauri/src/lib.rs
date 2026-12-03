@@ -1,4 +1,6 @@
 #![cfg(feature = "gui")]
+mod audiveris_install;
+mod audiveris_languages;
 mod preferences;
 mod tray;
 mod update;
@@ -8,9 +10,10 @@ use ossia_backend::{
     ipc, normalize_outbound_error, path_text, server, AgentManualIntegration, AgentsChange,
     AgentsMutation, AgentsSnapshot, AppError, DoctorReport, DocumentIdArgs, DocumentSummary,
     ErrorCode, ListArgs, ManagementPreferences, ManagementPreferencesChange, ManagementScorePage,
-    ManagementScorePreview, ManagementScorePreviewArgs, ManagementSnapshot, OmrService,
-    OmrSettingsChange, PurgedDocument, Result, SkillsChange, SkillsSnapshot, StorageCleanupReport,
-    StorageStatus, TrashedDocumentSummary, TrayClickAction, UiLanguage, UiPreferences,
+    ManagementScorePreview, ManagementScorePreviewArgs, ManagementSnapshot, OssiaOmrProvider,
+    OssiaOmrSettingsChange, PurgedDocument, Result, SkillsChange, SkillsSnapshot,
+    StorageCleanupReport, StorageStatus, TrashedDocumentSummary, TrayClickAction, UiLanguage,
+    UiPreferences,
 };
 use serde::de::DeserializeOwned;
 use serde_json::json;
@@ -64,6 +67,8 @@ struct Management {
     preferences_lock: Arc<Mutex<()>>,
     quit: Arc<QuitState>,
     update: Option<update::UpdateService>,
+    audiveris_install: audiveris_install::AudiverisInstallManager,
+    audiveris_languages: audiveris_languages::AudiverisLanguageManager,
 }
 
 fn config(state: &tauri::State<'_, Management>) -> Result<server::Config> {
@@ -403,11 +408,13 @@ async fn management_preferences_change(
         update_channel: change.update_channel.unwrap_or(previous.update_channel),
         update_source: change.update_source.unwrap_or(previous.update_source),
         github_token: previous.github_token.clone(),
-        omr_service: previous.omr_service,
-        omr_enabled: previous.omr_enabled,
-        omr_url: previous.omr_url.clone(),
-        omr_token: previous.omr_token.clone(),
-        omr_custom_token: previous.omr_custom_token.clone(),
+        ossia_omr_provider: previous.ossia_omr_provider,
+        audiveris_enabled: previous.audiveris_enabled,
+        audiveris_languages: previous.audiveris_languages.clone(),
+        ossia_omr_enabled: previous.ossia_omr_enabled,
+        ossia_omr_url: previous.ossia_omr_url.clone(),
+        ossia_omr_token: previous.ossia_omr_token.clone(),
+        ossia_omr_custom_token: previous.ossia_omr_custom_token.clone(),
     };
     let lan_changed = previous.lan_access != next.lan_access;
     let was_running = if lan_changed {
@@ -492,10 +499,84 @@ async fn management_preferences_change(
 }
 
 #[tauri::command]
-async fn management_omr_settings_set(
+async fn management_audiveris_install_status(
+    state: tauri::State<'_, Management>,
+) -> Result<ossia_types::AudiverisInstallStatus> {
+    Ok(state.audiveris_install.status(&config(&state)?.home))
+}
+
+#[tauri::command]
+async fn management_audiveris_set_enabled(
+    state: tauri::State<'_, Management>,
+    enabled: bool,
+) -> Result<()> {
+    let config = config(&state)?;
+    if enabled && !state.audiveris_install.status(&config.home).supported {
+        return Err(AppError::new(
+            ErrorCode::RuntimeUnavailable,
+            "Audiveris installation is not supported on this platform",
+        ));
+    }
+    let _file_guard = ossia_backend::preferences::lock(&config.home)?;
+    let _guard = state
+        .preferences_lock
+        .lock()
+        .map_err(|_| storage("preferences lock is poisoned"))?;
+    let mut preferences = ossia_backend::preferences::load(&config.home)?;
+    preferences.audiveris_enabled = enabled;
+    ossia_backend::preferences::save(&config.home, &preferences)?;
+    state.audiveris_install.set_enabled(config.home, enabled);
+    Ok(())
+}
+
+#[tauri::command]
+async fn management_audiveris_languages_status(
+    state: tauri::State<'_, Management>,
+) -> Result<Vec<ossia_types::AudiverisLanguageStatus>> {
+    let config = config(&state)?;
+    let preferences = ossia_backend::preferences::load(&config.home)?;
+    Ok(state
+        .audiveris_languages
+        .status(&config.home, &preferences.audiveris_languages))
+}
+
+#[tauri::command]
+async fn management_audiveris_language_set_enabled(
+    state: tauri::State<'_, Management>,
+    language: ossia_types::AudiverisLanguage,
+    enabled: bool,
+) -> Result<()> {
+    let config = config(&state)?;
+    if enabled && !state.audiveris_install.status(&config.home).supported {
+        return Err(AppError::new(
+            ErrorCode::RuntimeUnavailable,
+            "Audiveris installation is not supported on this platform",
+        ));
+    }
+    let _file_guard = ossia_backend::preferences::lock(&config.home)?;
+    let _guard = state
+        .preferences_lock
+        .lock()
+        .map_err(|_| storage("preferences lock is poisoned"))?;
+    let mut preferences = ossia_backend::preferences::load(&config.home)?;
+    preferences
+        .audiveris_languages
+        .retain(|existing| *existing != language);
+    if enabled {
+        preferences.audiveris_languages.push(language);
+    }
+    ossia_backend::preferences::save(&config.home, &preferences)?;
+    state
+        .audiveris_languages
+        .set_enabled(config.home, language, enabled);
+    Ok(())
+}
+
+#[tauri::command]
+async fn management_ossia_omr_settings_set(
     app: tauri::AppHandle,
     state: tauri::State<'_, Management>,
-    change: OmrSettingsChange,
+    change: OssiaOmrSettingsChange,
 ) -> Result<ManagementPreferences> {
     let config = config(&state)?;
     if change.clear_url && change.url.is_some() {
@@ -516,23 +597,30 @@ async fn management_omr_settings_set(
         .lock()
         .map_err(|_| storage("preferences lock is poisoned"))?;
     let mut preferences = ossia_backend::preferences::load(&config.home)?;
-    preferences.omr_enabled = Some(change.enabled.unwrap_or_else(|| preferences.omr_enabled()));
-    preferences.omr_service = change.service;
-    if change.service == OmrService::Custom {
+    preferences.ossia_omr_enabled = Some(
+        change
+            .enabled
+            .unwrap_or_else(|| preferences.ossia_omr_enabled()),
+    );
+    preferences.ossia_omr_provider = change.provider;
+    if change.provider == OssiaOmrProvider::Custom {
         if change.clear_url {
-            preferences.omr_url = None;
+            preferences.ossia_omr_url = None;
         } else if let Some(url) = change.url {
-            preferences.omr_url = Some(ossia_backend::preferences::validate_omr_url(&url)?);
+            preferences.ossia_omr_url =
+                Some(ossia_backend::preferences::validate_ossia_omr_url(&url)?);
         }
     }
-    let token_slot = match change.service {
-        OmrService::Ossia => &mut preferences.omr_token,
-        OmrService::Custom => &mut preferences.omr_custom_token,
+    let token_slot = match change.provider {
+        OssiaOmrProvider::Ossia => &mut preferences.ossia_omr_token,
+        OssiaOmrProvider::Custom => &mut preferences.ossia_omr_custom_token,
     };
     if change.clear_token {
         *token_slot = None;
     } else if let Some(token) = change.token {
-        *token_slot = Some(ossia_backend::preferences::normalize_omr_token(&token)?);
+        *token_slot = Some(ossia_backend::preferences::normalize_ossia_omr_token(
+            &token,
+        )?);
     }
     ossia_backend::preferences::save(&config.home, &preferences)?;
     preferences::snapshot(&app, &preferences)
@@ -681,7 +769,21 @@ pub fn run(config: Result<server::Config>, show_main_window: bool) {
         preferences_lock: Arc::new(Mutex::new(())),
         quit: QuitState::new(),
         update,
+        audiveris_install: audiveris_install::AudiverisInstallManager::default(),
+        audiveris_languages: audiveris_languages::AudiverisLanguageManager::default(),
     };
+    if let (Ok(config), Ok(preferences)) = (&config, &initial_preferences) {
+        if preferences.audiveris_enabled {
+            management
+                .audiveris_install
+                .set_enabled(config.home.clone(), true);
+        }
+        for &language in &preferences.audiveris_languages {
+            management
+                .audiveris_languages
+                .set_enabled(config.home.clone(), language, true);
+        }
+    }
     let autostart = tauri_plugin_autostart::Builder::new()
         .app_name(if cfg!(debug_assertions) {
             "ossia-dev"
@@ -739,7 +841,11 @@ pub fn run(config: Result<server::Config>, show_main_window: bool) {
             management_agents_forget,
             management_preferences,
             management_preferences_change,
-            management_omr_settings_set,
+            management_ossia_omr_settings_set,
+            management_audiveris_install_status,
+            management_audiveris_set_enabled,
+            management_audiveris_languages_status,
+            management_audiveris_language_set_enabled,
             management_autostart_set,
             management_storage_status,
             management_storage_cleanup,

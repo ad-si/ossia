@@ -122,18 +122,46 @@ export const enUS = {
     'Cleanup complete. Cache within the limit is kept and automatic cleanup continues with the current setting.',
   storageLoadFailed: 'Could not read storage usage',
   storageCleanupFailed: 'Could not clean storage',
-  omrEnabled: 'Use online recognition',
-  omrEnabledDescription: 'Use a remote service to recognize PDF and image scores.',
-  omrService: 'Service provider',
+  ossiaOmrEnabled: 'Enable Ossia OMR recognition',
+  omrEnabledDescription:
+    'Ossia OMR provides online recognition without additional downloads or installation.',
+  ossiaOmrProvider: 'Service provider',
   omrServiceDescription:
-    'Choose the Ossia OMR online service or connect to a self-hosted OMR service.',
+    'Choose the Ossia OMR online service or connect to a self-hosted OMR service. View the self-hosting guide on GitHub',
   omrServiceOssia: 'Ossia OMR',
   omrServiceCustom: 'Custom',
-  omrUrl: 'Service address',
+  ossiaOmrUrl: 'Service address',
   omrUrlDescription: 'Address of a self-hosted OMR service.',
-  omrToken: 'Access key',
+  ossiaOmrToken: 'Access key',
   omrTokenDescription: 'Used for authentication.',
   omrUrlRequired: 'Enter the server address.',
+  omrLocalInstall: 'Enable the local Audiveris service',
+  omrLocalInstallDescription:
+    'Download and install Audiveris 5.11 (about 85 MB). Local score recognition is not yet available.',
+  omrLocalLicense:
+    'Audiveris is open-source OMR software licensed under AGPL-3.0-or-later. Installing it locally accepts this license.',
+  omrLocalDownloadDescription: 'Enabling downloads and installs a package of approximately 85 MB.',
+  omrLocalInstalledDescription: 'Audiveris is downloaded locally.',
+  omrLocalInstalledDisabledDescription: 'Audiveris is downloaded locally but not enabled.',
+  omrDocsPunctuation: '.',
+  omrLanguageEnglish: 'English recognition',
+  omrLanguageEnglishDescription:
+    'Recognize English lyrics and score text; download approximately 23.5 MB.',
+  omrLanguageEnglishInstalledDescription: 'Recognize English lyrics and score text; downloaded.',
+  omrLanguageEnglishInstalledDisabledDescription:
+    'Recognize English lyrics and score text; downloaded but not enabled.',
+  omrLanguageChinese: 'Simplified Chinese recognition',
+  omrLanguageChineseDescription:
+    'Recognize Simplified Chinese lyrics and score text; download approximately 44.4 MB.',
+  omrLanguageChineseInstalledDescription:
+    'Recognize Simplified Chinese lyrics and score text; downloaded.',
+  omrLanguageChineseInstalledDisabledDescription:
+    'Recognize Simplified Chinese lyrics and score text; downloaded but not enabled.',
+  omrLocalUnsupported: 'This platform is not supported.',
+  omrLocalInstallButton: 'Download and install',
+  omrLocalInstalling: 'Downloading and installing…',
+  omrSelfHostedDocs: 'View the self-hosting guide on GitHub',
+  omrLocalDownloading: 'Downloading…{percent}%',
   omrSettingsSaveFailed: 'Could not save score recognition settings',
   loading: 'Loading…',
   saveFailed: 'Could not save settings',
@@ -373,9 +401,9 @@ export const enUS = {
   modelServices: 'Model services',
   scoreRecognition: 'Score recognition',
   scoreRecognitionDescription:
-    'Use optical music recognition (OMR) technology to help AI understand scores in images and PDFs faster.',
+    'Use optical music recognition (OMR) to transcribe images and PDFs faster. You can configure multiple OMR services.',
   scoreRecognitionOptional:
-    'OMR is optional. When it is off, the agent will use its vision capabilities to recognize scores, which may take longer.',
+    'OMR is optional. Without a configured service, the agent uses its own capabilities to recognize scores, which may take longer.',
   openScoresInBrowser: 'Open My Scores in browser',
   myScores: 'My scores',
   myScoresDescription: 'Browse, search and manage scores stored on this computer.',

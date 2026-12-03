@@ -247,3 +247,21 @@ code.setting-value {
   color: var(--muted);
   font-size: 12px;
 }
+
+.omr-install-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.omr-docs-link {
+  display: inline-flex;
+  color: inherit;
+  vertical-align: -0.15em;
+}
+
+.omr-docs-link svg {
+  width: 1em;
+  height: 1em;
+}

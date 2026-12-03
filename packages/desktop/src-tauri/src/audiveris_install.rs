@@ -1,0 +1,455 @@
+use ossia_backend::{AppError, ErrorCode, Result};
+use ossia_types::AudiverisInstallStatus;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+#[cfg(any(
+    target_os = "macos",
+    all(target_os = "windows", target_arch = "x86_64")
+))]
+use sha2::{Digest, Sha256};
+#[cfg(any(
+    target_os = "macos",
+    all(target_os = "windows", target_arch = "x86_64")
+))]
+use std::{
+    fs::{self, File},
+    io::Write,
+    process::{Command, Stdio},
+    time::Duration,
+};
+
+#[cfg(any(
+    target_os = "macos",
+    all(target_os = "windows", target_arch = "x86_64")
+))]
+static INSTALL_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+#[cfg(target_os = "macos")]
+fn executable(home: &Path) -> std::path::PathBuf {
+    home.join("omr/audiveris/5.11.0/Audiveris.app/Contents/MacOS/Audiveris")
+}
+
+pub(crate) fn installed(home: &Path) -> Option<bool> {
+    #[cfg(target_os = "macos")]
+    {
+        Some(executable(home).is_file())
+    }
+    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+    {
+        Some(find_windows_executable(&home.join("omr/audiveris/5.11.0")).is_some())
+    }
+    #[cfg(not(any(
+        target_os = "macos",
+        all(target_os = "windows", target_arch = "x86_64")
+    )))]
+    {
+        let _ = home;
+        None
+    }
+}
+
+#[derive(Clone, Default)]
+pub(crate) struct AudiverisInstallManager {
+    inner: Arc<Mutex<Inner>>,
+}
+
+#[derive(Default)]
+struct Inner {
+    generation: u64,
+    cancel: Option<tokio::sync::watch::Sender<bool>>,
+    downloading: bool,
+    progress: u8,
+    error: Option<String>,
+}
+
+impl AudiverisInstallManager {
+    pub fn status(&self, home: &Path) -> AudiverisInstallStatus {
+        let state = self.inner.lock().unwrap_or_else(|error| error.into_inner());
+        AudiverisInstallStatus {
+            supported: installed(home).is_some(),
+            installed: installed(home) == Some(true),
+            downloading: state.downloading,
+            progress: state.progress,
+            error: state.error.clone(),
+        }
+    }
+
+    pub fn set_enabled(&self, home: std::path::PathBuf, enabled: bool) {
+        let mut state = self.inner.lock().unwrap_or_else(|error| error.into_inner());
+        if let Some(cancel) = state.cancel.take() {
+            let _ = cancel.send(true);
+        }
+        state.generation += 1;
+        state.downloading = false;
+        state.progress = 0;
+        state.error = None;
+        if !enabled || installed(&home) != Some(false) {
+            return;
+        }
+        let generation = state.generation;
+        let (cancel, receiver) = tokio::sync::watch::channel(false);
+        state.cancel = Some(cancel);
+        state.downloading = true;
+        let inner = self.inner.clone();
+        tauri::async_runtime::spawn(async move {
+            #[cfg(any(
+                target_os = "macos",
+                all(target_os = "windows", target_arch = "x86_64")
+            ))]
+            let result = install(&home, receiver, inner.clone(), generation).await;
+            #[cfg(not(any(
+                target_os = "macos",
+                all(target_os = "windows", target_arch = "x86_64")
+            )))]
+            let result: Result<()> = {
+                let _ = receiver;
+                Err(failure("Unsupported platform"))
+            };
+            let mut state = inner.lock().unwrap_or_else(|error| error.into_inner());
+            if state.generation == generation {
+                state.downloading = false;
+                state.cancel = None;
+                state.error = result.err().map(|error| error.message);
+            }
+        });
+    }
+}
+
+#[cfg(any(
+    target_os = "macos",
+    all(target_os = "windows", target_arch = "x86_64")
+))]
+async fn install(
+    home: &Path,
+    mut cancelled: tokio::sync::watch::Receiver<bool>,
+    inner: Arc<Mutex<Inner>>,
+    generation: u64,
+) -> Result<()> {
+    let _guard = tokio::select! {
+        guard = INSTALL_LOCK.lock() => guard,
+        _ = cancelled.changed() => return Err(failure("Installation cancelled")),
+    };
+    if *cancelled.borrow() {
+        return Err(failure("Installation cancelled"));
+    }
+    if installed(home) == Some(true) {
+        return Ok(());
+    }
+    #[cfg(target_os = "macos")]
+    let (asset, expected, total) = match std::env::consts::ARCH {
+        "aarch64" => (
+            "Audiveris-5.11.0-macosx-arm64.dmg",
+            "17491af8b6d40153b031dd1f0815e37213f0999ef23f10586af46706e59b2eb6",
+            84_929_243u64,
+        ),
+        "x86_64" => (
+            "Audiveris-5.11.0-macosx-x86_64.dmg",
+            "11794424c6f1698617836a77d2c5818c46405a3fe7388281c623c4e383fa33cb",
+            87_065_977u64,
+        ),
+        _ => return Err(failure("Unsupported macOS architecture")),
+    };
+    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+    let (asset, expected, total) = (
+        "Audiveris-5.11.0-windows-x86_64.msi",
+        "ac221b0d39a90e32b7f43dbf9f5d5a45ff8b5424076af21b65278955688dac71",
+        85_062_430u64,
+    );
+    let root = home.join("omr/audiveris");
+    fs::create_dir_all(&root).map_err(failure)?;
+    let stage = tempfile::Builder::new()
+        .prefix(".install-")
+        .tempdir_in(&root)
+        .map_err(failure)?;
+    let package = stage.path().join(asset);
+    let url = format!("https://github.com/Audiveris/audiveris/releases/download/5.11.0/{asset}");
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(600))
+        .build()
+        .map_err(failure)?;
+    let mut response = tokio::select! {
+        result = client.get(url).send() => result.map_err(failure)?.error_for_status().map_err(failure)?,
+        _ = cancelled.changed() => return Err(failure("Installation cancelled")),
+    };
+    let mut file = File::create(&package).map_err(failure)?;
+    let mut digest = Sha256::new();
+    let mut size = 0u64;
+    loop {
+        let chunk = tokio::select! {
+            result = response.chunk() => result.map_err(failure)?,
+            _ = cancelled.changed() => return Err(failure("Installation cancelled")),
+        };
+        let Some(chunk) = chunk else {
+            break;
+        };
+        size += chunk.len() as u64;
+        if size > total {
+            return Err(failure("Audiveris download exceeds expected size"));
+        }
+        digest.update(&chunk);
+        file.write_all(&chunk).map_err(failure)?;
+        let mut state = inner.lock().unwrap_or_else(|error| error.into_inner());
+        if state.generation == generation {
+            state.progress = (size * 100 / total).min(100) as u8;
+        }
+    }
+    let actual: String = digest
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    if size != total || actual != expected {
+        return Err(failure("Audiveris download checksum mismatch"));
+    }
+    drop(file);
+    if *cancelled.borrow() {
+        return Err(failure("Installation cancelled"));
+    }
+    tauri::async_runtime::spawn_blocking(move || unpack(stage, &root, cancelled, inner, generation))
+        .await
+        .map_err(failure)?
+}
+
+#[cfg(target_os = "macos")]
+fn unpack(
+    stage: tempfile::TempDir,
+    root: &Path,
+    cancelled: tokio::sync::watch::Receiver<bool>,
+    inner: Arc<Mutex<Inner>>,
+    generation: u64,
+) -> Result<()> {
+    let dmg = stage.path().join(if cfg!(target_arch = "aarch64") {
+        "Audiveris-5.11.0-macosx-arm64.dmg"
+    } else {
+        "Audiveris-5.11.0-macosx-x86_64.dmg"
+    });
+    let mount = stage.path().join("mount");
+    fs::create_dir(&mount).map_err(failure)?;
+    let mut child = Command::new("/usr/bin/hdiutil")
+        .args(["attach", "-nobrowse", "-readonly", "-mountpoint"])
+        .arg(&mount)
+        .arg(&dmg)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(failure)?;
+    child
+        .stdin
+        .take()
+        .ok_or_else(|| failure("Cannot accept disk image license"))?
+        .write_all(b"Y\n")
+        .map_err(failure)?;
+    let output = child.wait_with_output().map_err(failure)?;
+    if !output.status.success() {
+        let detail = if output.stderr.is_empty() {
+            &output.stdout
+        } else {
+            &output.stderr
+        };
+        let text = String::from_utf8_lossy(detail);
+        let tail = text
+            .lines()
+            .rev()
+            .take(3)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>()
+            .join(" ");
+        return Err(failure(format!("Cannot mount Audiveris: {tail}")));
+    }
+    let mounted = Mounted(&mount);
+    let app = stage.path().join("payload/Audiveris.app");
+    fs::create_dir(stage.path().join("payload")).map_err(failure)?;
+    let output = Command::new("/usr/bin/ditto")
+        .arg(mount.join("Audiveris.app"))
+        .arg(&app)
+        .output()
+        .map_err(failure)?;
+    if !output.status.success() {
+        return Err(failure(format!(
+            "Cannot copy Audiveris: {}",
+            String::from_utf8_lossy(&output.stderr)
+        )));
+    }
+    if !app.join("Contents/MacOS/Audiveris").is_file() {
+        return Err(failure("Audiveris executable is missing"));
+    }
+    drop(mounted);
+    let state = inner.lock().unwrap_or_else(|error| error.into_inner());
+    if *cancelled.borrow() || state.generation != generation {
+        return Err(failure("Installation cancelled"));
+    }
+    fs::rename(stage.path().join("payload"), root.join("5.11.0")).map_err(failure)?;
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+struct Mounted<'a>(&'a Path);
+#[cfg(target_os = "macos")]
+impl Drop for Mounted<'_> {
+    fn drop(&mut self) {
+        let _ = Command::new("/usr/bin/hdiutil")
+            .arg("detach")
+            .arg(self.0)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+}
+
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+fn find_windows_executable(directory: &Path) -> Option<std::path::PathBuf> {
+    let entries = fs::read_dir(directory).ok()?;
+    for entry in entries.flatten() {
+        let kind = entry.file_type().ok()?;
+        let path = entry.path();
+        if kind.is_file() && entry.file_name().eq_ignore_ascii_case("Audiveris.exe") {
+            return Some(path);
+        }
+        if kind.is_dir() {
+            if let Some(executable) = find_windows_executable(&path) {
+                return Some(executable);
+            }
+        }
+    }
+    None
+}
+
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+fn unpack(
+    stage: tempfile::TempDir,
+    root: &Path,
+    cancelled: tokio::sync::watch::Receiver<bool>,
+    inner: Arc<Mutex<Inner>>,
+    generation: u64,
+) -> Result<()> {
+    use std::os::windows::process::CommandExt;
+
+    let payload = stage.path().join("payload");
+    fs::create_dir(&payload).map_err(failure)?;
+    let system_root =
+        std::env::var_os("SystemRoot").ok_or_else(|| failure("Windows SystemRoot is not set"))?;
+    let mut target = std::ffi::OsString::from("TARGETDIR=");
+    target.push(&payload);
+    let mut child =
+        Command::new(std::path::PathBuf::from(system_root).join("System32/msiexec.exe"))
+            .arg("/a")
+            .arg(stage.path().join("Audiveris-5.11.0-windows-x86_64.msi"))
+            .args(["/qn", "/norestart"])
+            .arg(target)
+            .creation_flags(0x08000000)
+            .spawn()
+            .map_err(failure)?;
+    let status = loop {
+        if *cancelled.borrow() {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(failure("Installation cancelled"));
+        }
+        if let Some(status) = child.try_wait().map_err(failure)? {
+            break status;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    };
+    if !status.success() {
+        return Err(failure(format!("Cannot extract Audiveris MSI: {status}")));
+    }
+    if find_windows_executable(&payload).is_none() {
+        return Err(failure("Audiveris executable is missing from MSI"));
+    }
+    let state = inner.lock().unwrap_or_else(|error| error.into_inner());
+    if *cancelled.borrow() || state.generation != generation {
+        return Err(failure("Installation cancelled"));
+    }
+    fs::rename(payload, root.join("5.11.0")).map_err(failure)?;
+    Ok(())
+}
+
+fn failure(error: impl std::fmt::Display) -> AppError {
+    AppError::new(ErrorCode::RuntimeUnavailable, error.to_string())
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    #[ignore = "downloads and mounts the upstream Audiveris disk image"]
+    async fn downloads_and_installs_upstream_image() {
+        let home = tempfile::tempdir().unwrap();
+        let (_cancel, receiver) = tokio::sync::watch::channel(false);
+        let state = Arc::new(Mutex::new(Inner::default()));
+        install(home.path(), receiver, state, 0).await.unwrap();
+        assert_eq!(installed(home.path()), Some(true));
+    }
+
+    #[tokio::test]
+    #[ignore = "downloads part of the upstream Audiveris disk image"]
+    async fn cancels_and_restarts_an_active_download() {
+        let home = tempfile::tempdir().unwrap();
+        let manager = AudiverisInstallManager::default();
+        manager.set_enabled(home.path().to_path_buf(), true);
+        tokio::time::timeout(Duration::from_secs(120), async {
+            while manager.status(home.path()).progress == 0 {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+        })
+        .await
+        .unwrap();
+        manager.set_enabled(home.path().to_path_buf(), false);
+        assert!(!manager.status(home.path()).downloading);
+        manager.set_enabled(home.path().to_path_buf(), true);
+        assert!(manager.status(home.path()).downloading);
+        manager.set_enabled(home.path().to_path_buf(), false);
+        let _guard = tokio::time::timeout(Duration::from_secs(10), INSTALL_LOCK.lock())
+            .await
+            .unwrap();
+        assert_eq!(installed(home.path()), Some(false));
+    }
+
+    #[tokio::test]
+    async fn cancellation_prevents_a_download_from_starting() {
+        let home = tempfile::tempdir().unwrap();
+        let (cancel, receiver) = tokio::sync::watch::channel(false);
+        cancel.send(true).unwrap();
+        let state = Arc::new(Mutex::new(Inner::default()));
+        assert!(install(home.path(), receiver, state, 0).await.is_err());
+        assert_eq!(installed(home.path()), Some(false));
+    }
+}
+
+#[cfg(all(test, target_os = "windows", target_arch = "x86_64"))]
+mod windows_tests {
+    use super::*;
+
+    #[test]
+    fn detects_executable_in_extracted_msi() {
+        let home = tempfile::tempdir().unwrap();
+        assert_eq!(installed(home.path()), Some(false));
+        let dir = home
+            .path()
+            .join("omr/audiveris/5.11.0/Program Files/Audiveris");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("Audiveris.exe"), b"").unwrap();
+        assert_eq!(installed(home.path()), Some(true));
+    }
+
+    #[tokio::test]
+    #[ignore = "downloads and extracts the upstream Windows MSI"]
+    async fn downloads_and_extracts_upstream_msi() {
+        let home = tempfile::tempdir().unwrap();
+        let (_cancel, receiver) = tokio::sync::watch::channel(false);
+        install(
+            home.path(),
+            receiver,
+            Arc::new(Mutex::new(Inner::default())),
+            0,
+        )
+        .await
+        .unwrap();
+        assert_eq!(installed(home.path()), Some(true));
+    }
+}

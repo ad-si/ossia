@@ -48,7 +48,7 @@ test('external language changes update management settings', async ({ page }) =>
 });
 
 test('management descriptions wrap while controls stay on one row', async ({ page }, testInfo) => {
-  await mockManagement(page, { omrEnabled: true });
+  await mockManagement(page, { ossiaOmrEnabled: true });
   await page.goto('/main.html');
   await page.getByRole('button', { name: '常规', exact: true }).click();
   for (const language of ['zh-CN', 'en-US']) {
@@ -136,22 +136,57 @@ test('LAN access requires confirmation and shows the restarted service address',
   await expect(lan).toBeChecked();
 });
 
+test('starts and cancels the Audiveris download independently', async ({ page }) => {
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '乐谱识别' }).click();
+  const toggle = page.getByRole('switch', { name: '启用 Audiveris 本地服务' });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText('下载中…25%')).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByText('下载中…25%')).toHaveCount(0);
+  await toggle.click();
+  await expect(page.getByText('下载中…25%')).toBeVisible();
+});
+
+test('downloads and cancels OCR languages independently', async ({ page }, testInfo) => {
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '乐谱识别' }).click();
+  await page.getByRole('switch', { name: '启用 Audiveris 本地服务' }).click();
+  const english = page.getByRole('switch', { name: '英文识别' });
+  const chinese = page.getByRole('switch', { name: '简体中文识别' });
+  await english.click();
+  await expect(english).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText('下载中…40%')).toHaveCount(1);
+  await chinese.click();
+  await expect(chinese).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText('下载中…40%')).toHaveCount(2);
+  await page.screenshot({ path: testInfo.outputPath('audiveris-languages.png') });
+  await english.click();
+  await expect(english).toHaveAttribute('aria-checked', 'false');
+  await expect(chinese).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText('下载中…40%')).toHaveCount(1);
+});
+
 test('score recognition settings save a masked key and survive ordinary preference saves', async ({
   page,
 }) => {
-  await mockManagement(page, { omrService: 'ossia' });
+  await mockManagement(page, { ossiaOmrProvider: 'ossia' });
   await page.goto('/main.html');
   await page.getByRole('button', { name: '常规', exact: true }).click();
 
-  await expect(page.getByRole('switch', { name: '使用在线识别' })).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' })).toHaveCount(0);
   await page.getByRole('button', { name: '乐谱识别' }).click();
   const omr = page
     .locator('.settings-group')
-    .filter({ has: page.getByRole('switch', { name: '使用在线识别' }) });
+    .filter({ has: page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' }) });
   await expect(omr.locator('.settings-row')).toHaveCount(1);
   await expect(omr.getByRole('group', { name: '服务提供方' })).toHaveCount(0);
   await expect(omr.getByLabel('访问密钥')).toHaveCount(0);
-  const enabled = omr.getByRole('switch', { name: '使用在线识别' });
+  const enabled = omr.getByRole('switch', { name: '启用 Ossia OMR 识别服务' });
   await expect(enabled).toHaveAttribute('aria-checked', 'false');
   await enabled.click();
   await expect(enabled).toHaveAttribute('aria-checked', 'true');
@@ -160,6 +195,10 @@ test('score recognition settings save a masked key and survive ordinary preferen
   await enabled.click();
   await expect(enabled).toHaveAttribute('aria-checked', 'true');
   await expect(omr.getByRole('group', { name: '服务提供方' })).toBeVisible();
+  await omr.getByRole('link', { name: '在 GitHub 查看自部署文档' }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as Window & { openedLinks?: string[] }).openedLinks))
+    .toContain('https://github.com/micooz/ossia/blob/main/packages/ossia-omr/deploy/README.md');
   await expect(omr.getByLabel('服务地址')).toHaveCount(0);
   await expect(omr.getByLabel('访问密钥')).toHaveAttribute('placeholder', '访问密钥');
   const center = (locator: Locator) =>
@@ -193,7 +232,7 @@ test('score recognition settings save a masked key and survive ordinary preferen
     page.evaluate(
       () =>
         (window as Window & { managementCommands?: string[] }).managementCommands?.filter(
-          (command) => command === 'management_omr_settings_set',
+          (command) => command === 'management_ossia_omr_settings_set',
         ).length ?? 0,
     );
   const address = omr.getByLabel('服务地址');
@@ -238,18 +277,18 @@ test('new recognition settings default to custom service', async ({ page }) => {
   await mockManagement(page);
   await page.goto('/main.html');
   await page.getByRole('button', { name: '常规', exact: true }).click();
-  await expect(page.getByRole('switch', { name: '使用在线识别' })).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' })).toHaveCount(0);
   await page.getByRole('button', { name: '乐谱识别' }).click();
   await expect(page.getByRole('heading', { name: '乐谱识别', exact: true })).toBeVisible();
   await expect(
-    page.getByText('OMR 是可选的，没有开启时，Agent 将通过视觉能力识别乐谱，可能需要更长时间。'),
+    page.getByText('OMR 是可选的，没有配置时，Agent 将使用自身能力识别乐谱，可能需要更长时间。'),
   ).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: '乐谱识别', exact: true })).toBeVisible();
   const omr = page
     .locator('.settings-group')
-    .filter({ has: page.getByRole('switch', { name: '使用在线识别' }) });
-  const enabled = omr.getByRole('switch', { name: '使用在线识别' });
+    .filter({ has: page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' }) });
+  const enabled = omr.getByRole('switch', { name: '启用 Ossia OMR 识别服务' });
   await expect(enabled).not.toBeChecked();
   await enabled.click();
   await expect(enabled).toBeChecked();
