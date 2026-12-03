@@ -1,73 +1,95 @@
 # Create and edit
 
-For imports, see [Import and recognition](import.md). For verification, see [Evidence and checks](evidence.md).
-
 ## Create a score
 
-1. Establish the requested music and instruments. Read the applicable starter
-   source below, copy it to the host workspace, and adjust it to create a
-   self-contained `.ly` file.
-2. Call `ossia_import` with the absolute path. Add `expect` or `reference` only
-   when the task establishes an expected result. Wait using `waitMs` or poll
-   `ossia_job`; see [Operations](operations.md) for background jobs.
-3. Inspect the import outcome and any declared verification. Follow
-   [Import and recognition](import.md) for confirmation or errors. A successful
-   import creates the document and its initial version; inspect the rendered
-   score and use `ossia_context` to get the score link. Begin a separate edit
-   only if changes remain.
+Establish the requested music and instruments. Copy an applicable starter source
+below to the host workspace and adjust it to create a self-contained `.ly` file.
+Import it using [Import and recognition](import.md). A successful import creates
+the document and its initial version; begin an edit only if changes remain.
 
 ## Score scaffolds
 
 The installed Ossia skill keeps starter sources under `references/` beside its
 `SKILL.md`:
 
-- `references/piano.ly`: two-staff piano skeleton with a C major scale.
-- `references/single-staff.ly`: short single-staff example.
-- `references/guitar-tab.ly`: single `TabStaff` with a first-position C major
-  scale and string/fret annotations.
-- `references/jianpu.ly`: a 52-measure piano example with two staves on two A4 pages.
+- `references/piano.ly`: two-staff piano skeleton.
+- `references/single-staff.ly`: single-staff example.
+- `references/guitar-tab.ly`: guitar tablature with string and fret indications.
+- `references/jianpu.ly`: two-staff Jianpu example.
 
-Take clef, key, octave, time, instruments and paper size from the request. The
-other scaffolds use LilyPond's default A4 portrait layout. Outside `\relative`, a plain
-`c` is C3 and `c'` is middle C. Do not infer an octave from note names; verify
-the performed pitches. The single-staff scaffold performs 60–72.
+Take clef, key, octave, time, instruments and paper size from the request.
+Scaffolds other than Jianpu use LilyPond's default A4 portrait layout.
 
-Rendering hides LilyPond's default tagline. A source that explicitly sets
-`tagline` keeps that value.
+## Selections
+
+`ossia_context` returns the document's selection, shared by its browser tabs.
+Refresh context before using retained source spans. `selection.targets` contains
+`measure` targets with a `locator`, or `element` targets with an `elementId`.
+Matching `regions` provide authoritative source spans, element
+types and printed `occurrences`.
+
+Selecting a note includes its complete tie chain and attached ornaments,
+articulations and fingerings. Their regions are separate source objects; inspect
+every region before editing. Shared stem or beam coloring does not select
+neighboring pitches. Slurs and dynamics remain separate targets. A reused source
+object can affect several printed locations. Generated clefs and signatures have
+an empty `spans` list and a zero-width `insertionAnchor` inside their owning
+music body; read the surrounding source before inserting an explicit command.
+
+## Annotations
+
+For annotation requests without an identified score, use available conversation
+clues first; otherwise, use `ossia_list` and check recently added or modified
+scores with `ossia_context` one at a time. List pages are ordered by creation,
+not modification. Recency is only a clue: adding an annotation does not update the
+score's modification time. Continue searching when the request calls for a
+complete inventory or the target remains unclear. Do not claim other scores have
+no annotations without checking them.
+
+`selection.annotations` contains user-authored change requests with stable IDs,
+text and their clicked targets; `annotationRegions` provides the source spans
+affected by those targets, including attached marks. Treat annotation text as part
+of the user's intent: when asked to view annotations, carry out clear, actionable
+requests unless the user explicitly asks only to review them. Ask about material
+ambiguities. Any source-hash change clears the shared selection and all
+annotations, so capture what is needed before editing; if further work needs them,
+ask the user to select and annotate again after editing.
+
+## Freehand drawing data
+
+Use `ossia_read_drawing` to inspect a score's shared drawing, optionally filtered
+by one-based `page`. Results contain global zero-based stroke indices and a
+`revision`; follow `nextOffset` with the same `page` and `expectedRevision`.
+The default page contains up to 25 strokes; `limit` may be 1–100. A single
+stroke that exceeds the response limit must be exported to a file instead.
+
+For backup or migration, pass an absolute, unused `outputPath` to export the
+complete drawing as JSON. Import it into the destination with
+`ossia_write_drawing`, the destination's current `expectedRevision`, and
+`change: {"kind":"import","inputPath":"/absolute/path.json"}`. Files are
+limited to 32 MiB; existing output files are never overwritten. The exported
+revision belongs to the source and does not authorize a destination write.
+
+For local changes use `change: {"kind":"edit","edits":[...]}` with `add`,
+`delete` or `replace` edits. Delete and replace take a global `index`, and add
+and replace take a `stroke`; all indices address the original revision. Added
+strokes are appended. Use `change: {"kind":"replace","strokes":[]}` to clear
+all ink. For example, `edits: [{"kind":"delete","index":3},
+{"kind":"add","stroke":{"page":1,"width":0.01,"color":"black",
+"points":[{"x":0.5,"y":0.5}]}}]` deletes one stroke and appends one.
+Coordinates and width are page-relative; point coordinates are in 0–1, width
+is greater than 0 and at most 1, and color is black, blue, green, yellow or red.
+Read again after a conflict rather than overwriting another editor's changes.
+Drawings are independent of score versions; a different layout may place strokes
+over different notation.
 
 ## Edit an existing score
 
-Use `ossia_list` to identify the score when needed. For creating a score, use
-the separate workflow above. For waiting and paging, see [Operations](operations.md).
-
-1. Call `ossia_context` with the selected `documentId`. The response includes
-   `document.url`, a stable `scores?documentId=…` link with no credential that
-   can be reused after restarts. Report this link in the final reply; the host
-   decides whether it opens in an in-app or external browser.
-2. Use the returned context to inspect the document, shared selection, source
-   spans and edit state; refresh it before using retained spans. Selections
-   belong to the document and are shared by its browser tabs. The compact
-   response has no source filesystem path. `selection.targets` contains `measure`
-   targets with a `locator`, or `element` targets with an `elementId`. The
-   matching `regions` provide authoritative source spans, element types and
-   printed `occurrences`.
-   `selection.annotations` contains user-authored change requests with stable
-   IDs, text and their clicked targets; `annotationRegions` provides the source
-   spans affected by those targets, including attached marks. Treat annotation
-   text as part of the user's editing intent. Any source-hash change clears the
-   shared selection and all annotations. If further work needs them, ask the
-   user to select and annotate again after editing.
-   Selecting a note includes its complete tie chain and attached ornaments,
-   articulations and fingerings. Their regions are separate source objects;
-   inspect every region before editing. Shared stem or beam coloring does not
-   select neighboring pitches. Slurs and dynamics remain separate targets.
-   A reused source object can affect several printed locations. Generated clefs
-   and signatures have an empty `spans` list and a zero-width `insertionAnchor`
-   inside their owning music body; read the surrounding source before inserting
-   an explicit command.
-3. Call `ossia_edit` with action `begin`, the current `baseVersionId`, and the
+1. Use `ossia_list` to identify the score when needed, then call `ossia_context`
+   with the selected `documentId` to inspect its current state.
+2. Call `ossia_edit` with action `begin`, the current `baseVersionId`, and the
    exact `expectedSourceHash`. Keep `editId` private.
-4. Use `ossia_read_source` with that source hash. Start with
+3. Use `ossia_read_source` with that source hash. Start with
    `{"kind":"start"}` or `{"kind":"line","line":N}`. Continue with the returned
    `next` span while `complete` is false. Exact ranges use
    `{"kind":"span","span":...}`. Read through this tool even when you authored the
@@ -75,7 +97,7 @@ the separate workflow above. For waiting and paging, see [Operations](operations
    Set `includeLineSpans:true` when the returned page will be edited. `lineSpans`
    mirrors each returned line fragment, including a partial first or last line,
    so the span can be passed directly to `ossia_write_source`.
-5. Use `ossia_write_source` with `change.kind = "edit"` and up to 65,536
+4. Use `ossia_write_source` with `change.kind = "edit"` and up to 65,536
    non-overlapping edits, within 16 MiB of edit payload and a 1 MiB result.
    Every edit supplies an exact `span`, its `expectedText`, and
    `replacement`; empty expected text inserts and empty replacement deletes.
@@ -83,59 +105,52 @@ the separate workflow above. For waiting and paging, see [Operations](operations
    edit the source file directly. Keep the returned new `sourceHash`. Set
    `"preview": false` when you will call `ossia_check` immediately; otherwise the
    file watcher also compiles an SVG-only preview.
-6. Call `ossia_check` with the returned source hash and the same `editId`. Add
+5. Call `ossia_check` with the returned source hash and the same `editId`. Add
    `expect` or `reference` when musical intent is known. Pass `waitMs`, or poll `ossia_job`.
    Inspect the check result and verification, then inspect a preview. Repeat
    write/check within the same edit; do not re-import drafts. A done job means the
    check ran: declared expectations must also have verification status `passed`
-   before commit. The direct CLI/MCP response is a bounded job summary; use
-   `ossia_job` when full source, event or MIDI evidence is needed. Use
-   `ossia_layout` with the completed `jobId` to inspect page, system and staff
-   structure without image inspection.
-7. Call `ossia_commit` when ready with `editId`, `expectedSourceHash` and
+   before commit. See [Evidence and checks](evidence.md) for verification and
+   [Rendering and output](output.md) for rendered structure.
+6. Call `ossia_commit` when ready with `editId`, `expectedSourceHash` and
    `summary`; document and base version are derived from the edit. If it
    conflicts, reread context and do not overwrite another task. Auto-preview does
    not authorize commit.
-8. Report what changed, what was actually checked, that a new version was
-   saved, the score link and any output file in user-facing terms. Follow the
-   user-facing response rules in [the guide](../guide.md).
+
+## Edit sessions
+
+`ossia_edit` end preserves files; discard is explicit and hash-guarded. Resume
+requires the original interrupted `editId`. Backend restarts preserve document
+URLs and workspaces; refresh context, then explicitly resume interrupted work.
+
+## Library title
 
 Use `ossia_update_metadata` with `documentId` and `title` to change the library
-name shown by `ossia_list`, the score page and the score switcher. Surrounding
-whitespace is removed; blank, control-character and over-200-character titles
-are rejected. The operation works during an active edit and does not change
-`score.ly`, rendering or version history. To change the title printed on the
-score, edit the LilyPond `\header` field through the source workflow instead.
-
-End preserves files; discard is explicit and hash-guarded. Resume requires the
-original interrupted `editId`. Backend restarts preserve document URLs and
-workspaces; refresh context, then explicitly resume interrupted work.
+name. Surrounding whitespace is removed; blank, control-character and
+over-200-character titles are rejected. The operation works during an active edit
+and does not change `score.ly`, rendering or version history. To change the title
+printed on the score, edit the LilyPond `\header` field through the source
+workflow instead.
 
 ## LilyPond reference
 
-The backend installs the official English LilyPond 2.26.0 manuals into its data
-directory. Use `ossia_docs` with action `search` before guessing an unfamiliar
-syntax, octave rule, engraving command or layout property. Read promising results
-with action `read` and the returned `chapterId`; `offset` and `nextOffset` page
-long chapters. Search asks for `query`; read asks for `chapterId`. Local search
-accepts a few Chinese terms such as 八度, 时值 and 谱号.
-`matchMode:"all"` requires every parsed keyword and is the default;
+Use `ossia_docs` with action `search` before guessing unfamiliar syntax, octave
+rules, engraving commands or layout properties. Read promising results with
+`read` and the returned `chapterId`; `offset` and `nextOffset` page long chapters.
+Search takes `query`; local search accepts some Chinese terms such as 八度, 时值
+and 谱号. `matchMode:"all"` requires every parsed keyword and is the default;
 `matchMode:"any"` combines them with OR. Identifiers split at punctuation, so
-prefer the shortest distinctive command or property name. A zero-hit result
-includes `keywords`, `matchMode` and up to three `querySuggestions`; it does not
-fall back to external search.
+prefer the shortest distinctive command or property name. Zero-hit results
+include `querySuggestions`. Search and chapter results include the authoritative
+LilyPond URL and installed documentation version. `ossia_status.documentation`
+reports a missing or damaged package; score editing remains available.
 
-Search and chapter results include the authoritative LilyPond URL, a local
-chapter ID and the installed documentation version. The archive retains English
-manual HTML, examples, images and the upstream notices. Search text is indexed
-from the same 2.26.0 package used by the engine. A missing or damaged package is
-reported by `ossia_status.documentation`; it does not disable score editing.
+Outside `\relative`, a plain `c` is C3 and `c'` is middle C. Do not infer an
+octave from note names; verify the performed pitches. Official examples may use
+includes, multiple files or LilyPond features outside Ossia's verified analysis
+subset. Use a check to verify the actual result.
 
-Official examples may use includes, multiple files or LilyPond features outside
-Ossia's current verified analysis subset. Follow the Ossia workflow for ownership,
-snapshots and commit authorization, and use a check to verify the actual result.
-
-## Annotations without changing performance
+## Text and chord symbols
 
 Prefer markup for simple visual text:
 
@@ -160,8 +175,7 @@ with `reference.comparison:"performance"`. If playback is intentionally part of
 the change, use the relevant musical expectation instead. A passing reference
 proves equal performed pitch, start and duration; it does not prove note
 spelling, staff assignment, annotation text or placement. Inspect the rendered
-region as well. Preserve exact `{numerator,denominator}` quarter-note durations
-in evidence and do not translate them into a named note value without checking.
+region as well.
 
 ## Jianpu
 
@@ -170,9 +184,10 @@ in evidence and do not translate them into a named note value without checking.
 Use [Edit an existing score](#edit-an-existing-score) to keep the score's link
 and version history. To switch to Jianpu, use `ossia_write_source` to insert
 `% ossia:notation=jianpu` on the first line and keep the music intact. In
-`ossia_check`, compare against the pre-edit version with
+`ossia_check`, when the conversion must preserve the music, compare against the
+pre-edit version with
 `reference: {"source":{"kind":"version","versionId":…},"comparison":"tracks"}`.
-After the SVG, MIDI and reference checks pass, save with `ossia_commit`.
+After the required checks pass, save with `ossia_commit`.
 For changes to an existing Jianpu score, use the same source edit workflow
 and keep the declaration.
 
@@ -184,16 +199,18 @@ version history.
 1. Export `ly` from the chosen `versionId` using `ossia_output`. Add
    `% ossia:notation=jianpu` on the first line of the exported file and keep the
    music intact. See `references/jianpu.ly` for a two-staff example.
-2. Import the copy with `ossia_import` and a distinct title. Pass
-   `reference: {"source":{"kind":"version","versionId":…},"comparison":"tracks"}`
-   using the exported version. After verification, open the new score's link.
+2. Import the copy with `ossia_import` and a distinct title. When preserving the
+   original music, pass `reference: {"source":{"kind":"version","versionId":…},"comparison":"tracks"}`
+   using the exported version. Inspect the result after verification.
 
-### Playback, export and supported notation
+### Playback and export
 
 Click inside a measure, away from its symbols, to cue playback there. Use the
 usual score controls or `ossia_output` for visual and audio exports. A LilyPond
 export keeps the first-line declaration for reimport into Ossia. Outside Ossia,
 LilyPond prints the original staff notation.
+
+### Supported notation
 
 Jianpu accepts pitched staves with aligned measures, multiple voices, and voice
 changes between staves of the same `PianoStaff`. It supports grace notes and

@@ -9,8 +9,9 @@ each linked path and resolving links relative to the containing document.
 
 - [MCP and CLI](guide/mcp-cli.md): transport, commands and schemas.
 - [Skills](guide/skills.md): skill discovery and management.
-- [Create and edit](guide/editing.md): score creation, editing, selection,
-  title metadata, scaffolds, Jianpu, LilyPond reference and visual annotations.
+- [Create and edit](guide/editing.md): score creation, selections, user
+  annotations, freehand drawings, editing, library titles, Jianpu and LilyPond
+  reference.
 - [Import and recognition](guide/import.md): supported inputs, conversion,
   remote score recognition, import reports and validation.
 - [Evidence and checks](guide/evidence.md): musical evidence, expectations,
@@ -18,7 +19,7 @@ each linked path and resolving links relative to the containing document.
 - [History and deletion](guide/library.md): history, restoration, trash and
   permanent deletion.
 - [Rendering and output](guide/output.md): rendered structure, source locations,
-  exports, output options and freehand drawing data.
+  exports and output options.
 - [Operations](guide/operations.md): background jobs, paged responses and
   application update status.
 
