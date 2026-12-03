@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: dtolnay/rust-toolchain@1.91.0
+      - uses: dtolnay/rust-toolchain@1.92.0
       - name: Install Rust target
         run: rustup target add "${{ matrix.target }}"
       - name: Check release dependency cache
@@ -74,7 +74,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: dtolnay/rust-toolchain@1.91.0
+      - uses: dtolnay/rust-toolchain@1.92.0
         with:
           components: rustfmt, clippy
       - uses: pnpm/setup@v3.1.2
@@ -91,9 +91,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target/debug
-          key: check-v1-${{ runner.os }}-aarch64-apple-darwin-rust-1.91.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: check-v1-${{ runner.os }}-aarch64-apple-darwin-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            check-v1-${{ runner.os }}-aarch64-apple-darwin-rust-1.91.0-${{ hashFiles('**/Cargo.lock') }}-
+            check-v1-${{ runner.os }}-aarch64-apple-darwin-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-
       - name: Restore release dependency cache
         if: steps.check-cache.outputs.cache-hit != 'true' && steps.check-cache.outputs.cache-matched-key == ''
         uses: actions/cache/restore@v6.1.0
@@ -124,7 +124,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: dtolnay/rust-toolchain@1.91.0
+      - uses: dtolnay/rust-toolchain@1.92.0
         with:
           components: rustfmt
       - uses: pnpm/setup@v3.1.2
@@ -146,7 +146,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: dtolnay/rust-toolchain@1.91.0
+      - uses: dtolnay/rust-toolchain@1.92.0
         with:
           components: rustfmt, clippy
       - uses: pnpm/setup@v3.1.2
@@ -163,9 +163,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target/debug
-          key: check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.91.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.91.0-${{ hashFiles('**/Cargo.lock') }}-
+            check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-
       - name: Restore release dependency cache
         if: steps.check-cache.outputs.cache-hit != 'true' && steps.check-cache.outputs.cache-matched-key == ''
         uses: actions/cache/restore@v6.1.0
@@ -188,7 +188,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: dtolnay/rust-toolchain@1.91.0
+      - uses: dtolnay/rust-toolchain@1.92.0
       - uses: pnpm/setup@v3.1.2
         with:
           version: 12.4.1
@@ -240,7 +240,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: dtolnay/rust-toolchain@1.91.0
+      - uses: dtolnay/rust-toolchain@1.92.0
       - uses: pnpm/setup@v3.1.2
         with:
           version: 12.4.1
@@ -295,7 +295,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: dtolnay/rust-toolchain@1.91.0
+      - uses: dtolnay/rust-toolchain@1.92.0
       - uses: pnpm/setup@v3.1.2
         with:
           version: 12.4.1
@@ -319,7 +319,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: dtolnay/rust-toolchain@1.91.0
+      - uses: dtolnay/rust-toolchain@1.92.0
       - uses: pnpm/setup@v3.1.2
         with:
           version: 12.4.1
@@ -334,9 +334,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target/debug
-          key: check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.91.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.91.0-${{ hashFiles('**/Cargo.lock') }}-
+            check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-
       - name: Restore release dependency cache
         if: steps.check-cache.outputs.cache-matched-key == ''
         uses: actions/cache/restore@v6.1.0
@@ -367,7 +367,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: dtolnay/rust-toolchain@1.91.0
+      - uses: dtolnay/rust-toolchain@1.92.0
       - uses: pnpm/setup@v3.1.2
         with:
           version: 12.4.1

@@ -16,6 +16,20 @@ test('closed dialogs do not affect the management layout without native dialog s
   }
 });
 
+test('navigation remains accessible in a short window', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 400 });
+  await page.goto('/main.html');
+  const navigation = page.getByRole('navigation');
+  const about = navigation.getByRole('button', { name: '关于' });
+  await about.focus();
+  expect(await navigation.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  const bounds = await about.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(400);
+  await about.click();
+  await expect(page.locator('.breadcrumb strong')).toHaveText('关于');
+});
+
 test('agent loading failure shows the empty state and an error toast', async ({ page }) => {
   await mockManagement(page, { agentLoadError: 'Agent state unavailable' });
   await page.goto('/main.html');
