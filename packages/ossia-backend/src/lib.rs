@@ -1,6 +1,6 @@
-pub mod audiveris;
 mod agent;
 mod agent_response;
+pub mod audiveris;
 mod browser;
 pub mod cli;
 mod core;
