@@ -218,24 +218,35 @@ async fn offline_docs_cli_and_mcp_complete_the_agent_music_workflow() {
     let source="\\version \"2.26.0\"\n\\header { title = \"Scale\" }\nMusic = { \\time 4/4 c4 d e f | g4 a b c' | }\n\\score { \\new Staff \\Music \\layout {} \\midi {} }";
     let input = work.path().join("scale.ly");
     std::fs::write(&input, source).unwrap();
-    let converted = cli(
-        &bin,
-        &home,
-        &engine,
-        &docs,
-        "convert",
-        json!({"path":input, "format":"ly", "includeSource":true}),
+    let converted = wait(
+        &client,
+        cli(
+            &bin,
+            &home,
+            &engine,
+            &docs,
+            "convert",
+            json!({"path":input, "format":"ly", "includeSource":true}),
+        )
+        .await,
     )
-    .await;
+    .await
+    .result
+    .unwrap();
     assert_eq!(converted["status"], "clean");
     assert_eq!(converted["source"], source);
-    assert!(converted.get("engineBuildId").is_none());
-    let mcp_converted = call(
+    let mcp_converted = wait(
         &client,
-        "ossia_convert",
-        json!({"path":input, "format":"ly", "includeSource":true}),
+        call(
+            &client,
+            "ossia_convert",
+            json!({"path":input, "format":"ly", "includeSource":true}),
+        )
+        .await,
     )
-    .await;
+    .await
+    .result
+    .unwrap();
     assert_eq!(mcp_converted, converted);
     let imported = wait(
         &client,

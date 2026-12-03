@@ -14,8 +14,13 @@ summary by default; `detail:"full"` is available for diagnostics. Use `section`
 (`performance`, `source`, `differences`), zero-based `offset` and optional `limit`
 (1..512, default 64) to read bounded evidence from a completed import/check;
 `job.result` is then null and evidence is in `analysis`. Follow `nextOffset` until
-null. Pass `waitMs` (0..30000) to wait for a running job. For a version or a job
+null. For a version or a job
 without stored analysis, use `ossia_evidence` instead.
+
+Pass `waitMs` to wait for a job to reach a terminal state; it defaults to 0.
+`waitMs` is limited to 30 seconds. Poll `ossia_job` with `action:"get"` and the
+job ID, or use `action:"cancel"` to cancel it. Failures appear in `job.error`;
+submit interrupted work again. The CLI `job` command accepts the same arguments.
 
 For live export progress, poll `ossia_job` with `action:"get"` and the output
 job ID. While the job runs, `progress` may contain `phase`, `completed` and
@@ -23,8 +28,7 @@ job ID. While the job runs, `progress` may contain `phase`, `completed` and
 as a percentage out of 100. Counts may be null when a phase cannot be measured,
 and `progress` is null when unavailable, queued, cancelling or finished. Counts
 apply only to the current phase; use `job.state` to determine whether the whole
-job has finished. `waitMs` waits for a terminal state or timeout, not for each
-progress update.
+job has finished. Progress updates do not end the wait.
 
 The default check result summarizes `render` with `pageCount`, `pdfAvailable`,
 `midiAvailable`, `sourceHash`, `diagnostics` and `formatErrors`. Output job

@@ -57,6 +57,24 @@ impl Runtime {
                     version,
                     &task.context,
                 )?),
+                Work::Convert(args) => {
+                    if args.format.is_omr() {
+                        self.library.transition_job(
+                            task.job.job_id,
+                            JobState::Running,
+                            JobState::Running,
+                            "omr",
+                            None,
+                            None,
+                        )?;
+                    }
+                    value(self.convert_candidate(
+                        args.args,
+                        args.bytes,
+                        args.format,
+                        &task.context,
+                    )?)
+                }
                 Work::Import(args) => {
                     if args.format.is_omr() {
                         self.library.transition_job(

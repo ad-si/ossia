@@ -32,6 +32,7 @@ pub struct Engine {
     pub interaction: AtomicBool,
     pub legacy_render: AtomicBool,
     pub omr_source: Mutex<Option<String>>,
+    pub model_contexts: Mutex<Vec<(Option<String>, Option<ContentHash>)>>,
     pub active: AtomicUsize,
     pub peak: AtomicUsize,
     pub documents: Mutex<Vec<DocumentId>>,
@@ -46,6 +47,7 @@ impl Default for Engine {
             interaction: AtomicBool::new(false),
             legacy_render: AtomicBool::new(false),
             omr_source: Mutex::new(None),
+            model_contexts: Mutex::new(Vec::new()),
             active: AtomicUsize::new(0),
             peak: AtomicUsize::new(0),
             documents: Mutex::new(Vec::new()),
@@ -98,6 +100,10 @@ impl EngineBackend for Engine {
         context: &RunContext,
     ) -> Result<ImportReport> {
         context.check()?;
+        self.model_contexts.lock().unwrap().push((
+            context.model_service.clone(),
+            context.model_service_config.clone(),
+        ));
         let source = String::from_utf8(input.to_vec())
             .map_err(|e| AppError::new(ErrorCode::InvalidEncoding, e.to_string()))?;
         Ok(ImportReport {

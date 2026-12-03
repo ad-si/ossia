@@ -15,13 +15,15 @@ mod worker;
 #[path = "../../tests/unit/jobs.rs"]
 mod tests;
 
-use work::{output_destination, ImportWork, OutputDestination};
+use work::{output_destination, ConvertWork, ImportWork, OutputDestination};
 pub(super) use work::{Pending, Work};
 
 fn job_timeout(work: &Work) -> Duration {
     match work {
         Work::Import(ImportWork { format, .. }) if format.is_omr() => Duration::from_secs(30 * 60),
         Work::Import(_) => Duration::from_secs(8 * 60),
+        Work::Convert(args) if args.format.is_omr() => Duration::from_secs(30 * 60),
+        Work::Convert(_) => Duration::from_secs(180),
         Work::Output(
             OutputArgs {
                 format: OutputFormat::Wav,
@@ -104,6 +106,12 @@ impl Runtime {
                 .model_service_config
                 .clone_from(&args.model_service_config);
         }
+        if let Work::Convert(args) = &work {
+            context.model_service.clone_from(&args.model_service);
+            context
+                .model_service_config
+                .clone_from(&args.model_service_config);
+        }
         state.pending.push_back(Pending {
             job: job.clone(),
             work,
@@ -169,6 +177,47 @@ impl Runtime {
             },
         })?;
         let job = self.enqueue(job, Work::Check, preview)?;
+        self.wait_for_job(job.job_id, Some(wait_ms))
+    }
+
+    /// Queue a conversion without publishing a document.
+    pub fn convert(&self, args: ConvertArgs, bytes: Vec<u8>) -> Result<Job> {
+        self.available()?;
+        let wait_ms = validate_wait_ms(args.wait_ms)?;
+        let format = args
+            .format
+            .or_else(|| input_format_from_path(&args.path))
+            .ok_or_else(|| invalid("convert format is required when it cannot be inferred"))?;
+        if args.migrate_lilypond && format != InputFormat::Ly {
+            return Err(invalid("migrateLilypond requires LilyPond input"));
+        }
+        let model_service = if format.is_omr() {
+            Some(omr::select(
+                self.library.home(),
+                args.model_service.as_deref(),
+            )?)
+        } else {
+            if args.model_service.is_some() {
+                return Err(invalid("modelService requires a recognition input"));
+            }
+            None
+        };
+        let model_service_config = match model_service.as_deref() {
+            Some(service) => omr::fingerprint(self.library.home(), service)?,
+            None => None,
+        };
+        let job = self.library.create_job("convert", None, None)?;
+        let job = self.enqueue(
+            job,
+            Work::Convert(ConvertWork {
+                args,
+                format,
+                model_service,
+                model_service_config,
+                bytes,
+            }),
+            false,
+        )?;
         self.wait_for_job(job.job_id, Some(wait_ms))
     }
 

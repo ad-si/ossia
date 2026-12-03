@@ -1,6 +1,17 @@
 use super::*;
 
 #[test]
+fn conversion_summary_matches_polled_summary() {
+    let job =
+        json!({"kind":"convert","result":{"engineBuildId":"e","status":"clean","source":"music"}});
+    let immediate = compact("convert", &json!({}), job.clone()).unwrap();
+    let later = compact("job", &json!({}), json!({"job":job})).unwrap();
+    assert_eq!(immediate, later["job"]);
+    assert_eq!(immediate["result"]["source"], "music");
+    assert!(immediate["result"].get("engineBuildId").is_none());
+}
+
+#[test]
 fn status_and_context_keep_task_data_and_drop_transport_internals() {
     let input = json!({"instanceId":"i", "seq":3, "engineBuildId":"e", "documentCount":4,
         "runtime":{"instanceId":"i","webBaseUrl":"http://localhost:3212","capabilities":["mcp"]},

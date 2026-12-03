@@ -7,8 +7,8 @@ For score creation and editing, see [Create and edit](editing.md). For verificat
 1. Identify the local input and its format below. Call `ossia_convert` first when
    you need to inspect or repair a candidate before publishing.
 2. Call `ossia_import` with the absolute path. Pass `expect` or `reference` only
-   when the task establishes the expected result. Use `waitMs` or poll
-   `ossia_job`; see [Operations](operations.md) for background jobs.
+   when the task establishes the expected result. Both tools return jobs; see
+   [Operations](operations.md) for waiting, polling and cancellation.
 3. Inspect the outcome, report and any verification. A `needs-confirmation`
    report has no document: review its losses and `playbackError`. If playback is
    unavailable, tell the user the score can be viewed but not played and obtain
@@ -35,8 +35,6 @@ from the extension. `title` defaults from the filename and `author` defaults to
 | `.mid`, `.midi`                                  | MIDI converted locally by `midi2ly`.                                                                                                                                                                                           |
 | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff` | `ossia_import` and `ossia_convert` use an enabled score recognition service. Without one, follow the visual transcription workflow below. Recognition may take up to 30 minutes and must return exactly one MusicXML movement. |
 
-`waitMs` is limited to 30 seconds. Poll `ossia_job` for long OMR work.
-
 ## Import reports and validation
 
 Direct `.ly` imports require one consistent top-level `\version` declaration
@@ -56,15 +54,15 @@ failure and confirmation imports a viewable score without playback.
 
 Clean import means conversion succeeded, not musical or engraving correctness.
 `ossia_convert` runs the same checks and conversion without publishing a
-document, version or job. The original input stays under `original/input.*`,
+document or version. On import, the original input stays under `original/input.*`,
 `inputHash` is its hash, and Audiveris warnings are diagnostics rather than
-blocking losses. It returns a compact `ImportReport` by default; set
-`includeSource: true` to include `ImportReport.source` when readable text exists,
+blocking losses. A completed convert job's `result` is a compact `ImportReport`;
+set `includeSource: true` to include `ImportReport.source` when readable text exists,
 including refused candidates. Use it to inspect or repair generated sources
 before import; import summaries still omit `source`.
 By default `ossia_convert` also compiles the candidate with interactive SVG
 anchors and checks MIDI. An SVG failure returns `status: "refused"` and adds the reason to
-`blocking`; `source` is present only when `includeSource` is true. Pass
+`blocking`. Pass
 `verifyRender: false` only for fast inspection.
 A failed import keeps the converted source and format errors under `error.detail`.
 OMR transcriptions are retained under `imports/omr/` by input, service and result hash and

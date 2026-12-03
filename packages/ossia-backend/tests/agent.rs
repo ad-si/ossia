@@ -192,18 +192,42 @@ async fn doctor_reports_a_normalized_data_root() {
     assert!(!report.home.contains(r"\\?\"));
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn convert_returns_a_retrievable_job_without_publishing() {
+    let f = Fixture::new(true).await;
+    let path = f.root.path().join("candidate.ly");
+    fs::write(&path, SOURCE).unwrap();
+    let submitted = ipc::dispatch(
+        &f.runtime,
+        "convert",
+        json!({"path": path.to_string_lossy(), "includeSource": true, "waitMs": 0}),
+    )
+    .unwrap();
+    let job: Job = serde_json::from_value(submitted).unwrap();
+    let completed = f.runtime.wait_for_job(job.job_id, Some(30_000)).unwrap();
+    assert_eq!(completed.state, JobState::Done);
+    let report: ImportReport = serde_json::from_value(completed.result.unwrap()).unwrap();
+    assert_eq!(
+        report.source.as_deref(),
+        Some(std::str::from_utf8(SOURCE).unwrap())
+    );
+    assert_eq!(f.runtime.library.document_count().unwrap(), 1);
+    f.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn convert_inspects_a_candidate_without_publishing_a_document() {
-    let f = Fixture::new(false).await;
+    let f = Fixture::new(true).await;
     let path = f.root.path().join("candidate.ly");
     fs::write(&path, SOURCE).unwrap();
     let report: ImportReport = serde_json::from_value(
         ipc::dispatch(
             &f.runtime,
             "convert",
-            json!({"path": path.to_string_lossy(), "includeSource": true}),
+            json!({"path": path.to_string_lossy(), "includeSource": true, "waitMs": 5000}),
         )
-        .unwrap(),
+        .unwrap()["result"]
+            .clone(),
     )
     .unwrap();
     assert_eq!(report.status, ImportStatus::Clean);
@@ -526,9 +550,10 @@ async fn convert_and_import_share_the_playback_confirmation() {
         ipc::dispatch(
             &f.runtime,
             "convert",
-            json!({"path": path.to_string_lossy()}),
+            json!({"path": path.to_string_lossy(), "waitMs": 5000}),
         )
-        .unwrap(),
+        .unwrap()["result"]
+            .clone(),
     )
     .unwrap();
     assert_eq!(report.status, ImportStatus::NeedsConfirmation);
@@ -668,9 +693,10 @@ async fn model_service_is_required_and_playback_confirmation_is_bound_to_it() {
         ipc::dispatch(
             &f.runtime,
             "convert",
-            json!({"path":input,"modelService":"audiveris"}),
+            json!({"path":input,"modelService":"audiveris", "waitMs":5000}),
         )
-        .unwrap(),
+        .unwrap()["result"]
+            .clone(),
     )
     .unwrap();
     assert_eq!(report.status, ImportStatus::NeedsConfirmation);

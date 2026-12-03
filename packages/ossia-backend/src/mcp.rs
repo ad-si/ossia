@@ -108,7 +108,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         read_tool::<ConvertArgs>(
             "ossia_convert",
-            "Inspect or migrate a local score file without importing it. Returns an ImportReport; set includeSource to read the candidate. See the import guide for formats and migration.",
+            "Inspect or migrate a local score file without importing it. Returns a job; set includeSource to read the candidate. See the import guide.",
         ),
         write_tool::<ImportArgs>(
             "ossia_import",

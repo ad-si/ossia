@@ -223,6 +223,8 @@ pub struct ConvertArgs {
     /// Migrate LilyPond with bundled convert-ly on a temporary copy; use includeSource to read it.
     #[serde(default)]
     pub migrate_lilypond: bool,
+    /// Wait up to 30 seconds for the conversion job.
+    pub wait_ms: Option<u64>,
 }
 
 fn default_verify_render() -> bool {
