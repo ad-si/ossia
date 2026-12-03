@@ -53,9 +53,9 @@ test('page introductions limit their width and wrap on narrow windows', async ({
     expect(wideWidths.description).toBeLessThan(wideWidths.available);
     expect(wideWidths.description).toBeCloseTo(720, 0);
     await page.setViewportSize({ width: 580, height: 720 });
-    expect(await description.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
-      true,
-    );
+    expect(
+      await description.evaluate((element) => element.scrollWidth <= element.clientWidth),
+    ).toBe(true);
     await page.setViewportSize({ width: 1020, height: 720 });
   }
 });
