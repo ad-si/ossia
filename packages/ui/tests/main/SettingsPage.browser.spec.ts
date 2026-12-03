@@ -2,6 +2,43 @@ import { expect, test, type Locator } from '@playwright/test';
 
 import { mockManagement } from './management.ts';
 
+test('page introductions limit their width and wrap on narrow windows', async ({ page }) => {
+  await page.setViewportSize({ width: 1020, height: 720 });
+  await mockManagement(page);
+  await page.goto('/main.html');
+  for (const name of ['技能', '乐谱识别']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    const intro = page.locator('.page-intro');
+    const description = intro.locator('p');
+    await expect(description).toBeVisible();
+    const widths = await description.evaluate((element) => ({
+      description: element.getBoundingClientRect().width,
+      available: element.parentElement!.getBoundingClientRect().width,
+    }));
+    expect(widths.description).toBeCloseTo(widths.available, 0);
+    if (name === '乐谱识别') {
+      const lines = await description.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return new Set([...range.getClientRects()].map((rect) => rect.top)).size;
+      });
+      expect(lines).toBe(2);
+    }
+    await page.setViewportSize({ width: 1600, height: 720 });
+    const wideWidths = await description.evaluate((element) => ({
+      description: element.getBoundingClientRect().width,
+      available: element.parentElement!.getBoundingClientRect().width,
+    }));
+    expect(wideWidths.description).toBeLessThan(wideWidths.available);
+    expect(wideWidths.description).toBeCloseTo(720, 0);
+    await page.setViewportSize({ width: 580, height: 720 });
+    expect(await description.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+      true,
+    );
+    await page.setViewportSize({ width: 1020, height: 720 });
+  }
+});
+
 test('enabled settings selectors show the pointer cursor', async ({ page }) => {
   await mockManagement(page);
   await page.goto('/main.html');

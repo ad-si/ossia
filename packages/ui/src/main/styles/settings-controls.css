@@ -33,10 +33,17 @@
 .page-intro p,
 .page-description {
   margin: 0;
-  max-inline-size: 68ch;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.55;
+}
+
+.page-intro p {
+  max-inline-size: 720px;
+}
+
+.page-description {
+  max-inline-size: 68ch;
 }
 
 .page-section h1 svg,
