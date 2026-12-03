@@ -583,7 +583,9 @@ async fn management_audiveris_language_update(
     state: tauri::State<'_, Management>,
     language: ossia_types::AudiverisLanguage,
 ) -> Result<()> {
-    state.audiveris_languages.update(config(&state)?.home, language);
+    state
+        .audiveris_languages
+        .update(config(&state)?.home, language);
     Ok(())
 }
 

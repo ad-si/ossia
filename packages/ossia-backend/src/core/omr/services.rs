@@ -32,8 +32,7 @@ pub(crate) fn languages(home: &Path, preferences: &UiPreferences) -> Vec<&'stati
         .audiveris_languages
         .iter()
         .filter_map(|language| {
-            crate::ocr_data::installed(home, *language)
-                .then_some(crate::ocr_data::code(*language))
+            crate::ocr_data::installed(home, *language).then_some(crate::ocr_data::code(*language))
         })
         .collect()
 }
