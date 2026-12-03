@@ -25,7 +25,7 @@ Ossia is AI-native music notation software that gives AI agents the tools and gu
 Ossia connects to popular AI agents (see [Connect an agent](#2-connect-an-agent) for the full list). It also lets you:
 
 - Create scores for piano, guitar, ukulele, violin, ensembles, and more, including numbered notation.
-- Import MusicXML, MIDI, PDF, and images of scores, with help from an Ossia OMR service where appropriate.
+- Import MusicXML, MIDI, PDF, and images of scores, with optional local or online OMR for recognition.
 - Export scores or audio as PDF, PNG, SVG, MusicXML, MIDI, and WAV.
 - Annotate individual score elements and draw freely.
 - Browse scores on touchscreens.
@@ -166,9 +166,9 @@ Under **Settings → About**, you can enable automatic update downloads and choo
 
 ### Can Ossia import scores from PDFs or images?
 
-Yes. You can configure an optical music recognition (OMR) service under **Settings → General → Score recognition service (OMR)** to help convert PDFs or images into scores.
+Yes. For optical music recognition (OMR), under **Model services → Score recognition**, you can enable local Audiveris or configure Ossia OMR or a self-hosted online service to help convert PDFs or images into scores. Local Audiveris requires a download; optional language data supports English and Simplified Chinese lyrics and score text. Online services upload the original file.
 
-OMR is optional. Without it, your agent may still be able to recognize a score when using a capable model.
+OMR is optional. Without a configured service, your agent may still be able to recognize a score when using a capable model. Check the result against the original.
 
 > To run your own service, see the [Ossia API self-hosting guide](packages/ossia-api/deploy/README.md).
 

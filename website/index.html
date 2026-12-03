@@ -886,12 +886,13 @@
               <div class="figures">
                 <figure>
                   <a
-                    href="./assets/screenshots/10-agent-connected.png"
+                    href="./assets/screenshots/10-agent-connected-en.png"
                     data-lightbox=""
                     aria-label="View full image: Agent integration"
                     data-i18n-aria-label="agent.integrationImageLink"
                     ><img
-                      src="./assets/screenshots/10-agent-connected.png"
+                      src="./assets/screenshots/10-agent-connected-en.png"
+                      data-locale-image="agent"
                       alt="Agent integration"
                       loading="lazy"
                       decoding="async"
@@ -952,12 +953,13 @@
               <div class="figures figures-single">
                 <figure>
                   <a
-                    href="./assets/screenshots/13-update-settings.png"
+                    href="./assets/screenshots/13-update-settings-en.png"
                     data-lightbox=""
                     aria-label="View full image: Update settings"
                     data-i18n-aria-label="updates.settingsImageLink"
                     ><img
-                      src="./assets/screenshots/13-update-settings.png"
+                      src="./assets/screenshots/13-update-settings-en.png"
+                      data-locale-image="updates"
                       alt="Update settings"
                       loading="lazy"
                       decoding="async"
@@ -973,12 +975,14 @@
               <h3><span data-i18n="omr.title">Recognize images &amp; PDFs</span></h3>
               <p>
                 <span data-i18n="omr.description">
-                  OMR is optional. To recognize image and PDF scores more efficiently, open Settings
-                  → General → Score recognition service (OMR), enable Use online recognition, select
-                  Ossia OMR or a self-hosted OMR service, and provide its access key. For a
-                  self-hosted service, also enter its service address. If OMR is disabled, the agent
-                  will try to recognize the score from the image itself; a more capable model is
-                  recommended to improve recognition accuracy.
+                  Optical music recognition (OMR) is optional. Under Model services → Score recognition,
+                  enable local Audiveris
+                  or configure Ossia OMR or a self-hosted online service. Audiveris requires a
+                  download; optional language data supports English and Simplified Chinese lyrics
+                  and score text. Online services require an access key and upload the original file;
+                  a self-hosted service also requires its address. Without a configured service, the
+                  agent may still recognize the score using its own capabilities. Check the result
+                  against the original.
                 </span>
               </p>
               <p>
@@ -991,19 +995,22 @@
               <div class="figures figures-single">
                 <figure>
                   <a
-                    href="./assets/screenshots/14-omr-settings.png"
+                    href="./assets/screenshots/14-omr-settings-en.png"
                     data-lightbox=""
                     aria-label="View full image: Score recognition settings"
                     data-i18n-aria-label="omr.settingsImageLink"
                     ><img
-                      src="./assets/screenshots/14-omr-settings.png"
+                      src="./assets/screenshots/14-omr-settings-en.png"
+                      data-locale-image="omr"
                       alt="Score recognition settings"
                       loading="lazy"
                       decoding="async"
                       data-i18n-alt="omr.settingsImageAlt"
                   /></a>
                   <figcaption>
-                    <span data-i18n="omr.settingsImageCaption">Score recognition settings</span>
+                    <span data-i18n="omr.settingsImageCaption"
+                      >Score recognition settings</span
+                    >
                   </figcaption>
                 </figure>
               </div>
@@ -1018,10 +1025,10 @@
                 </summary>
                 <p>
                   <span data-i18n="faq.importAnswer"
-                    >Yes. You can configure an optical music recognition (OMR) service under
-                    Settings → General → Score recognition service (OMR) to help convert PDFs or
-                    images into scores. OMR is optional; a capable agent may also be able to
-                    recognize a score without it.</span
+                    >Yes. Under Model services → Score recognition, you can enable local Audiveris
+                    or configure an online OMR service to help convert PDFs or images into scores.
+                    OMR is optional; a capable agent may also be able to recognize a score without it.
+                    Check the result against the original.</span
                   >
                 </p>
               </details>
