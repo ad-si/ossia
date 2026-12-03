@@ -278,3 +278,7 @@ code.setting-value {
   width: 1em;
   height: 1em;
 }
+
+.audiveris-link {
+  margin-inline-start: 4px;
+}

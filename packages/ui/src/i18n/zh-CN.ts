@@ -134,6 +134,7 @@ export const zhCN: Record<MessageKey, string> = {
   omrLanguageChineseInstalledDescription: '用于识别简体中文歌词和谱面文字，已下载。',
   omrLocalUnsupported: '当前平台暂不支持安装。',
   omrSelfHostedDocs: '在 GitHub 查看自部署文档',
+  omrAudiverisWebsite: '在 GitHub 查看 Audiveris',
   omrLocalDownloading: '下载中…{percent}%',
   omrSettingsSaveFailed: '无法保存乐谱识别设置',
   loading: '正在读取…',

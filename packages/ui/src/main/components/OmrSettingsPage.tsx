@@ -201,6 +201,24 @@ export function OmrSettingsPage({
         <section className="settings-group" aria-labelledby="audiveris-title">
           <h2 className="settings-group-title" id="audiveris-title">
             Audiveris
+            <a
+              className="omr-docs-link audiveris-link"
+              href="https://github.com/Audiveris/audiveris"
+              target="_blank"
+              rel="noreferrer"
+              aria-label={t('omrAudiverisWebsite')}
+              title={t('omrAudiverisWebsite')}
+              onClick={(event) => {
+                if (native) {
+                  event.preventDefault();
+                  void invoke('open_external_url', {
+                    url: 'https://github.com/Audiveris/audiveris',
+                  }).catch((error) => notify(describe(error), 'error'));
+                }
+              }}
+            >
+              <ExternalLink aria-hidden="true" />
+            </a>
           </h2>
           <div className="settings-list">
             <div className="settings-row">

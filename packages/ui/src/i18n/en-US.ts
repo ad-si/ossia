@@ -143,6 +143,7 @@ export const enUS = {
     'Recognize Simplified Chinese lyrics and score text; downloaded.',
   omrLocalUnsupported: 'This platform is not supported.',
   omrSelfHostedDocs: 'View the self-hosting guide on GitHub',
+  omrAudiverisWebsite: 'View Audiveris on GitHub',
   omrLocalDownloading: 'Downloading…{percent}%',
   omrSettingsSaveFailed: 'Could not save score recognition settings',
   loading: 'Loading…',
