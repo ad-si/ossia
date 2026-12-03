@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
-// LilyTub reports `LilyTub 0.1.8 (compatible with GNU LilyPond 2.26.0)`.
+// LilyTub reports `LilyTub 0.1.11 (compatible with GNU LilyPond 2.26.0)`.
 const VERSION = /\b2\.26\.0(?:[\s)]|$)/;
 const RUST_TRIPLES = {
   'darwin-arm64': 'aarch64-apple-darwin',
@@ -31,7 +31,7 @@ export function hostTarget(platform = process.platform, arch = process.arch) {
 }
 export function parseLock(text) {
   const lock = JSON.parse(text);
-  if (lock.schemaVersion !== 1 || lock.version !== '2.26.0' || !lock.targets || !lock.lilytub)
+  if (lock.schemaVersion !== 1 || lock.version !== '2.26.0' || !lock.targets)
     throw new Error('unsupported engine lock');
   return lock;
 }
@@ -42,7 +42,6 @@ export function readLock(root = ROOT, target = hostTarget()) {
   return {
     ...entry,
     version: lock.version,
-    lilytub: lock.lilytub,
     target,
     tag: `${lock.version}-${target}`,
   };
@@ -257,91 +256,91 @@ function copyLicenses(from, to) {
   }
   return true;
 }
+/** Workspace crate whose `lilytub` binary renders every score. */
+const LILYTUB_PACKAGE = 'ossia-lilytub';
+const exeName = (target) => (target.startsWith('mingw') ? 'lilytub.exe' : 'lilytub');
+/** Run Cargo in the workspace, so builds use its `Cargo.lock`. */
+const cargo = (root, args) => run('cargo', args, { cwd: root, maxBuffer: 64 << 20 });
 /**
- * Build the locked LilyTub crate for the target and install its binary, data
- * tree and the license texts of every crate linked into it under `stage`.
+ * Engine targets to build LilyTub for: the installed target first, then the
+ * host when the installed binary cannot run here to write the data tree, which
+ * does not depend on the target.
  */
-async function installLilytub(root, lock, stage, opts) {
-  const crate = await ensureDownload(root, lock.lilytub, opts);
-  await checkArchivePaths(crate, lock.lilytub.stripPrefix);
-  const triple = RUST_TRIPLES[lock.target];
-  // Outside the repository, so Cargo does not treat the crate as a member of Ossia's workspace.
-  const source = fs.mkdtempSync(path.join(os.tmpdir(), 'ossia-lilytub-'));
-  try {
-    await run('tar', ['-xzf', crate, '-C', source, '--strip-components=1'], {
-      maxBuffer: 16 << 20,
-    });
-    const manifest = path.join(source, 'Cargo.toml');
-    // Without `embedded-data` the binary reads `../share/lilytub` and never
-    // writes a copy of its data to the user's cache directory.
-    await run(
-      'cargo',
-      [
-        'build',
-        '--release',
-        '--locked',
-        '--no-default-features',
-        '--manifest-path',
-        manifest,
-        '--target',
-        triple,
-        '--target-dir',
-        path.join(root, 'vendor/dist/lilytub-target'),
-      ],
-      { maxBuffer: 64 << 20 },
+export function lilytubBuilds(target, host = hostTarget()) {
+  return target === host ? [target] : [target, host];
+}
+/**
+ * Registry packages in `cargo tree --prefix none --format {p}` output, looked
+ * up in `packages` by `name@version`; workspace members have no `source`.
+ */
+export function linkedCrates(tree, packages) {
+  const linked = tree
+    .split(/\r?\n/)
+    .map((line) => line.trim().match(/^(\S+) v(\S+)/))
+    .map((match) => match && packages.get(`${match[1]}@${match[2]}`))
+    .filter((pkg) => pkg?.source);
+  return [...new Set(linked)];
+}
+/**
+ * Build the workspace's LilyTub binary for the target and install it, the data
+ * tree it writes and the license texts of every crate linked into it under `stage`.
+ */
+async function installLilytub(root, lock, stage) {
+  const { stdout: metadata } = await cargo(root, ['metadata', '--locked', '--format-version', '1']);
+  const { packages: list, target_directory: targetDir } = JSON.parse(metadata);
+  const binaries = [];
+  for (const target of lilytubBuilds(lock.target)) {
+    const triple = RUST_TRIPLES[target];
+    await cargo(root, [
+      'build',
+      '--release',
+      '--locked',
+      '-p',
+      LILYTUB_PACKAGE,
+      '--target',
+      triple,
+    ]);
+    binaries.push(path.join(targetDir, triple, 'release', exeName(target)));
+  }
+  const [binary, writer = binary] = binaries;
+  const prefix = path.join(stage, 'lilytub');
+  fs.mkdirSync(path.join(prefix, 'bin'), { recursive: true });
+  fs.copyFileSync(binary, path.join(prefix, 'bin', exeName(lock.target)));
+  // `write_data` leaves unrelated files alone, so start from an empty directory.
+  const data = path.join(prefix, 'share/lilytub');
+  fs.rmSync(data, { recursive: true, force: true });
+  await run(writer, ['--ossia-write-data', data], { maxBuffer: 16 << 20 });
+  const { stdout: tree } = await cargo(root, [
+    'tree',
+    '--locked',
+    '-p',
+    LILYTUB_PACKAGE,
+    '-e',
+    'normal',
+    '--target',
+    RUST_TRIPLES[lock.target],
+    '--prefix',
+    'none',
+    '--format',
+    '{p}',
+  ]);
+  const linked = linkedCrates(
+    tree,
+    new Map(list.map((pkg) => [`${pkg.name}@${pkg.version}`, pkg])),
+  );
+  const licenses = path.join(stage, 'licenses/lilytub');
+  const lilytub = linked.find((pkg) => pkg.name === 'lilytub');
+  if (!lilytub || !copyLicenses(path.dirname(lilytub.manifest_path), licenses))
+    throw new Error('LilyTub crate has no license text');
+  for (const pkg of linked) {
+    // Some crates publish no license file; their SPDX expression and source still identify the terms.
+    const dir = path.join(licenses, 'rust', `${pkg.name}@${pkg.version}`);
+    copyLicenses(path.dirname(pkg.manifest_path), dir);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'PACKAGE.txt'),
+      `${pkg.name} ${pkg.version}\nLicense: ${pkg.license ?? pkg.license_file}\nSource: ${pkg.repository ?? pkg.source}\n`,
     );
-    const exe = lock.target.startsWith('mingw') ? 'lilytub.exe' : 'lilytub';
-    const prefix = path.join(stage, 'lilytub');
-    fs.mkdirSync(path.join(prefix, 'bin'), { recursive: true });
-    fs.copyFileSync(
-      path.join(root, 'vendor/dist/lilytub-target', triple, 'release', exe),
-      path.join(prefix, 'bin', exe),
-    );
-    fs.cpSync(path.join(source, 'data'), path.join(prefix, 'share/lilytub'), { recursive: true });
-    const licenses = path.join(stage, 'licenses/lilytub');
-    if (!copyLicenses(source, licenses)) throw new Error('LilyTub crate has no license text');
-    const { stdout: metadata } = await run(
-      'cargo',
-      ['metadata', '--locked', '--format-version', '1', '--manifest-path', manifest],
-      { maxBuffer: 64 << 20 },
-    );
-    const packages = new Map(
-      JSON.parse(metadata).packages.map((pkg) => [`${pkg.name}@${pkg.version}`, pkg]),
-    );
-    const { stdout: tree } = await run(
-      'cargo',
-      [
-        'tree',
-        '--locked',
-        '--no-default-features',
-        '--manifest-path',
-        manifest,
-        '-e',
-        'normal',
-        '--target',
-        triple,
-        '--prefix',
-        'none',
-        '--format',
-        '{p}',
-      ],
-      { maxBuffer: 64 << 20 },
-    );
-    for (const line of new Set(tree.split(/\r?\n/))) {
-      const match = line.trim().match(/^(\S+) v(\S+)/);
-      const pkg = match && packages.get(`${match[1]}@${match[2]}`);
-      if (!pkg || !pkg.source) continue;
-      // Some crates publish no license file; their SPDX expression and source still identify the terms.
-      const dir = path.join(licenses, 'rust', `${pkg.name}@${pkg.version}`);
-      copyLicenses(path.dirname(pkg.manifest_path), dir);
-      fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(
-        path.join(dir, 'PACKAGE.txt'),
-        `${pkg.name} ${pkg.version}\nLicense: ${pkg.license ?? pkg.license_file}\nSource: ${pkg.repository ?? pkg.source}\n`,
-      );
-    }
-  } finally {
-    fs.rmSync(source, { recursive: true, force: true });
   }
 }
 export async function install(root = ROOT, opts = {}) {
@@ -358,7 +357,7 @@ export async function install(root = ROOT, opts = {}) {
     await run('tar', ['-xf', archive, '-C', stage, '--strip-components=1'], {
       maxBuffer: 16 << 20,
     });
-    await installLilytub(root, lock, stage, opts);
+    await installLilytub(root, lock, stage);
     await refreshGoMtimes(stage);
     writeInventory(stage, lock);
     verifyTree(stage, lock, lock.target === hostTarget() && !opts.skipNative);

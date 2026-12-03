@@ -131,7 +131,7 @@ fn svg_smoke(engine: &Engine, context: &RunContext) -> Result<(), AppError> {
 }
 
 pub(super) fn probes(engine: &Engine, context: &RunContext) -> Result<(), AppError> {
-    // LilyTub reports `LilyTub 0.1.8 (compatible with GNU LilyPond 2.26.0)`.
+    // LilyTub reports `LilyTub 0.1.11 (compatible with GNU LilyPond 2.26.0)`.
     let version = regex::Regex::new(r"\b2\.26\.0(?:[\s)]|$)").unwrap();
     // Every probe has its own scratch directory and can fail independently.
     let first_failure = std::thread::scope(|scope| {

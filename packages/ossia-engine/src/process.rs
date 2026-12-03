@@ -125,10 +125,14 @@ pub(crate) struct Output {
     pub log: String,
 }
 
+/// Run an engine tool in `scratch`. `render_data` is LilyTub's data tree; every
+/// tool gets it as `LILYTUB_DATADIR`, replacing any inherited value, so the
+/// user's environment never selects another data directory.
 pub(crate) fn run(
     program: &Path,
     prefix: &[String],
     args: &[&str],
+    render_data: &Path,
     scratch: &Scratch,
     log_root: Option<&Path>,
     context: &RunContext,
@@ -171,6 +175,7 @@ pub(crate) fn run(
         .env("PYTHONDONTWRITEBYTECODE", "1")
         .env("LC_ALL", "C.UTF-8")
         .env("LANG", "C.UTF-8")
+        .env("LILYTUB_DATADIR", executable_path(render_data))
         .env_remove("GUILE_LOAD_PATH")
         .env_remove("GUILE_LOAD_COMPILED_PATH")
         .env_remove("PYTHONHOME")
@@ -461,6 +466,7 @@ mod tests {
                         "process::tests::fixture_process_log",
                         "--nocapture",
                     ],
+                    Path::new("/unused"),
                     &scratch,
                     Some(&logs),
                     &RunContext::new(Duration::from_secs(5)),
@@ -497,6 +503,7 @@ mod tests {
                 "process::tests::fixture_process_log",
                 "--nocapture",
             ],
+            Path::new("/unused"),
             &scratch,
             Some(&missing),
             &RunContext::new(Duration::from_secs(5)),
@@ -505,6 +512,71 @@ mod tests {
         assert!(output.success);
         assert!(output.log.contains("process-log-test"));
         assert!(!missing.exists());
+    }
+
+    #[test]
+    #[ignore = "subprocess fixture invoked by the render data regression"]
+    fn fixture_print_datadir() {
+        let value = std::env::var_os("LILYTUB_DATADIR").expect("LILYTUB_DATADIR should be set");
+        println!("datadir={}", Path::new(&value).display());
+    }
+
+    #[test]
+    #[ignore = "subprocess fixture invoked by the render data regression"]
+    fn fixture_run_with_inherited_datadir() {
+        let cwd = std::env::current_dir().unwrap();
+        let scratch = Scratch::new(&cwd.join("scratch")).unwrap();
+        let output = run(
+            &std::env::current_exe().unwrap(),
+            &[],
+            &[
+                "--ignored",
+                "--exact",
+                "process::tests::fixture_print_datadir",
+                "--nocapture",
+            ],
+            &cwd.join("render-data"),
+            &scratch,
+            None,
+            &RunContext::new(Duration::from_secs(5)),
+        )
+        .unwrap();
+        assert!(output.success, "{}", output.log);
+        print!("{}", output.log);
+    }
+
+    #[test]
+    fn tools_get_the_engine_render_data_over_an_inherited_value() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path().canonicalize().unwrap();
+        let inherited = root.join("user-choice");
+        // The parent process gets its own value, so this test does not change its environment.
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--ignored",
+                "--exact",
+                "process::tests::fixture_run_with_inherited_datadir",
+                "--nocapture",
+            ])
+            .env("LILYTUB_DATADIR", &inherited)
+            .current_dir(&root)
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success(),
+            "{stdout}{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let expected = executable_path(&root.join("render-data"));
+        assert!(
+            stdout.contains(&format!("datadir={}\n", expected.display())),
+            "{stdout}"
+        );
+        assert!(
+            !stdout.contains(&inherited.display().to_string()),
+            "{stdout}"
+        );
     }
 
     #[test]
@@ -553,6 +625,7 @@ mod tests {
                 "process::tests::fixture_fontconfig",
                 "--nocapture",
             ],
+            Path::new("/unused"),
             &scratch,
             None,
             &RunContext::new(Duration::from_secs(5)),
@@ -666,6 +739,7 @@ mod tests {
                     "process::tests::fixture_parent",
                     "--nocapture",
                 ],
+                Path::new("/unused"),
                 &scratch,
                 None,
                 &context,

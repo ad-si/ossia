@@ -233,6 +233,7 @@ impl Engine {
             &tool_path(&self.root, &tool.program)?,
             &prefix,
             args,
+            &self.root.join(RENDER_DATA),
             scratch,
             self.log_root.as_deref(),
             context,

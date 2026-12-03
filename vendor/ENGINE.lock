@@ -1,14 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "2.26.0",
-  "recipeRevision": "ossia-p03-1",
-  "lilytub": {
-    "version": "0.1.8",
-    "file": "lilytub-0.1.8.crate",
-    "url": "https://static.crates.io/crates/lilytub/lilytub-0.1.8.crate",
-    "sha256": "509dcd99313ce41f62d57b6c4f96d02d588dd11465cbff64dd4c943650158b6f",
-    "stripPrefix": "lilytub-0.1.8/"
-  },
+  "recipeRevision": "ossia-p03-2",
   "targets": {
     "darwin-arm64": {
       "requiredDirectories": [
@@ -21,7 +14,7 @@
         "lilytub/share/lilytub/fonts",
         "licenses/lilytub"
       ],
-      "engineBuildId": "lilytub-0.1.8-lilypond-2.26.0-darwin-arm64-ossia-p03-1-18ffc454fef3",
+      "engineBuildId": "lilytub-0.1.11-lilypond-2.26.0-darwin-arm64-ossia-p03-2-18ffc454fef3",
       "status": "upstream-archive",
       "archive": {
         "file": "lilypond-2.26.0-darwin-arm64.tar.gz",
@@ -78,7 +71,7 @@
         "lilytub/share/lilytub/fonts",
         "licenses/lilytub"
       ],
-      "engineBuildId": "lilytub-0.1.8-lilypond-2.26.0-darwin-x86_64-ossia-p03-1-6dcbca34b13a",
+      "engineBuildId": "lilytub-0.1.11-lilypond-2.26.0-darwin-x86_64-ossia-p03-2-6dcbca34b13a",
       "status": "upstream-archive",
       "archive": {
         "file": "lilypond-2.26.0-darwin-x86_64.tar.gz",
@@ -135,7 +128,7 @@
         "lilytub/share/lilytub/fonts",
         "licenses/lilytub"
       ],
-      "engineBuildId": "lilytub-0.1.8-lilypond-2.26.0-linux-x86_64-ossia-p03-1-cd8a097a9f52",
+      "engineBuildId": "lilytub-0.1.11-lilypond-2.26.0-linux-x86_64-ossia-p03-2-cd8a097a9f52",
       "status": "upstream-archive",
       "archive": {
         "file": "lilypond-2.26.0-linux-x86_64.tar.gz",
@@ -192,7 +185,7 @@
         "lilytub/share/lilytub/fonts",
         "licenses/lilytub"
       ],
-      "engineBuildId": "lilytub-0.1.8-lilypond-2.26.0-mingw-x86_64-ossia-p03-1-14ddddc233b4",
+      "engineBuildId": "lilytub-0.1.11-lilypond-2.26.0-mingw-x86_64-ossia-p03-2-14ddddc233b4",
       "status": "upstream-archive",
       "archive": {
         "file": "lilypond-2.26.0-mingw-x86_64.zip",
@@ -249,7 +242,7 @@
         "lilytub/share/lilytub/fonts",
         "licenses/lilytub"
       ],
-      "engineBuildId": "lilytub-0.1.8-lilypond-2.26.0-linux-arm64-ossia-p03-1-unbuilt",
+      "engineBuildId": "lilytub-0.1.11-lilypond-2.26.0-linux-arm64-ossia-p03-2-unbuilt",
       "status": "unbuilt",
       "archive": null,
       "source": {

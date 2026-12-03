@@ -9,6 +9,8 @@ import {
   candidateRoots,
   hostTarget,
   install,
+  lilytubBuilds,
+  linkedCrates,
   parseLock,
   readLock,
   verifyTree,
@@ -25,13 +27,52 @@ test('five-target lock declares actual launchers and refuses unbuilt ARM64 packa
   assert.equal(lock.targets['linux-arm64'].archive, null);
   assert.equal(lock.targets['mingw-x86_64'].tools.lilypond.program, 'lilytub/bin/lilytub.exe');
   assert.equal(lock.targets['darwin-arm64'].tools.lilypond.program, 'lilytub/bin/lilytub');
-  assert.match(lock.lilytub.sha256, /^[0-9a-f]{64}$/);
   assert.throws(() => parseLock('{"schemaVersion":2}'));
-  assert.throws(() => parseLock('{"schemaVersion":1,"version":"2.26.0","targets":{}}'));
   assert.throws(() => hostTarget('linux', 's390x'));
   const { roots } = candidateRoots(undefined, { OSSIA_LILYPOND_ROOT: '/explicit/developer/root' });
   assert.deepEqual(roots, [{ src: 'env', dir: '/explicit/developer/root' }]);
   await assert.rejects(install(undefined, { target: 'linux-arm64' }), /no locked binary archive/);
+});
+
+test('LilyTub comes from the workspace crate, and build ids name its locked version', () => {
+  const lock = parseLock(
+    fs.readFileSync(new URL('../../vendor/ENGINE.lock', import.meta.url), 'utf8'),
+  );
+  assert.equal(lock.lilytub, undefined);
+  const manifest = fs.readFileSync(
+    new URL('../../packages/ossia-lilytub/Cargo.toml', import.meta.url),
+    'utf8',
+  );
+  const version = manifest.match(/^lilytub = "=(\S+)"$/m)[1];
+  for (const entry of Object.values(lock.targets))
+    assert.ok(entry.engineBuildId.startsWith(`lilytub-${version}-`), entry.engineBuildId);
+});
+
+test('a cross build writes the LilyTub data with a host build', () => {
+  assert.deepEqual(lilytubBuilds('darwin-arm64', 'darwin-arm64'), ['darwin-arm64']);
+  assert.deepEqual(lilytubBuilds('mingw-x86_64', 'darwin-arm64'), ['mingw-x86_64', 'darwin-arm64']);
+});
+
+test('LilyTub licenses cover the registry crates linked into the binary', () => {
+  const pkg = (name, version, source) => [`${name}@${version}`, { name, version, source }];
+  const registry = 'registry+https://github.com/rust-lang/crates.io-index';
+  const packages = new Map([
+    pkg('ossia-lilytub', '0.1.0', null),
+    pkg('lilytub', '0.1.11', registry),
+    pkg('regex', '1.12.2', registry),
+    pkg('cc', '1.2.0', registry),
+  ]);
+  const tree = [
+    'ossia-lilytub v0.1.0 (/work/ossia/packages/ossia-lilytub)',
+    'lilytub v0.1.11',
+    'regex v1.12.2',
+    'regex v1.12.2 (*)',
+    '',
+  ].join('\r\n');
+  assert.deepEqual(
+    linkedCrates(tree, packages).map((p) => `${p.name}@${p.version}`),
+    ['lilytub@0.1.11', 'regex@1.12.2'],
+  );
 });
 
 test('resource inventory detects corruption, omitted files, and traversal', () => {
