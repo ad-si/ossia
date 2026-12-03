@@ -38,12 +38,9 @@
   line-height: 1.55;
 }
 
-.page-intro p {
-  max-inline-size: 720px;
-}
-
+.page-intro p,
 .page-description {
-  max-inline-size: 68ch;
+  max-inline-size: 720px;
 }
 
 .page-section h1 svg,

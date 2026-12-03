@@ -61,6 +61,27 @@ async function setScores(page: Page, next: ManagementScoreSummary[]) {
   }, scoresJson);
 }
 
+test('score state descriptions keep a consistent maximum width across fonts', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 720 });
+  await mockManagement(page, { initialRuntime: true });
+  await openScores(page);
+  const description = page.locator('.scores-state p');
+  await expect(description).toBeVisible();
+  await description.evaluate((element) => {
+    element.textContent = '说明内容 '.repeat(100);
+  });
+  for (const font of ['Arial', 'monospace']) {
+    await description.evaluate((element, fontFamily) => {
+      element.style.fontFamily = fontFamily;
+    }, font);
+    expect((await description.boundingBox())!.width).toBeCloseTo(400, 0);
+  }
+  await page.setViewportSize({ width: 580, height: 720 });
+  expect(await description.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+    true,
+  );
+});
+
 test('my scores does not show an empty state before scores have loaded', async ({ page }) => {
   await mockManagement(page, { initialRuntime: true, scores: [scores[0]!] });
   await page.goto('/main.html');

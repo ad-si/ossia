@@ -2,6 +2,27 @@ import { expect, test, type Locator } from '@playwright/test';
 
 import { mockManagement } from './management.ts';
 
+test('about description keeps a consistent maximum width across fonts', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 720 });
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '关于', exact: true }).click();
+  const description = page.locator('.about-page > .page-description');
+  await description.evaluate((element) => {
+    element.textContent = '说明内容 '.repeat(100);
+  });
+  for (const font of ['Arial', 'monospace']) {
+    await description.evaluate((element, fontFamily) => {
+      element.style.fontFamily = fontFamily;
+    }, font);
+    expect((await description.boundingBox())!.width).toBeCloseTo(720, 0);
+  }
+  await page.setViewportSize({ width: 580, height: 720 });
+  expect(await description.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+    true,
+  );
+});
+
 test('page introductions limit their width and wrap on narrow windows', async ({ page }) => {
   await page.setViewportSize({ width: 1020, height: 720 });
   await mockManagement(page);
