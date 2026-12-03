@@ -203,9 +203,12 @@ pnpm dev:desktop
 
 Ossia 的诞生离不开开源软件和社区，感谢以下开源项目及其贡献者：
 
+### 软件
+
 | 项目                                                         | 用途               | 许可证                                                                                                                  |
 | ------------------------------------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | [LilyPond](https://lilypond.org/)                            | 乐谱排版与格式转换 | 主程序为 [GPL-3.0-or-later](https://github.com/lilypond/lilypond/blob/master/LICENSE)；文档、字体及部分文件采用其他条款 |
+| [Audiveris](https://github.com/Audiveris/audiveris)          | 光学乐谱识别       | [AGPL-3.0-or-later](https://github.com/Audiveris/audiveris/blob/master/LICENSE)                                         |
 | [Rust](https://www.rust-lang.org/)                           | 核心程序与后端开发 | 主要为 [MIT 和 Apache-2.0](https://github.com/rust-lang/rust#license)；部分组件采用其他许可证                           |
 | [Tauri](https://tauri.app/)                                  | 桌面应用框架       | [MIT 或 Apache-2.0](https://github.com/tauri-apps/tauri/blob/dev/ARCHITECTURE.md#license)                               |
 | [React](https://react.dev/)                                  | 用户界面           | [MIT](https://github.com/facebook/react/blob/main/LICENSE)                                                              |
@@ -216,7 +219,18 @@ Ossia 的诞生离不开开源软件和社区，感谢以下开源项目及其�
 
 - 这里列出的是主要项目，并非完整清单。
 - 发行安装包中的 `THIRD-PARTY-NOTICES.md` 和 `licenses/` 包含更多依赖及许可信息。
-- 音频样本的来源和授权见[样本清单](packages/ui/public/audio/manifest.json)。
+
+### 数据与音频采样
+
+| 资源                                                                                                                                                          | 用途                                   | 许可证                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------- |
+| [Tesseract tessdata](https://github.com/tesseract-ocr/tessdata)                                                                                               | Audiveris 可选的英文和简体中文语言数据 | [Apache-2.0](https://github.com/tesseract-ocr/tessdata/blob/main/LICENSE) |
+| [Salamander Grand Piano V2](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html)，作者 Alexander Holm                                                | 钢琴采样                               | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)                 |
+| [Meta Nylon Guitar](https://github.com/facebookincubator/Meta-open-sound)                                                                                     | 吉他采样                               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)             |
+| [FreePats Ukulele](https://freepats.zenvoid.org/GuitarFamily/ukulele.html)                                                                                    | 尤克里里采样                           | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)             |
+| [FluidR3 GM Violin (MIDI.js Soundfonts)](https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js) | 小提琴采样                             | [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/)           |
+
+音频采样的署名与处理详情见[样本清单](packages/ui/public/audio/manifest.json)。
 
 ## 许可证
 

@@ -203,9 +203,12 @@ pnpm dev:desktop
 
 Ossia is made possible by open-source software and its community. Thanks to these projects and their contributors:
 
+### Software
+
 | Project                                                      | Use                                      | License                                                                                                                                                 |
 | ------------------------------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [LilyPond](https://lilypond.org/)                            | Music engraving and format conversion    | The main program is [GPL-3.0-or-later](https://github.com/lilypond/lilypond/blob/master/LICENSE); documentation, fonts, and some files have other terms |
+| [Audiveris](https://github.com/Audiveris/audiveris)          | Optical music recognition                | [AGPL-3.0-or-later](https://github.com/Audiveris/audiveris/blob/master/LICENSE)                                                                         |
 | [Rust](https://www.rust-lang.org/)                           | Core application and backend development | Primarily [MIT and Apache-2.0](https://github.com/rust-lang/rust#license); some components use other licenses                                           |
 | [Tauri](https://tauri.app/)                                  | Desktop application framework            | [MIT or Apache-2.0](https://github.com/tauri-apps/tauri/blob/dev/ARCHITECTURE.md#license)                                                               |
 | [React](https://react.dev/)                                  | User interface                           | [MIT](https://github.com/facebook/react/blob/main/LICENSE)                                                                                              |
@@ -216,7 +219,18 @@ Ossia is made possible by open-source software and its community. Thanks to thes
 
 - These are major projects, not a complete list.
 - The installer includes `THIRD-PARTY-NOTICES.md` and `licenses/` with further dependency and license information.
-- Audio sample sources and licenses are listed in the [sample manifest](packages/ui/public/audio/manifest.json).
+
+### Data and audio samples
+
+| Resource                                                                                                                                                      | Use                                                                 | License                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [Tesseract tessdata](https://github.com/tesseract-ocr/tessdata)                                                                                               | Optional English and Simplified Chinese language data for Audiveris | [Apache-2.0](https://github.com/tesseract-ocr/tessdata/blob/main/LICENSE) |
+| [Salamander Grand Piano V2](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html) by Alexander Holm                                                   | Piano samples                                                       | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)                 |
+| [Meta Nylon Guitar](https://github.com/facebookincubator/Meta-open-sound)                                                                                     | Guitar samples                                                      | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)             |
+| [FreePats Ukulele](https://freepats.zenvoid.org/GuitarFamily/ukulele.html)                                                                                    | Ukulele samples                                                     | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)             |
+| [FluidR3 GM Violin (MIDI.js Soundfonts)](https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js) | Violin samples                                                      | [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/)           |
+
+See the [sample manifest](packages/ui/public/audio/manifest.json) for attribution and processing details.
 
 ## License
 
