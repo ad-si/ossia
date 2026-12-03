@@ -118,7 +118,7 @@ export function SettingsPage({
                 onChange={(value) => onStartup(value as StartupAction)}
               />
             </div>
-            <div className="settings-row">
+            <div className="settings-row" data-unavailable={!trayEditable || undefined}>
               <div className="setting-copy">
                 <span className="setting-label">{t('trayClickAction')}</span>
                 <span className="setting-note">
@@ -152,6 +152,7 @@ export function SettingsPage({
                 role="switch"
                 aria-checked={preferences?.launchAtLogin ?? false}
                 disabled={disabled || !autostartEditable}
+                data-unavailable={!autostartEditable || undefined}
                 onClick={() => onAutostart(!preferences?.launchAtLogin)}
               >
                 <span />

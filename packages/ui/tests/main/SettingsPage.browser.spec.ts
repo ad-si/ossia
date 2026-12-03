@@ -71,6 +71,47 @@ test('enabled settings selectors show the pointer cursor', async ({ page }) => {
   await expect(page.getByLabel('语言')).toHaveCSS('cursor', 'pointer');
 });
 
+test('settings keep their pointer cursor while preferences are saving', async ({ page }) => {
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '常规', exact: true }).click();
+  await page.evaluate(() => {
+    const target = window as unknown as {
+      __TAURI_INTERNALS__: { invoke: (command: string, args?: unknown) => Promise<unknown> };
+      finishPreferenceSave: () => void;
+    };
+    const original = target.__TAURI_INTERNALS__.invoke;
+    target.__TAURI_INTERNALS__.invoke = async (command, args) => {
+      if (command === 'management_preferences_change') {
+        await new Promise<void>((resolve) => {
+          target.finishPreferenceSave = resolve;
+        });
+      }
+      return original(command, args);
+    };
+  });
+  const light = page.getByRole('group', { name: '颜色主题' }).getByRole('button', { name: '浅色' });
+  const language = page.getByLabel('语言');
+  await language.evaluate((element) => {
+    (window as unknown as { originalControl: Element }).originalControl = element;
+  });
+  const originalOpacity = await language.evaluate((element) => getComputedStyle(element).opacity);
+  await light.click();
+  await expect(light).toBeDisabled();
+  await expect(light).toHaveCSS('cursor', 'pointer');
+  await expect(language).toHaveCSS('cursor', 'pointer');
+  await expect(language).toHaveCSS('opacity', originalOpacity);
+  expect(
+    await language.evaluate(
+      (element) => element === (window as unknown as { originalControl: Element }).originalControl,
+    ),
+  ).toBe(true);
+  await page.evaluate(() =>
+    (window as unknown as { finishPreferenceSave: () => void }).finishPreferenceSave(),
+  );
+  await expect(light).toBeEnabled();
+});
+
 test('startup behavior is saved alongside other preferences', async ({ page }) => {
   await mockManagement(page);
   await page.goto('/main.html');

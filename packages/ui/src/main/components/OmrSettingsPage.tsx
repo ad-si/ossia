@@ -255,6 +255,7 @@ export function OmrSettingsPage({
                   aria-describedby="audiveris-enabled-description"
                   aria-checked={preferences?.audiverisEnabled ?? false}
                   disabled={disabled || !installStatus?.supported}
+                  data-unavailable={!installStatus?.supported || undefined}
                   onClick={() => void toggleAudiveris()}
                 >
                   <span />

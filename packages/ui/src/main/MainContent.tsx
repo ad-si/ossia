@@ -718,7 +718,7 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
           </div>
         </header>
 
-        <div className="page-content">
+        <div className="page-content" data-preferences-saving={preferencesBusy || undefined}>
           {page === 'agents' && (
             <AgentsPage
               native={native}
