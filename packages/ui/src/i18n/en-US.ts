@@ -132,15 +132,20 @@ export const enUS = {
     'Enabling downloads and installs Audiveris{version} (approximately 85 MB).',
   omrLocalInstalledDescription: 'Audiveris{version} is downloaded locally.',
   omrDocsPunctuation: '.',
+  omrLanguageVersion: ', version {version}',
+  omrLanguageDownloaded: ' (downloaded)',
+  omrLanguageDownloadedUnknown: ', downloaded',
+  omrLanguageAvailableVersion: ', update available: {version}',
+  omrLanguageEnd: '.',
+  omrLanguageUpdate: 'Update {language} data',
   omrLanguageEnglish: 'English recognition',
   omrLanguageEnglishDescription:
     'Recognize English lyrics and score text; download approximately 23.5 MB.',
-  omrLanguageEnglishInstalledDescription: 'Recognize English lyrics and score text; downloaded.',
+  omrLanguageEnglishInstalledDescription: 'Recognize English lyrics and score text',
   omrLanguageChinese: 'Simplified Chinese recognition',
   omrLanguageChineseDescription:
     'Recognize Simplified Chinese lyrics and score text; download approximately 44.4 MB.',
-  omrLanguageChineseInstalledDescription:
-    'Recognize Simplified Chinese lyrics and score text; downloaded.',
+  omrLanguageChineseInstalledDescription: 'Recognize Simplified Chinese lyrics and score text',
   omrLocalUnsupported: 'This platform is not supported.',
   omrSelfHostedDocs: 'View the self-hosting guide on GitHub',
   omrAudiverisWebsite: 'View Audiveris on GitHub',

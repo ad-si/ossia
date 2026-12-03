@@ -1,5 +1,5 @@
 use crate::{AppError, ErrorCode, Result};
-use ossia_types::{AudiverisLanguage, OssiaOmrProvider, UiPreferences};
+use ossia_types::{OssiaOmrProvider, UiPreferences};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 
@@ -32,16 +32,8 @@ pub(crate) fn languages(home: &Path, preferences: &UiPreferences) -> Vec<&'stati
         .audiveris_languages
         .iter()
         .filter_map(|language| {
-            let (name, size) = match language {
-                AudiverisLanguage::Eng => ("eng", 23_466_654),
-                AudiverisLanguage::ChiSim => ("chi_sim", 44_366_093),
-            };
-            std::fs::metadata(
-                home.join("omr/tessdata")
-                    .join(format!("{name}.traineddata")),
-            )
-            .is_ok_and(|m| m.is_file() && m.len() == size)
-            .then_some(name)
+            crate::ocr_data::installed(home, *language)
+                .then_some(crate::ocr_data::code(*language))
         })
         .collect()
 }

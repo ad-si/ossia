@@ -74,6 +74,20 @@ export function AudiverisLanguages({
     }
   }
 
+  async function update(language: AudiverisLanguageStatus) {
+    setPending(language.language);
+    try {
+      await invoke('management_audiveris_language_update', { language: language.language });
+      setLanguages(
+        await invoke<AudiverisLanguageStatus[]>('management_audiveris_languages_status'),
+      );
+    } catch (error) {
+      notify(describe(error), 'error');
+    } finally {
+      setPending(null);
+    }
+  }
+
   return (
     <>
       {languages.map((language) => {
@@ -100,6 +114,17 @@ export function AudiverisLanguages({
               </span>
               <span className="setting-note" id={`${id}-description`}>
                 {note}
+                {language.installedVersion &&
+                  t('omrLanguageVersion', { version: language.installedVersion })}
+                {language.installed &&
+                  t(
+                    language.installedVersion
+                      ? 'omrLanguageDownloaded'
+                      : 'omrLanguageDownloadedUnknown',
+                  )}
+                {language.updateAvailable &&
+                  t('omrLanguageAvailableVersion', { version: language.targetVersion })}
+                {language.installed && t('omrLanguageEnd')}
               </span>
             </div>
             <div className="omr-install-control">
@@ -107,6 +132,17 @@ export function AudiverisLanguages({
                 <span className="setting-note" role="status">
                   {t('omrLocalDownloading', { percent: language.progress })}
                 </span>
+              )}
+              {language.updateAvailable && !language.downloading && (
+                <button
+                  className="secondary-button"
+                  type="button"
+                  disabled={disabled || pending !== null}
+                  aria-label={t('omrLanguageUpdate', { language: label })}
+                  onClick={() => void update(language)}
+                >
+                  {t('omrLocalUpdate')}
+                </button>
               )}
               <button
                 className="switch"

@@ -146,8 +146,14 @@ pub struct AudiverisLanguageStatus {
     pub language: AudiverisLanguage,
     /// User-selected language, independently of download or recognition availability.
     pub enabled: bool,
-    /// The managed data file exists and has the expected size.
+    /// The managed data file exists and has the size of a supported release.
     pub installed: bool,
+    /// Identified installed tessdata release.
+    pub installed_version: Option<String>,
+    /// Tessdata release offered for installation or update.
+    pub target_version: String,
+    /// A newer compatible release is available for manual installation.
+    pub update_available: bool,
     /// The language download is in progress.
     pub downloading: bool,
     /// Downloaded data bytes as an integer percentage.

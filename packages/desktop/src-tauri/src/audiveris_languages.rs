@@ -1,10 +1,10 @@
-use ossia_backend::{AppError, ErrorCode, Result};
+use ossia_backend::{ocr_data, AppError, ErrorCode, Result};
 use ossia_types::{AudiverisLanguage, AudiverisLanguageStatus};
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
     fs,
-    io::Write,
+    io::{Read, Write},
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
     time::Duration,
@@ -12,29 +12,46 @@ use std::{
 
 const LANGUAGES: [AudiverisLanguage; 2] = [AudiverisLanguage::Eng, AudiverisLanguage::ChiSim];
 
-fn metadata(language: AudiverisLanguage) -> (&'static str, u64, &'static str) {
-    match language {
-        AudiverisLanguage::Eng => (
-            "eng",
-            23_466_654,
-            "daa0c97d651c19fba3b25e81317cd697e9908c8208090c94c3905381c23fc047",
-        ),
-        AudiverisLanguage::ChiSim => (
-            "chi_sim",
-            44_366_093,
-            "fc05d89ab31d8b4e226910f16a8bcbf78e43bae3e2580bb5feefd052efdab363",
-        ),
-    }
-}
-
-fn path(home: &Path, language: AudiverisLanguage) -> PathBuf {
-    home.join("omr/tessdata")
-        .join(format!("{}.traineddata", metadata(language).0))
-}
-
 fn installed(home: &Path, language: AudiverisLanguage) -> bool {
-    fs::metadata(path(home, language))
-        .is_ok_and(|file| file.is_file() && file.len() == metadata(language).1)
+    ocr_data::installed(home, language)
+}
+
+fn version(home: &Path, language: AudiverisLanguage) -> Option<&'static str> {
+    version_from(home, language, ocr_data::RELEASES)
+}
+
+fn version_from(
+    home: &Path,
+    language: AudiverisLanguage,
+    releases: &'static [ocr_data::Release],
+) -> Option<&'static str> {
+    let mut file = fs::File::open(ocr_data::path(home, language)).ok()?;
+    let size = file.metadata().ok()?.len();
+    if !releases
+        .iter()
+        .any(|release| ocr_data::metadata(release, language).0 == size)
+    {
+        return None;
+    }
+    let mut hash = Sha256::new();
+    let mut buffer = [0; 65536];
+    loop {
+        let count = file.read(&mut buffer).ok()?;
+        if count == 0 {
+            break;
+        }
+        hash.update(&buffer[..count]);
+    }
+    let digest: String = hash
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    releases
+        .iter()
+        .rev()
+        .find(|release| ocr_data::metadata(release, language) == (size, digest.as_str()))
+        .map(|release| release.version)
 }
 
 #[derive(Default)]
@@ -44,6 +61,7 @@ struct Task {
     downloading: bool,
     progress: u8,
     error: Option<String>,
+    cached_version: Option<(u64, std::time::SystemTime, Option<&'static str>)>,
 }
 
 #[derive(Clone, Default)]
@@ -57,24 +75,60 @@ impl AudiverisLanguageManager {
         home: &Path,
         selected: &[AudiverisLanguage],
     ) -> Vec<AudiverisLanguageStatus> {
-        let tasks = self.tasks.lock().unwrap_or_else(|error| error.into_inner());
+        let mut tasks = self.tasks.lock().unwrap_or_else(|error| error.into_inner());
         LANGUAGES
             .into_iter()
             .map(|language| {
-                let task = tasks.get(&language);
+                let task = tasks.entry(language).or_default();
+                let stamp =
+                    fs::metadata(ocr_data::path(home, language))
+                        .ok()
+                        .and_then(|metadata| {
+                            metadata
+                                .modified()
+                                .ok()
+                                .map(|modified| (metadata.len(), modified))
+                        });
+                let current = match (stamp, task.cached_version) {
+                    (Some((size, modified)), Some((old_size, old_modified, version)))
+                        if size == old_size && modified == old_modified =>
+                    {
+                        version
+                    }
+                    (Some((size, modified)), _) => {
+                        let version = version(home, language);
+                        task.cached_version = Some((size, modified, version));
+                        version
+                    }
+                    (None, _) => {
+                        task.cached_version = None;
+                        None
+                    }
+                };
                 AudiverisLanguageStatus {
                     language,
                     enabled: selected.contains(&language),
                     installed: installed(home, language),
-                    downloading: task.is_some_and(|task| task.downloading),
-                    progress: task.map_or(0, |task| task.progress),
-                    error: task.and_then(|task| task.error.clone()),
+                    installed_version: current.map(str::to_owned),
+                    target_version: ocr_data::target().version.to_owned(),
+                    update_available: current.is_some_and(|v| v != ocr_data::target().version),
+                    downloading: task.downloading,
+                    progress: task.progress,
+                    error: task.error.clone(),
                 }
             })
             .collect()
     }
 
     pub fn set_enabled(&self, home: PathBuf, language: AudiverisLanguage, enabled: bool) {
+        self.start(home, language, enabled, false);
+    }
+
+    pub fn update(&self, home: PathBuf, language: AudiverisLanguage) {
+        self.start(home, language, true, true);
+    }
+
+    fn start(&self, home: PathBuf, language: AudiverisLanguage, enabled: bool, update: bool) {
         let mut tasks = self.tasks.lock().unwrap_or_else(|error| error.into_inner());
         let task = tasks.entry(language).or_default();
         if let Some(cancel) = task.cancel.take() {
@@ -84,7 +138,18 @@ impl AudiverisLanguageManager {
         task.downloading = false;
         task.progress = 0;
         task.error = None;
-        if !enabled || installed(&home, language) {
+        let update_available = if update {
+            version(&home, language).is_some_and(|v| v != ocr_data::target().version)
+        } else {
+            false
+        };
+        if !enabled
+            || if update {
+                !update_available
+            } else {
+                installed(&home, language)
+            }
+        {
             return;
         }
         let generation = task.generation;
@@ -115,7 +180,9 @@ async fn download(
     if *cancelled.borrow() {
         return Err(failure("Language download cancelled"));
     }
-    let (code, total, expected) = metadata(language);
+    let code = ocr_data::code(language);
+    let release = ocr_data::target();
+    let (total, expected) = ocr_data::metadata(release, language);
     let directory = home.join("omr/tessdata");
     fs::create_dir_all(&directory).map_err(failure)?;
     let mut temporary = tempfile::Builder::new()
@@ -123,7 +190,8 @@ async fn download(
         .tempfile_in(&directory)
         .map_err(failure)?;
     let url = format!(
-        "https://raw.githubusercontent.com/tesseract-ocr/tessdata/4.1.0/{code}.traineddata"
+        "https://raw.githubusercontent.com/tesseract-ocr/tessdata/{}/{code}.traineddata",
+        release.version
     );
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(600))
@@ -173,7 +241,9 @@ async fn download(
     {
         return Err(failure("Language download cancelled"));
     }
-    temporary.persist(path(home, language)).map_err(failure)?;
+    temporary
+        .persist(ocr_data::path(home, language))
+        .map_err(failure)?;
     Ok(())
 }
 

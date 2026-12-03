@@ -281,13 +281,63 @@ test('updates an installed Audiveris only when requested', async ({ page }, test
   });
   const update = page.getByRole('button', { name: '更新', exact: true });
   await expect(update).toBeVisible();
-  await expect(page.getByText('Audiveris 5.11.0 已下载到本地。 可更新至 5.12.0。')).toBeVisible();
+  await expect(page.getByText('Audiveris 5.11.0 已下载到本地。可更新至 5.12.0。')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('audiveris-update.png') });
   await expect(page.getByText('下载中…25%')).toHaveCount(0);
   await update.click();
   await expect(page.getByText('下载中…25%')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('audiveris-updating.png') });
   await expect(update).toHaveCount(0);
+});
+
+test('updates each OCR language only when requested', async ({ page }, testInfo) => {
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '乐谱识别' }).click();
+  await page.getByRole('switch', { name: '启用 Audiveris 本地服务' }).click();
+  await page.evaluate(() => {
+    type Bridge = { invoke: (command: string, args?: { language?: string }) => Promise<unknown> };
+    const bridge = (window as unknown as { __TAURI_INTERNALS__: Bridge }).__TAURI_INTERNALS__;
+    const original = bridge.invoke;
+    let updating: string | null = null;
+    bridge.invoke = async (command, args) => {
+      if (command === 'management_audiveris_language_update') {
+        updating = args?.language ?? null;
+        return null;
+      }
+      if (command === 'management_audiveris_languages_status')
+        return ['eng', 'chi_sim'].map((language) => ({
+          language,
+          enabled: language === 'eng',
+          installed: true,
+          installedVersion: '4.1.0',
+          targetVersion: '4.2.0',
+          updateAvailable: true,
+          downloading: updating === language,
+          progress: updating === language ? 40 : 0,
+          error: null,
+        }));
+      return original(command, args);
+    };
+  });
+  const english = page.getByRole('button', { name: '更新英文识别数据' });
+  const chinese = page.getByRole('button', { name: '更新简体中文识别数据' });
+  await expect(english).toBeVisible();
+  await expect(chinese).toBeVisible();
+  await expect(page.getByText(/版本：4.1.0（已下载），可更新至 4.2.0。/)).toHaveCount(2);
+  await page.screenshot({ path: testInfo.outputPath('ocr-updates.png') });
+  await english.click();
+  await expect(page.getByText('下载中…40%')).toHaveCount(1);
+  await expect(english).toHaveCount(0);
+  await expect(chinese).toBeVisible();
+  await expect(page.getByRole('switch', { name: '英文识别' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(page.getByRole('switch', { name: '简体中文识别' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
 });
 
 test('downloads and cancels OCR languages independently', async ({ page }, testInfo) => {

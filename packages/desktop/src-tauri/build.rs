@@ -69,6 +69,7 @@ fn main() {
             "management_audiveris_update",
             "management_audiveris_languages_status",
             "management_audiveris_language_set_enabled",
+            "management_audiveris_language_update",
             "management_autostart_set",
             "management_storage_status",
             "management_storage_cleanup",
