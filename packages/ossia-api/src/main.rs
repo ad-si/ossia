@@ -1,9 +1,9 @@
 use clap::{Parser, Subcommand};
-use ossia_omr::Config;
+use ossia_api::Config;
 use std::path::PathBuf;
 
 #[derive(Parser)]
-#[command(name = "ossia-omr", version, about = "Remote Audiveris OMR service")]
+#[command(name = "ossia-api", version, about = "Ossia model API service")]
 struct Args {
     #[command(subcommand)]
     command: Command,
@@ -26,13 +26,13 @@ async fn main() {
         Command::Serve { home, listen } => {
             let config = Config::discover(home, listen);
             match config {
-                Ok(config) => ossia_omr::serve(config).await,
+                Ok(config) => ossia_api::serve(config).await,
                 Err(error) => Err(error),
             }
         }
     };
     if let Err(error) = result {
-        println!("ossia-omr: {}", error.message);
+        println!("ossia-api: {}", error.message);
         std::process::exit(1);
     }
 }

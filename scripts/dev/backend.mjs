@@ -32,12 +32,13 @@ const watchRoots = [
   'packages/ossia-library',
   'packages/ossia-backend',
   'packages/ossia-integrations',
-  'packages/ossia-omr',
+  'packages/ossia-api',
+  'packages/ossia-recognition',
   'packages/desktop/src-tauri',
 ];
 const watchedPatterns = [
   /^Cargo\.(?:toml|lock)$/,
-  /^packages\/ossia-(?:types|score|engine|library|backend|omr)\/(?:Cargo\.toml|build\.rs|src(?:\/|$))/,
+  /^packages\/ossia-(?:types|score|engine|library|backend|api|recognition)\/(?:Cargo\.toml|build\.rs|src(?:\/|$))/,
   /^packages\/ossia-(?:backend|integrations)\/resources(?:\/|$)/,
   /^packages\/ossia-integrations\/(?:Cargo\.toml|build\.rs|src(?:\/|$))/,
   /^packages\/desktop\/src-tauri\/(?:Cargo\.toml|build\.rs|src(?:\/|$)|capabilities(?:\/|$)|tauri[^/]*\.json$)/,

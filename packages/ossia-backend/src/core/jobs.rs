@@ -97,11 +97,18 @@ impl Runtime {
             state.pending = retained;
         }
         let timeout = job_timeout(&work);
+        let mut context = RunContext::new(timeout);
+        if let Work::Import(args) = &work {
+            context.model_service.clone_from(&args.model_service);
+            context
+                .model_service_config
+                .clone_from(&args.model_service_config);
+        }
         state.pending.push_back(Pending {
             job: job.clone(),
             work,
             preview,
-            context: RunContext::new(timeout),
+            context,
             request_id: crate::diagnostics::request_id(),
         });
         crate::diagnostics::event(
@@ -182,6 +189,21 @@ impl Runtime {
             .ok_or_else(|| {
                 invalid("import format is required when it cannot be inferred from the path")
             })?;
+        let model_service = if format.is_omr() {
+            Some(omr::select(
+                self.library.home(),
+                args.model_service.as_deref(),
+            )?)
+        } else {
+            if args.model_service.is_some() {
+                return Err(invalid("modelService requires a recognition input"));
+            }
+            None
+        };
+        let model_service_config = match model_service.as_deref() {
+            Some(service) => omr::fingerprint(self.library.home(), service)?,
+            None => None,
+        };
         let title = args
             .title
             .filter(|title| !title.is_empty())
@@ -200,6 +222,8 @@ impl Runtime {
         let job = self.enqueue(
             job,
             Work::Import(ImportWork {
+                model_service,
+                model_service_config,
                 title,
                 format,
                 author,

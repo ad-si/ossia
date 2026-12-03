@@ -444,6 +444,7 @@ async fn list_defaults_to_twenty_items() {
             .runtime
             .import(
                 ImportArgs {
+                    model_service: None,
                     title: Some(format!("extra-{index}")),
                     format: Some(InputFormat::Ly),
                     path: format!("extra-{index}.ly"),
@@ -491,6 +492,7 @@ async fn import_infers_path_metadata_and_can_wait_for_completion() {
         .runtime
         .import(
             ImportArgs {
+                model_service: None,
                 title: None,
                 format: None,
                 path: input.to_string_lossy().into_owned(),
@@ -532,6 +534,7 @@ async fn convert_and_import_share_the_playback_confirmation() {
     assert_eq!(report.status, ImportStatus::NeedsConfirmation);
     assert!(report.playback_error.is_some());
     let args = ImportArgs {
+        model_service: None,
         title: None,
         format: None,
         path: path.to_string_lossy().into_owned(),
@@ -616,6 +619,7 @@ async fn layout_reports_page_structure_from_a_completed_job() {
         .runtime
         .import(
             ImportArgs {
+                model_service: None,
                 title: Some("layout".into()),
                 format: Some(InputFormat::Ly),
                 path: String::new(),
@@ -638,5 +642,51 @@ async fn layout_reports_page_structure_from_a_completed_job() {
         layout.pages[0].capability,
         LocationCapability::Measure
     ));
+    f.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn model_service_is_required_and_playback_confirmation_is_bound_to_it() {
+    let f = Fixture::new(true).await;
+    f.engine
+        .midi
+        .store(false, std::sync::atomic::Ordering::Release);
+    let preferences = UiPreferences {
+        audiveris_enabled: true,
+        ossia_omr_enabled: Some(true),
+        ossia_omr_provider: OssiaOmrProvider::Ossia,
+        ossia_omr_token: Some("test-token".into()),
+        ..UiPreferences::default()
+    };
+    preferences::save(f.root.path(), &preferences).unwrap();
+    let path = f.root.path().join("score.pdf");
+    fs::write(&path, SOURCE).unwrap();
+    let input = path.to_string_lossy();
+    let error = ipc::dispatch(&f.runtime, "convert", json!({"path":input})).unwrap_err();
+    assert_eq!(error.detail.unwrap()["reason"], "model-service-required");
+    let report: ImportReport = serde_json::from_value(
+        ipc::dispatch(
+            &f.runtime,
+            "convert",
+            json!({"path":input,"modelService":"audiveris"}),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(report.status, ImportStatus::NeedsConfirmation);
+    let args = ImportArgs {
+        model_service: Some("ossia".into()),
+        title: None,
+        format: None,
+        path: input.into_owned(),
+        confirmation: report.confirmation,
+        author: None,
+        expect: None,
+        reference: None,
+        wait_ms: Some(5_000),
+    };
+    let job = f.runtime.import(args, SOURCE.to_vec()).unwrap();
+    assert_eq!(job.state, JobState::Error);
+    assert_eq!(job.error.unwrap().code, ErrorCode::Conflict);
     f.finish().await;
 }

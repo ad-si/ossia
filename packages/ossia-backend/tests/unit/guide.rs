@@ -149,22 +149,15 @@ fn guide_lists_import_inputs_and_limits() {
 }
 
 #[test]
-fn guide_documents_remote_omr_configuration() {
+fn guide_documents_model_service_selection() {
     for required in [
-        "Settings → General → Score recognition",
-        "MCP and",
-        "CLI do not expose a settings command",
-        "**Ossia OMR**",
-        "**Access key** (访问密钥)",
-        "`OSSIA_OMR_TOKEN`",
-        "`Remote OMR token is not configured`",
-        "`Custom remote OMR URL is not configured`",
-        "Remote OMR is optional",
-        "do not silently fall back to visual transcription",
-        "`omr-not-configured`",
-        "`omr-configuration-invalid`",
-        "transcribe the\nmusic into a self-contained LilyPond file",
-        "edit `preferences.json` directly",
+        "ossia_model_services",
+        "model-services",
+        "modelService",
+        "enabled it is selected automatically",
+        "remote service uploads",
+        "omr-not-configured",
+        "Do not probe the endpoint with a guessed key",
     ] {
         assert!(all_guide_text().contains(required), "{required}");
     }

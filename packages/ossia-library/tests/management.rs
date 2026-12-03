@@ -18,6 +18,7 @@ impl EngineBackend for TestEngine {
     ) -> Result<ImportReport> {
         context.check()?;
         Ok(ImportReport {
+            model_service: None,
             status: ImportStatus::Clean,
             input_hash: ContentHash::of(input),
             engine_build_id: self.build_id().into(),

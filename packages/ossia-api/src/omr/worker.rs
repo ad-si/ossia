@@ -1,4 +1,5 @@
-use super::{process, queue::Queue, xml, CancelSignal};
+use super::{process, queue::Queue, CancelSignal};
+use ossia_recognition::audiveris;
 use ossia_types::{AppError, Diagnostic, ErrorCode, JobId, JobState};
 use std::{
     collections::HashMap,
@@ -25,7 +26,7 @@ pub(crate) fn spawn(
                     continue;
                 }
                 Err(error) => {
-                    println!("ossia-omr queue error: {}", error.message);
+                    println!("ossia-api OMR queue error: {}", error.message);
                     thread::sleep(Duration::from_secs(1));
                     continue;
                 }
@@ -41,43 +42,37 @@ pub(crate) fn spawn(
             {
                 cancel.store(true, Ordering::Release);
             }
-            let result = process::run(
+            let result = audiveris::transcribe(
                 &queue.job_dir(record.job_id),
                 &queue.input_path(&record),
                 &process,
-                &cancel,
+                &|| {
+                    if cancel.load(Ordering::Acquire) {
+                        Err(AppError::new(ErrorCode::Cancelled, "OMR job cancelled"))
+                    } else {
+                        Ok(())
+                    }
+                },
+                &|| {
+                    let _ = queue.set_phase(record.job_id, "validating");
+                },
             );
             if stop.load(Ordering::Acquire) {
                 break;
             }
-            let _ = queue.set_phase(record.job_id, "validating");
             match result {
-                Ok(diagnostics) => match xml::collect(&queue.output_dir(record.job_id)) {
-                    Ok(output) => {
-                        if let Err(error) = queue.finish(
-                            record.job_id,
-                            JobState::Done,
-                            "finished",
-                            Some(output.output_hash),
-                            &diagnostics,
-                            None,
-                        ) {
-                            println!("ossia-omr queue error: {}", error.message);
-                        }
+                Ok((output, diagnostics)) => {
+                    if let Err(error) = queue.finish(
+                        record.job_id,
+                        JobState::Done,
+                        "finished",
+                        Some(output.output_hash),
+                        &diagnostics,
+                        None,
+                    ) {
+                        println!("ossia-api OMR queue error: {}", error.message);
                     }
-                    Err(error) => {
-                        if let Err(error) = queue.finish(
-                            record.job_id,
-                            JobState::Error,
-                            "finished",
-                            None,
-                            &diagnostics,
-                            Some(&error),
-                        ) {
-                            println!("ossia-omr queue error: {}", error.message);
-                        }
-                    }
-                },
+                }
                 Err(error) if error.code == ErrorCode::Cancelled => {
                     let _ = queue.finish(
                         record.job_id,
@@ -98,7 +93,7 @@ pub(crate) fn spawn(
                         &diagnostics,
                         Some(&error),
                     ) {
-                        println!("ossia-omr queue error: {}", error.message);
+                        println!("ossia-api OMR queue error: {}", error.message);
                     }
                 }
             }
@@ -107,7 +102,7 @@ pub(crate) fn spawn(
                 .expect("OMR cancellation map poisoned")
                 .remove(&record.job_id);
             if let Err(error) = queue.prune_terminal() {
-                println!("ossia-omr cleanup error: {}", error.message);
+                println!("ossia-api OMR cleanup error: {}", error.message);
             }
         }
     })
@@ -125,8 +120,8 @@ fn error_diagnostics(error: &AppError) -> Vec<Diagnostic> {
 
 #[cfg(all(test, unix))]
 mod tests {
+    use super::super::{process::ProcessConfig, queue::Queue};
     use super::*;
-    use crate::{process::ProcessConfig, queue::Queue};
     use ossia_types::{ContentHash, OmrSourceFormat};
     use std::{fs, os::unix::fs::PermissionsExt, path::PathBuf, time::Instant};
 
@@ -161,6 +156,7 @@ mod tests {
                 languages: vec!["eng".into()],
                 max_job_seconds: 10,
                 log_limit_bytes: 1024 * 1024,
+                temporary_log: false,
             },
             cancels,
             stop.clone(),

@@ -149,6 +149,7 @@ async fn import_scores(runtime: &Runtime, scores: &[StarterScore]) -> Result<()>
         }
         let job = runtime.import(
             ImportArgs {
+                model_service: None,
                 title: Some(score.title.clone()),
                 format: Some(score.format),
                 path: score.file.clone(),

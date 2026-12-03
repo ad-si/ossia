@@ -101,6 +101,7 @@ impl EngineBackend for Engine {
         let source = String::from_utf8(input.to_vec())
             .map_err(|e| AppError::new(ErrorCode::InvalidEncoding, e.to_string()))?;
         Ok(ImportReport {
+            model_service: None,
             status: ImportStatus::Clean,
             input_hash: ContentHash::of(input),
             engine_build_id: self.build_id().into(),

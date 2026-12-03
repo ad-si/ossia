@@ -1,13 +1,11 @@
 mod api;
-mod config;
-mod formats;
-mod process;
+use crate::Config;
+use ossia_recognition::audiveris::process;
+use ossia_recognition::formats;
 mod queue;
 mod worker;
-mod xml;
 
-pub use config::Config;
-use ossia_types::{AppError, ErrorCode, JobId, OmrCapabilities, OmrJob};
+use ossia_types::{AppError, JobId, OmrCapabilities, OmrJob};
 use queue::Queue;
 use std::{
     collections::HashMap,
@@ -46,7 +44,7 @@ impl Service {
     }
 }
 
-pub async fn serve(config: Config) -> Result<()> {
+pub(crate) fn start(config: &Config) -> Result<Running> {
     config.prepare()?;
     let queue = Queue::open(&config.home)?;
     queue.recover_interrupted(&config.audiveris_version)?;
@@ -76,6 +74,7 @@ pub async fn serve(config: Config) -> Result<()> {
             languages: config.languages.clone(),
             max_job_seconds: config.max_job_seconds,
             log_limit_bytes: config.log_limit_bytes,
+            temporary_log: false,
         },
     };
     let stop = Arc::new(AtomicBool::new(false));
@@ -86,51 +85,29 @@ pub async fn serve(config: Config) -> Result<()> {
         stop.clone(),
     );
     let app = api::router(service.clone());
-    let listener = tokio::net::TcpListener::bind(config.listen)
-        .await
-        .map_err(|error| {
-            AppError::new(
-                ErrorCode::RuntimeUnavailable,
-                format!("cannot bind {}: {error}", config.listen),
-            )
-        })?;
-    println!("Installed OCR languages: {}", config.languages.join(","));
-    println!(
-        "ossia-omr {} listening on {} (Audiveris {})",
-        env!("CARGO_PKG_VERSION"),
-        config.listen,
-        config.audiveris_version
-    );
-    let result = axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown_signal())
-        .await;
-    stop.store(true, Ordering::Release);
-    if let Ok(cancels) = service.cancels.lock() {
-        for cancel in cancels.values() {
-            cancel.store(true, Ordering::Release);
-        }
-    }
-    let _ = worker.join();
-    result.map_err(|error| {
-        AppError::new(
-            ErrorCode::RuntimeUnavailable,
-            format!("OMR HTTP service failed: {error}"),
-        )
+    Ok(Running {
+        app,
+        service,
+        stop,
+        worker,
     })
 }
 
-async fn shutdown_signal() {
-    #[cfg(unix)]
-    {
-        use tokio::signal::unix::{signal, SignalKind};
-        let mut terminate = signal(SignalKind::terminate()).expect("install SIGTERM handler");
-        tokio::select! {
-            _ = tokio::signal::ctrl_c() => {}
-            _ = terminate.recv() => {}
+pub(crate) struct Running {
+    pub app: axum::Router,
+    service: Service,
+    stop: Arc<AtomicBool>,
+    worker: std::thread::JoinHandle<()>,
+}
+
+impl Running {
+    pub fn stop(self) {
+        self.stop.store(true, Ordering::Release);
+        if let Ok(cancels) = self.service.cancels.lock() {
+            for cancel in cancels.values() {
+                cancel.store(true, Ordering::Release);
+            }
         }
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = tokio::signal::ctrl_c().await;
+        let _ = self.worker.join();
     }
 }

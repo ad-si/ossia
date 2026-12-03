@@ -51,6 +51,7 @@ impl EngineBackend for TestEngine {
             })
         };
         Ok(ImportReport {
+            model_service: None,
             status: if refused {
                 ImportStatus::Refused
             } else if loss {

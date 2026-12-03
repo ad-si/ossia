@@ -199,6 +199,7 @@ impl Library {
                 &serde_json::to_vec(&(
                     &report.input_hash,
                     &report.engine_build_id,
+                    &context.model_service,
                     &report.source_hash,
                     &report.losses,
                     error,

@@ -270,6 +270,10 @@ impl Runtime {
         self.emit_locked(&mut self.state(), kind, document, hash, payload);
     }
 
+    pub(crate) fn model_services(&self) -> Result<Vec<omr::services::ModelService>> {
+        omr::list(self.library.home())
+    }
+
     /// Run native conversion for inspection without publishing a document.
     pub fn convert(&self, args: ConvertArgs, bytes: Vec<u8>) -> Result<ImportReport> {
         self.available()?;
@@ -277,11 +281,23 @@ impl Runtime {
             .format
             .or_else(|| input_format_from_path(&args.path))
             .ok_or_else(|| invalid("convert format is required when it cannot be inferred"))?;
-        let context = if format.is_omr() {
+        let mut context = if format.is_omr() {
             RunContext::new(std::time::Duration::from_secs(30 * 60))
         } else {
             RunContext::default()
         };
+        if format.is_omr() {
+            context.model_service = Some(omr::select(
+                self.library.home(),
+                args.model_service.as_deref(),
+            )?);
+            context.model_service_config = omr::fingerprint(
+                self.library.home(),
+                context.model_service.as_deref().expect("selected service"),
+            )?;
+        } else if args.model_service.is_some() {
+            return Err(invalid("modelService requires a recognition input"));
+        }
         let mut report = if args.migrate_lilypond {
             if format != InputFormat::Ly {
                 return Err(invalid("migrateLilypond requires LilyPond input"));
@@ -333,6 +349,7 @@ impl Runtime {
                             &serde_json::to_vec(&(
                                 &report.input_hash,
                                 &report.engine_build_id,
+                                &context.model_service,
                                 &report.source_hash,
                                 &report.losses,
                                 error,

@@ -304,7 +304,10 @@ pub struct ImportReport {
     pub status: ImportStatus,
     pub input_hash: ContentHash,
     pub engine_build_id: String,
-    /// Retained remote-OMR MusicXML for this conversion, when applicable.
+    /// Model service used for this conversion, when applicable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_service: Option<String>,
+    /// Retained recognition MusicXML for this conversion, when applicable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub omr_source: Option<String>,
     /// Converted candidate source when readable; status controls publication.

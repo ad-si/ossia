@@ -4,11 +4,11 @@ use quick_xml::{events::Event, Reader};
 use std::{fs, path::Path};
 
 #[derive(Debug)]
-pub(crate) struct ValidatedOutput {
+pub struct ValidatedOutput {
     pub output_hash: ContentHash,
 }
 
-pub(crate) fn collect(output: &Path) -> Result<ValidatedOutput> {
+pub fn collect(output: &Path) -> Result<ValidatedOutput> {
     let mut candidates = fs::read_dir(output)
         .map_err(storage)?
         .flatten()

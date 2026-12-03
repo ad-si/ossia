@@ -312,6 +312,10 @@ pub fn dispatch(runtime: &Runtime, method: &str, params: Value) -> Result<Value>
         "management-score-preview" => value(runtime.management_score_preview(decode(params)?)?),
         "management-archive-score" => value(runtime.management_archive_score(decode(params)?)?),
         "management-score-url" => value(runtime.management_score_url(decode(params)?)?),
+        "model_services" => {
+            let _: EmptyArgs = decode(params)?;
+            value(runtime.model_services()?)
+        }
         "list" => value(runtime.agent_list(decode(params)?)?),
         "update_metadata" => value(runtime.update_metadata(decode(params)?)?),
         "context" => value(runtime.agent_context(decode::<ContextArgs>(params)?.document_id)?),

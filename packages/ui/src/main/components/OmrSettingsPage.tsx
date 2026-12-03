@@ -279,7 +279,7 @@ export function OmrSettingsPage({
                       {t('omrServiceDescription')}{' '}
                       <a
                         className="omr-docs-link"
-                        href="https://github.com/micooz/ossia/blob/main/packages/ossia-omr/deploy/README.md"
+                        href="https://github.com/micooz/ossia/blob/main/packages/ossia-api/deploy/README.md"
                         target="_blank"
                         rel="noreferrer"
                         aria-label={t('omrSelfHostedDocs')}
@@ -288,7 +288,7 @@ export function OmrSettingsPage({
                           if (native) {
                             event.preventDefault();
                             void invoke('open_external_url', {
-                              url: 'https://github.com/micooz/ossia/blob/main/packages/ossia-omr/deploy/README.md',
+                              url: 'https://github.com/micooz/ossia/blob/main/packages/ossia-api/deploy/README.md',
                             }).catch((error) => notify(describe(error), 'error'));
                           }
                         }}

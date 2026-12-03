@@ -5,7 +5,7 @@ use std::collections::HashSet;
 const MAX_IMAGE_PIXELS: u64 = 100_000_000;
 const MAX_IMAGE_EDGE: u32 = 20_000;
 
-pub(crate) fn validate(
+pub fn validate(
     format: OmrSourceFormat,
     filename: Option<&str>,
     content_type: Option<&str>,
@@ -40,7 +40,7 @@ pub(crate) fn validate(
     }
 }
 
-pub(crate) fn mime_for(format: OmrSourceFormat) -> &'static str {
+pub fn mime_for(format: OmrSourceFormat) -> &'static str {
     match format {
         OmrSourceFormat::Pdf => "application/pdf",
         OmrSourceFormat::Png => "image/png",

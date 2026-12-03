@@ -35,6 +35,7 @@ operations. The entry is published in the data directory when Ossia starts.
 - CLI operation schemas: `ossia schema <command>`, or `schema <command>` through the published CLI.
 - Immutable version/job music evidence and measure filters: `ossia_evidence`.
 - Offline LilyPond syntax reference: `ossia_docs`.
+- List enabled model services: `ossia_model_services`.
 - Inspect or repair converted candidates without publishing: `ossia_convert`.
 - Library, title metadata, score creation, and import: `ossia_list`,
   `ossia_update_metadata`, `ossia_import`.

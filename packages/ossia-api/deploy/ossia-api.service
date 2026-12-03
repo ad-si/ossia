@@ -1,14 +1,14 @@
 [Unit]
-Description=Ossia remote Audiveris OMR service
+Description=Ossia model API service
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=ossia-omr
-Group=ossia-omr
-EnvironmentFile=/etc/ossia-omr.env
-ExecStart=/usr/local/bin/ossia-omr serve
+User=ossia-api
+Group=ossia-api
+EnvironmentFile=/etc/ossia-api.env
+ExecStart=/usr/local/bin/ossia-api serve
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=20
@@ -19,7 +19,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/ossia-omr
+ReadWritePaths=/var/lib/ossia-api
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true

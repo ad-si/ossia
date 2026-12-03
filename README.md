@@ -170,7 +170,7 @@ Yes. You can configure an optical music recognition (OMR) service under **Settin
 
 OMR is optional. Without it, your agent may still be able to recognize a score when using a capable model.
 
-> To run your own service, see the [Ossia OMR self-hosting guide](packages/ossia-omr/deploy/README.md).
+> To run your own service, see the [Ossia API self-hosting guide](packages/ossia-api/deploy/README.md).
 
 ### Can Ossia transcribe audio?
 

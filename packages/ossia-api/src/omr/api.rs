@@ -1,4 +1,5 @@
-use super::{config::MAX_MULTIPART_BYTES, formats, Service};
+use super::{formats, Service};
+use crate::config::MAX_MULTIPART_BYTES;
 use axum::{
     extract::{DefaultBodyLimit, FromRequest, Multipart, Request, State},
     http::{header, HeaderMap, HeaderValue, StatusCode},
@@ -13,6 +14,11 @@ use serde_json::json;
 
 pub(crate) fn router(service: Service) -> Router {
     let protected = Router::new()
+        .route("/v1/omr/capabilities", get(capabilities))
+        .route("/v1/omr/jobs", post(submit))
+        .route("/v1/omr/jobs/{id}", get(job))
+        .route("/v1/omr/jobs/{id}/result", get(result))
+        .route("/v1/omr/jobs/{id}/cancel", post(cancel))
         .route("/v1/capabilities", get(capabilities))
         .route("/v1/jobs", post(submit))
         .route("/v1/jobs/{id}", get(job))
@@ -20,12 +26,6 @@ pub(crate) fn router(service: Service) -> Router {
         .route("/v1/jobs/{id}/cancel", post(cancel))
         .route_layer(middleware::from_fn_with_state(service.clone(), authorize));
     Router::new()
-        .route(
-            "/v1/health",
-            get(|| async {
-                Json(json!({"ok": true, "serviceVersion": env!("CARGO_PKG_VERSION")}))
-            }),
-        )
         .merge(protected)
         .layer(DefaultBodyLimit::max(MAX_MULTIPART_BYTES))
         .with_state(service)
@@ -223,9 +223,8 @@ fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::{process::ProcessConfig, queue::Queue};
     use super::*;
-    use crate::process::ProcessConfig;
-    use crate::queue::Queue;
     use reqwest::multipart::{Form, Part};
     use std::{
         collections::HashMap,
@@ -261,12 +260,13 @@ mod tests {
                 languages: vec!["eng".into()],
                 max_job_seconds: 1800,
                 log_limit_bytes: 16 * 1024 * 1024,
+                temporary_log: false,
             },
         };
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let server = tokio::spawn(async move {
-            let _ = axum::serve(listener, router(service)).await;
+            let _ = axum::serve(listener, crate::router(router(service))).await;
         });
         let client = reqwest::Client::new();
         assert!(client
@@ -318,6 +318,79 @@ mod tests {
         assert_eq!(job.state, JobState::Queued);
         assert_eq!(job.queue_position, Some(0));
         assert_eq!(job.audiveris_version.as_deref(), Some("5.11.0"));
+        assert_eq!(
+            client
+                .get(format!("http://{address}/v1/omr/capabilities"))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::UNAUTHORIZED
+        );
+        let namespaced: OmrJob = client
+            .get(format!("http://{address}/v1/omr/jobs/{}", job.job_id))
+            .bearer_auth("test-token")
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(namespaced.job_id, job.job_id);
+        assert_eq!(namespaced.state, job.state);
+        let named_capabilities: OmrCapabilities = client
+            .get(format!("http://{address}/v1/omr/capabilities"))
+            .bearer_auth("test-token")
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(named_capabilities, capabilities);
+        let named_form = Form::new()
+            .text("metadata", r#"{"sourceFormat":"png"}"#)
+            .part(
+                "file",
+                Part::bytes(png(1, 1))
+                    .file_name("input.png")
+                    .mime_str("image/png")
+                    .unwrap(),
+            );
+        let second: OmrJob = client
+            .post(format!("http://{address}/v1/omr/jobs"))
+            .bearer_auth("test-token")
+            .multipart(named_form)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(second.queue_position, Some(1));
+        let legacy: OmrJob = client
+            .get(format!("http://{address}/v1/jobs/{}", second.job_id))
+            .bearer_auth("test-token")
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(legacy.job_id, second.job_id);
+        let cancelled: OmrJob = client
+            .post(format!(
+                "http://{address}/v1/omr/jobs/{}/cancel",
+                job.job_id
+            ))
+            .bearer_auth("test-token")
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(cancelled.state, JobState::Cancelled);
         server.abort();
     }
 

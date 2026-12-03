@@ -3231,6 +3231,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "ossia-api"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "clap",
+ "ossia-recognition",
+ "ossia-types",
+ "reqwest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "ossia-backend"
 version = "0.1.0"
 dependencies = [
@@ -3249,6 +3265,7 @@ dependencies = [
  "ossia-engine",
  "ossia-integrations",
  "ossia-library",
+ "ossia-recognition",
  "ossia-score",
  "ossia-types",
  "percent-encoding",
@@ -3355,20 +3372,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "ossia-omr"
+name = "ossia-recognition"
 version = "0.1.0"
 dependencies = [
- "axum",
- "clap",
  "libc",
  "ossia-types",
  "quick-xml",
- "reqwest",
- "rusqlite",
- "serde",
  "serde_json",
  "tempfile",
- "tokio",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

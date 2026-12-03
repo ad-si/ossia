@@ -47,18 +47,21 @@ impl fmt::Debug for Config {
 impl Config {
     pub fn discover(home: Option<PathBuf>, listen: Option<String>) -> Result<Self> {
         let home = home
-            .or_else(|| std::env::var_os("OSSIA_OMR_HOME").map(PathBuf::from))
-            .unwrap_or_else(|| PathBuf::from("/var/lib/ossia-omr"));
+            .or_else(|| env_value("OSSIA_API_HOME", "OSSIA_OMR_HOME").map(PathBuf::from))
+            .unwrap_or_else(|| PathBuf::from("/var/lib/ossia-api"));
         if !home.is_absolute() {
-            return Err(invalid("OSSIA_OMR_HOME must be absolute"));
+            return Err(invalid("OSSIA_API_HOME must be absolute"));
         }
         let listen = listen
-            .or_else(|| std::env::var("OSSIA_OMR_LISTEN").ok())
+            .or_else(|| {
+                env_value("OSSIA_API_LISTEN", "OSSIA_OMR_LISTEN").and_then(|v| v.into_string().ok())
+            })
             .unwrap_or_else(|| "127.0.0.1:3212".into())
             .parse()
-            .map_err(|_| invalid("OSSIA_OMR_LISTEN must be an IP socket address"))?;
-        let token = std::env::var("OSSIA_OMR_TOKEN")
-            .map_err(|_| AppError::new(ErrorCode::Unauthorized, "OSSIA_OMR_TOKEN is required"))?;
+            .map_err(|_| invalid("OSSIA_API_LISTEN must be an IP socket address"))?;
+        let token = env_value("OSSIA_API_TOKEN", "OSSIA_OMR_TOKEN")
+            .and_then(|v| v.into_string().ok())
+            .ok_or_else(|| AppError::new(ErrorCode::Unauthorized, "OSSIA_API_TOKEN is required"))?;
         validate_token(&token)?;
         let audiveris_bin = std::env::var_os("AUDIVERIS_BIN")
             .map(PathBuf::from)
@@ -104,6 +107,10 @@ impl Config {
     }
 }
 
+fn env_value(current: &str, legacy: &str) -> Option<std::ffi::OsString> {
+    std::env::var_os(current).or_else(|| std::env::var_os(legacy))
+}
+
 fn invalid(message: impl Into<String>) -> AppError {
     AppError::invalid(message)
 }
@@ -121,7 +128,7 @@ fn validate_token(token: &str) -> Result<()> {
     {
         return Err(AppError::new(
             ErrorCode::Unauthorized,
-            "OSSIA_OMR_TOKEN must be a non-empty single-line bearer token",
+            "OSSIA_API_TOKEN must be a non-empty single-line bearer token",
         ));
     }
     Ok(())
@@ -266,6 +273,21 @@ fn parse_mebibytes(value: &str) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn current_environment_setting_takes_precedence_over_legacy() {
+        const CURRENT: &str = "OSSIA_API_TEST_CURRENT_SETTING";
+        const LEGACY: &str = "OSSIA_API_TEST_LEGACY_SETTING";
+        std::env::remove_var(CURRENT);
+        std::env::set_var(LEGACY, "legacy");
+        assert_eq!(env_value(CURRENT, LEGACY).unwrap(), "legacy");
+        std::env::set_var(CURRENT, "current");
+        assert_eq!(env_value(CURRENT, LEGACY).unwrap(), "current");
+        std::env::set_var(CURRENT, "");
+        assert_eq!(env_value(CURRENT, LEGACY).unwrap(), "");
+        std::env::remove_var(CURRENT);
+        std::env::remove_var(LEGACY);
+    }
 
     #[test]
     fn token_rejects_line_breaks() {

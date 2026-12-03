@@ -456,6 +456,7 @@ impl Engine {
             Err(reason) => (None, Some(reason)),
         };
         Ok(ImportReport {
+            model_service: None,
             status,
             input_hash,
             engine_build_id: self.build_id().into(),

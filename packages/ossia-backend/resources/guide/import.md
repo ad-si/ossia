@@ -27,13 +27,13 @@ file must be at most 128 MiB. `format` is optional and is otherwise inferred
 from the extension. `title` defaults from the filename and `author` defaults to
 `"Ossia"`.
 
-| Input                                            | Handling                                                                                                                                                                                                                    |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.ly`                                            | UTF-8 LilyPond source; imported directly.                                                                                                                                                                                   |
-| `.musicxml`, `.xml`                              | MusicXML converted locally by `musicxml2ly`.                                                                                                                                                                                |
-| `.mxl`                                           | Compressed MusicXML converted locally; the archive must contain exactly one rootfile in `META-INF/container.xml`.                                                                                                           |
-| `.mid`, `.midi`                                  | MIDI converted locally by `midi2ly`.                                                                                                                                                                                        |
-| `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff` | `ossia_import` and `ossia_convert` use the configured remote OMR service. Without one, follow the visual transcription workflow below. The service may take up to 30 minutes and must return exactly one MusicXML movement. |
+| Input                                            | Handling                                                                                                                                                                                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `.ly`                                            | UTF-8 LilyPond source; imported directly.                                                                                                                                                                                      |
+| `.musicxml`, `.xml`                              | MusicXML converted locally by `musicxml2ly`.                                                                                                                                                                                   |
+| `.mxl`                                           | Compressed MusicXML converted locally; the archive must contain exactly one rootfile in `META-INF/container.xml`.                                                                                                              |
+| `.mid`, `.midi`                                  | MIDI converted locally by `midi2ly`.                                                                                                                                                                                           |
+| `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff` | `ossia_import` and `ossia_convert` use an enabled score recognition service. Without one, follow the visual transcription workflow below. Recognition may take up to 30 minutes and must return exactly one MusicXML movement. |
 
 `waitMs` is limited to 30 seconds. Poll `ossia_job` for long OMR work.
 
@@ -67,7 +67,7 @@ anchors and checks MIDI. An SVG failure returns `status: "refused"` and adds the
 `blocking`; `source` is present only when `includeSource` is true. Pass
 `verifyRender: false` only for fast inspection.
 A failed import keeps the converted source and format errors under `error.detail`.
-OMR transcriptions are retained under `imports/omr/<inputHash>.musicxml` and
+OMR transcriptions are retained under `imports/omr/` by input, service and result hash and
 reported as `omrSource`. Audiveris page layout and breaks are not copied into
 the converted source.
 A null report `measures` count means unavailable; read `measureCountReason`.
@@ -81,50 +81,53 @@ reference.
 
 ## Image and PDF recognition
 
-Remote OMR is optional. When the user has not configured a service, inspect the
-image or render the PDF pages as images with available tools, transcribe the
-music into a self-contained LilyPond file, and follow the score creation workflow
-in [Create and edit](editing.md). Compare the rendered result with the input,
-check musical evidence where possible, and report uncertain or unreadable details;
-do not claim that compilation proves transcription fidelity. If the available
-tools cannot inspect the input, explain the limitation and ask for a usable image
-or other source format.
+Score recognition is optional. Call `ossia_model_services` (CLI: `ossia
+model-services`) to list enabled services, their capabilities, location, and
+configuration status. Each capability lists its supported formats; local
+recognition also lists its installed and enabled OCR languages. `ready` means the
+executable is installed or remote settings are complete; it does not establish
+that a service actually works.
 
-When a service is configured, use `ossia_import` or `ossia_convert` for the
-original PDF or image. If a field is missing, the service is unreachable, or
-another service error occurs, tell the user what failed and how to address it;
-do not silently fall back to visual transcription. Once the user has fixed the
-problem, retry the original import.
+For PDF or image inputs, use `ossia_convert` to inspect a candidate and
+`ossia_import` to create a score. When exactly one score recognition service is
+enabled it is selected automatically; when multiple are enabled, pass the chosen
+service's `id` as `modelService`. Honor an explicit user choice or restriction.
+A remote service uploads the original input: clearly tell the user before using
+it. Use the same service when retrying a confirmation.
 
-If the original PDF or image import or conversion returns
-`omr-not-configured`, remote OMR is disabled: use the visual transcription
-workflow above without asking the user to configure a service. An
-`omr-configuration-invalid` error means OMR is enabled but a field is missing or
-invalid. `Remote OMR token is not configured` identifies a missing key, and
-`Custom remote OMR URL is not configured` identifies a missing custom address.
-For these errors or a connection or authentication failure, tell the user how
-to fix the service and retry after they do so.
+Compare the candidate with the original image or PDF, including notes, rhythm,
+voices and markings. If the result is unusable or materially inaccurate, try
+other enabled, ready services that support the input, unless the user restricted
+the service choice. Use `ossia_convert` with each service's `modelService` and
+`includeSource: true` to compare candidates before importing; do not assume a clean conversion proves
+recognition accuracy. Select the best candidate, import it, then compare the
+result with the original and correct remaining errors through the editing
+workflow. Report uncertain or unreadable passages and any uncorrected errors.
 
-To configure or fix a service, open the Ossia desktop app under
-**Settings → General → Score recognition**; MCP and
-CLI do not expose a settings command. A missing-token error calls for the
-selected service’s access key; a missing-URL error calls for its service
-address. For connection or authentication failures, ask the user to check the
-service address, availability and matching key. Settings apply to the next
-import without restarting the backend.
+If a service fails, report the failure and its remedy; do not silently switch.
+Other eligible services may still be tried, subject to the user’s choice and the
+remote upload notice. If a queued remote service's address or key changes, the
+operation fails and must be submitted again.
 
-Enable **Use online recognition** before choosing a service.
+If the input returns `omr-not-configured`, inspect the image or render the PDF
+pages as images with available tools, transcribe the music into a self-contained
+LilyPond file, and follow [Create and edit](editing.md). Compare the rendered
+result with the input and report uncertain details. If tools cannot inspect the
+input, explain the limitation and request a usable source.
 
-1. For the built-in service, select **Ossia OMR** and leave the service address
-   blank. Enter the **Access key** (访问密钥), then select **Save**. A masked key
-   confirms that it was stored; there is no sign-in or connection-test button.
-2. For a self-hosted service, select **Custom**, enter its base URL and bearer
-   token, then select **Save**. The URL must use HTTPS (HTTP is accepted only
-   for loopback), with no query, fragment or trailing slash. Its access key is
-   the value configured on that service as `OSSIA_OMR_TOKEN`.
+An enabled but uninstalled or misconfigured service, a missing language model,
+a connection failure, or a recognition error should be reported with its
+remedy. Local Audiveris can recognize notation without OCR language models,
+but lyrics and other text may be missing. Configure services in the desktop app
+under **Model services → Score recognition**; MCP and CLI do not change settings.
+Settings apply to subsequent operations without restarting the backend.
+
+For online recognition, select **Ossia OMR** or **Custom** in that page. Enter
+its access key; a custom service also requires its HTTPS base URL (HTTP is
+accepted for loopback). Do not ask the user to send an access key in chat or on
+a command line.
 
 The built-in and custom services store access keys separately; switching the
 service does not reuse the other service's key. Access keys are one-line
 secrets: do not ask the user to send one in chat or pass it on a command line.
-Do not suggest an authorization or login button, probe the endpoint with a
-guessed key, or edit `preferences.json` directly.
+Do not probe the endpoint with a guessed key or edit `preferences.json` directly.

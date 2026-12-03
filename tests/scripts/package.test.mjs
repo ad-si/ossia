@@ -148,7 +148,7 @@ test('private resources stay untracked and out of the source archive', () => {
   try {
     const privateFiles = ['.docs/private.md'];
     const publicFiles = [
-      'packages/ossia-omr/src/main.rs',
+      'packages/ossia-api/src/main.rs',
       'website/index.html',
       'packages/ossia-backend/src/lib.rs',
       'scripts/release/cos.mjs',
@@ -230,7 +230,8 @@ test(
     assert.ok(names.has('ossia-desktop'));
     assert.ok(names.has('tauri'));
     assert.ok(names.has('imagequant'));
-    assert.ok(!names.has('ossia-omr'));
+    assert.ok(names.has('ossia-recognition'));
+    assert.ok(!names.has('ossia-api'));
   },
 );
 

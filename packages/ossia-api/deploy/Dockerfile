@@ -7,4 +7,4 @@ RUN apt-get update \
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY packages/ ./packages/
-RUN cargo build --release -p ossia-omr --locked
+RUN cargo build --release -p ossia-api --locked

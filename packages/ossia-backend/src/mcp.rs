@@ -89,6 +89,7 @@ pub fn tools() -> Vec<Tool> {
             "ossia_status",
             "Inspect backend, engine, library, documentation, active jobs and the desktop updater's last check. update is null when unknown; checkedAt is Unix seconds and stale marks an outdated result. Returns AgentStatus.",
         ),
+        read_tool::<EmptyArgs>("ossia_model_services", "List enabled model services, their capabilities, location and configuration status. See the import guide for choosing a recognition service."),
         read_tool::<ListArgs>(
             "ossia_list",
             "List compact documents with limit/offset. Returns DocumentPage; does not load render or check history.",
@@ -283,6 +284,7 @@ mod tests {
             vec![
                 "ossia_guide",
                 "ossia_status",
+                "ossia_model_services",
                 "ossia_list",
                 "ossia_skills_list",
                 "ossia_skills_read",

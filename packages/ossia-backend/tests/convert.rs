@@ -7,6 +7,7 @@ use ossia_backend::*;
 async fn migration_uses_the_engine_and_keeps_the_original_unpublished() {
     let f = Fixture::new(false).await;
     let args = ConvertArgs {
+        model_service: None,
         path: "old.ly".into(),
         format: Some(InputFormat::Ly),
         verify_render: false,
@@ -18,6 +19,7 @@ async fn migration_uses_the_engine_and_keeps_the_original_unpublished() {
     assert!(report.source.unwrap().contains("2.26.0"));
     assert_eq!(f.runtime.library.document_count().unwrap(), 1);
     let args = ConvertArgs {
+        model_service: None,
         path: "input.mid".into(),
         format: Some(InputFormat::Midi),
         verify_render: false,
@@ -34,6 +36,7 @@ async fn migration_uses_the_engine_and_keeps_the_original_unpublished() {
 async fn convert_render_preflight_keeps_the_candidate_source() {
     let f = Fixture::new(false).await;
     let args = ConvertArgs {
+        model_service: None,
         path: "input.ly".into(),
         format: Some(InputFormat::Ly),
         verify_render: true,
@@ -52,6 +55,7 @@ async fn convert_render_preflight_keeps_the_candidate_source() {
         .runtime
         .convert(
             ConvertArgs {
+                model_service: None,
                 path: "input.ly".into(),
                 format: Some(InputFormat::Ly),
                 verify_render: false,
@@ -72,6 +76,7 @@ async fn convert_omits_source_unless_requested() {
         .runtime
         .convert(
             ConvertArgs {
+                model_service: None,
                 path: "input.ly".into(),
                 format: Some(InputFormat::Ly),
                 verify_render: false,

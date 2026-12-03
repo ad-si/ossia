@@ -29,6 +29,8 @@ pub(crate) enum OutputDestination {
 }
 
 pub(crate) struct ImportWork {
+    pub(super) model_service: Option<String>,
+    pub(super) model_service_config: Option<ContentHash>,
     pub(super) title: String,
     pub(super) format: InputFormat,
     pub(super) author: String,

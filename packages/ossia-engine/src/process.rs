@@ -26,6 +26,10 @@ impl Cancellation {
 #[derive(Clone)]
 pub struct RunContext {
     pub cancellation: Cancellation,
+    /// Selected model service for this operation.
+    pub model_service: Option<String>,
+    /// Fingerprint of the selected service configuration at submission.
+    pub model_service_config: Option<ossia_types::ContentHash>,
     /// Deadline for the entire operation, including cache lock waits and all passes.
     deadline: Instant,
     progress: Arc<Mutex<Option<(JobProgress, Instant)>>>,
@@ -34,6 +38,8 @@ impl RunContext {
     pub fn new(timeout: Duration) -> Self {
         Self {
             cancellation: Cancellation::default(),
+            model_service: None,
+            model_service_config: None,
             deadline: Instant::now() + timeout,
             progress: Arc::new(Mutex::new(None)),
         }

@@ -4,7 +4,7 @@ use crate::{OssiaOmrProvider, UiPreferences, OSSIA_OMR_URL};
 #[test]
 fn retains_omr_musicxml_by_input_hash() {
     let home = tempfile::tempdir().unwrap();
-    let path = retain_musicxml(home.path(), b"pdf", b"<score-partwise/>").unwrap();
+    let path = retain_musicxml(home.path(), b"pdf", b"<score-partwise/>", "audiveris").unwrap();
     assert!(path.starts_with(home.path().join("imports/omr")));
     assert_eq!(std::fs::read(path).unwrap(), b"<score-partwise/>");
 }
@@ -121,27 +121,128 @@ fn transcribe_reads_persisted_enabled_state_before_network_access() {
         ..UiPreferences::default()
     };
     crate::preferences::save(home.path(), &preferences).unwrap();
-    let error = super::transcribe(
-        home.path(),
-        OmrSourceFormat::Pdf,
-        b"%PDF",
-        &RunContext::default(),
-    )
-    .unwrap_err();
+    let mut context = RunContext::default();
+    context.model_service = Some("ossia".into());
+    context.model_service_config = super::fingerprint(home.path(), "ossia").unwrap();
+    let error =
+        super::transcribe(home.path(), OmrSourceFormat::Pdf, b"%PDF", &context).unwrap_err();
     assert_eq!(error.code, ErrorCode::OmrNotConfigured);
     preferences.ossia_omr_enabled = Some(true);
     preferences.ossia_omr_token = None;
     crate::preferences::save(home.path(), &preferences).unwrap();
-    let error = super::transcribe(
-        home.path(),
-        OmrSourceFormat::Pdf,
-        b"%PDF",
-        &RunContext::default(),
-    )
-    .unwrap_err();
+    let error =
+        super::transcribe(home.path(), OmrSourceFormat::Pdf, b"%PDF", &context).unwrap_err();
     assert_eq!(error.code, ErrorCode::OmrConfigurationInvalid);
     assert_eq!(
         serde_json::to_value(error).unwrap()["code"],
         "omr-configuration-invalid"
     );
+}
+
+#[test]
+fn selects_enabled_services_without_implicit_remote_fallback() {
+    use super::{list, select};
+    use crate::preferences;
+    let home = tempfile::tempdir().unwrap();
+    assert_eq!(
+        select(home.path(), None).unwrap_err().code,
+        crate::ErrorCode::OmrNotConfigured
+    );
+    let mut preferences = UiPreferences {
+        audiveris_enabled: true,
+        ..UiPreferences::default()
+    };
+    preferences::save(home.path(), &preferences).unwrap();
+    assert_eq!(select(home.path(), None).unwrap(), "audiveris");
+    preferences.ossia_omr_enabled = Some(true);
+    preferences.ossia_omr_provider = OssiaOmrProvider::Ossia;
+    preferences.ossia_omr_token = Some("secret-value".into());
+    preferences::save(home.path(), &preferences).unwrap();
+    let error = select(home.path(), None).unwrap_err();
+    assert_eq!(error.detail.unwrap()["reason"], "model-service-required");
+    assert_eq!(select(home.path(), Some("ossia")).unwrap(), "ossia");
+    assert_eq!(select(home.path(), Some("audiveris")).unwrap(), "audiveris");
+    assert!(select(home.path(), Some("custom")).is_err());
+    let services = serde_json::to_string(&list(home.path()).unwrap()).unwrap();
+    assert!(!services.contains("secret-value"));
+    assert!(services.contains("score_recognition"));
+}
+
+#[test]
+fn distinct_recognition_results_are_retained_independently() {
+    let home = tempfile::tempdir().unwrap();
+    let first = retain_musicxml(home.path(), b"pdf", b"<a/>", "audiveris").unwrap();
+    let second = retain_musicxml(home.path(), b"pdf", b"<b/>", "ossia").unwrap();
+    let third = retain_musicxml(home.path(), b"pdf", b"<c/>", "audiveris").unwrap();
+    assert_ne!(first, second);
+    assert_ne!(first, third);
+    assert_eq!(std::fs::read(first).unwrap(), b"<a/>");
+    assert_eq!(std::fs::read(second).unwrap(), b"<b/>");
+    assert_eq!(std::fs::read(third).unwrap(), b"<c/>");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn local_recognition_executes_installed_tool_and_returns_warning_without_ocr() {
+    use std::os::unix::fs::PermissionsExt;
+    let home = tempfile::tempdir().unwrap();
+    let executable = home
+        .path()
+        .join("omr/audiveris/5.11.0/Audiveris.app/Contents/MacOS/Audiveris");
+    std::fs::create_dir_all(executable.parent().unwrap()).unwrap();
+    std::fs::write(&executable, "#!/bin/sh\nwhile [ \"$1\" != '-output' ]; do shift; done\nmkdir -p \"$2\"\nprintf '<score-partwise/>' > \"$2/test.xml\"\n").unwrap();
+    std::fs::set_permissions(&executable, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let preferences = UiPreferences {
+        audiveris_enabled: true,
+        ..UiPreferences::default()
+    };
+    crate::preferences::save(home.path(), &preferences).unwrap();
+    let mut context = ossia_engine::RunContext::default();
+    context.model_service = Some("audiveris".into());
+    let error = super::transcribe(
+        home.path(),
+        ossia_types::OmrSourceFormat::Pdf,
+        b"invalid",
+        &context,
+    )
+    .unwrap_err();
+    assert_eq!(error.code, crate::ErrorCode::InvalidInput);
+    let (xml, diagnostics) = super::transcribe(
+        home.path(),
+        ossia_types::OmrSourceFormat::Pdf,
+        b"%PDF-1.7\n%%EOF",
+        &context,
+    )
+    .unwrap();
+    assert_eq!(xml, b"<score-partwise/>");
+    assert!(diagnostics
+        .iter()
+        .any(|d| d.message.contains("text recognition is unavailable")));
+}
+
+#[test]
+fn queued_remote_request_rejects_a_changed_endpoint() {
+    let home = tempfile::tempdir().unwrap();
+    let mut preferences = UiPreferences {
+        ossia_omr_enabled: Some(true),
+        ossia_omr_provider: OssiaOmrProvider::Custom,
+        ossia_omr_url: Some("https://first.example".into()),
+        ossia_omr_custom_token: Some("test-key".into()),
+        ..UiPreferences::default()
+    };
+    crate::preferences::save(home.path(), &preferences).unwrap();
+    let mut context = ossia_engine::RunContext::default();
+    context.model_service = Some("custom".into());
+    context.model_service_config = super::fingerprint(home.path(), "custom").unwrap();
+    preferences.ossia_omr_url = Some("https://second.example".into());
+    crate::preferences::save(home.path(), &preferences).unwrap();
+    let error = super::transcribe(
+        home.path(),
+        ossia_types::OmrSourceFormat::Pdf,
+        b"%PDF-1.7\n%%EOF",
+        &context,
+    )
+    .unwrap_err();
+    assert_eq!(error.code, crate::ErrorCode::OmrConfigurationInvalid);
+    assert!(error.message.contains("configuration changed"));
 }

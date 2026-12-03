@@ -198,7 +198,7 @@ test('score recognition settings save a masked key and survive ordinary preferen
   await omr.getByRole('link', { name: '在 GitHub 查看自部署文档' }).click();
   await expect
     .poll(() => page.evaluate(() => (window as Window & { openedLinks?: string[] }).openedLinks))
-    .toContain('https://github.com/micooz/ossia/blob/main/packages/ossia-omr/deploy/README.md');
+    .toContain('https://github.com/micooz/ossia/blob/main/packages/ossia-api/deploy/README.md');
   await expect(omr.getByLabel('服务地址')).toHaveCount(0);
   await expect(omr.getByLabel('访问密钥')).toHaveAttribute('placeholder', '访问密钥');
   const center = (locator: Locator) =>

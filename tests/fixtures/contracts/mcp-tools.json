@@ -41,6 +41,22 @@
     }
   },
   {
+    "name": "ossia_model_services",
+    "description": "List enabled model services, their capabilities, location and configuration status. See the import guide for choosing a recognition service.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "title": "EmptyArgs",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "ossia_list",
     "description": "List compact documents with limit/offset. Returns DocumentPage; does not load render or check history.",
     "inputSchema": {
@@ -347,6 +363,14 @@
           "description": "Migrate LilyPond with bundled convert-ly on a temporary copy; use includeSource to read it.",
           "type": "boolean"
         },
+        "modelService": {
+          "default": null,
+          "description": "Selected enabled model service for recognition inputs.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "path": {
           "description": "Absolute input file path; maximum size 128 MiB.",
           "type": "string"
@@ -610,6 +634,14 @@
             {
               "type": "null"
             }
+          ]
+        },
+        "modelService": {
+          "default": null,
+          "description": "Selected enabled model service for recognition inputs.",
+          "type": [
+            "string",
+            "null"
           ]
         },
         "path": {

@@ -170,7 +170,7 @@ Ossia 将乐谱库、导入原件和版本历史保存在本地，可以从管�
 
 OMR 是可选的，即便没有它，你的 Agent（配合强大的模型）仍可能识别出乐谱。
 
-> 如果你想自己部署服务，请参阅 [Ossia OMR 自部署指南](packages/ossia-omr/deploy/README.md)。
+> 如果你想自己部署服务，请参阅 [Ossia API 自部署指南](packages/ossia-api/deploy/README_zh.md)。
 
 ### Q: Ossia 支持音频扒谱吗？
 
