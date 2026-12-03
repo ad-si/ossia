@@ -3,6 +3,9 @@ use ossia_types::AudiverisInstallStatus;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+#[cfg(target_os = "macos")]
+use std::process::Stdio;
+
 #[cfg(any(
     target_os = "macos",
     all(target_os = "windows", target_arch = "x86_64")
@@ -15,7 +18,7 @@ use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File},
     io::Write,
-    process::{Command, Stdio},
+    process::Command,
     time::Duration,
 };
 
