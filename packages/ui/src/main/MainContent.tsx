@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { ArrowUpCircle, Bot, Info, Library, Settings, Sparkles, X } from 'lucide-react';
+import { ArrowUpCircle, Bot, Info, Library, ScanLine, Settings, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
@@ -31,6 +31,7 @@ import logo from './assets/ossia-logo.svg';
 import { AboutPage } from './components/AboutPage.tsx';
 import { AgentsPage } from './components/AgentsPage.tsx';
 import { MyScoresPage } from './components/MyScoresPage.tsx';
+import { OmrSettingsPage } from './components/OmrSettingsPage.tsx';
 import { ServiceDialog } from './components/ServiceDialog.tsx';
 import { SettingsPage } from './components/SettingsPage.tsx';
 import { SkillsPage } from './components/SkillsPage.tsx';
@@ -51,7 +52,11 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
   const { t } = useI18n();
   const [page, setPage] = useState<Page>(() => {
     const saved = localStorage.getItem('ossia:management:last-page');
-    return saved === 'scores' || saved === 'skills' || saved === 'general' || saved === 'about'
+    return saved === 'scores' ||
+      saved === 'skills' ||
+      saved === 'omr' ||
+      saved === 'general' ||
+      saved === 'about'
       ? saved
       : 'agents';
   });
@@ -545,6 +550,7 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
     agents: { group: t('integrationGroup'), title: t('agents') },
     scores: { group: t('libraryGroup'), title: t('myScores') },
     skills: { group: t('libraryGroup'), title: t('skills') },
+    omr: { group: t('modelServices'), title: t('scoreRecognition') },
     general: { group: t('settings'), title: t('general') },
     about: { group: t('settings'), title: t('about') },
   };
@@ -610,6 +616,15 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
               icon={<Sparkles />}
               label={t('skills')}
               onClick={() => setPage('skills')}
+            />
+          </div>
+          <div className="nav-group">
+            <p className="nav-heading">{t('modelServices')}</p>
+            <NavItem
+              active={page === 'omr'}
+              icon={<ScanLine />}
+              label={t('scoreRecognition')}
+              onClick={() => setPage('omr')}
             />
           </div>
           <div className="nav-group">
@@ -728,6 +743,15 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
             />
           )}
           {page === 'skills' && <SkillsPage native={native} notify={notify} />}
+          {page === 'omr' && (
+            <OmrSettingsPage
+              native={native}
+              preferences={preferences}
+              busy={preferencesBusy}
+              onOmrSave={saveOmrSettings}
+              onOmrClearToken={clearOmrToken}
+            />
+          )}
           {page === 'general' && (
             <SettingsPage
               native={native}
@@ -751,8 +775,6 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
               pendingLanAccess={pendingLanAccess}
               onConfirmLanAccess={() => void applyLanAccess()}
               onCancelLanAccess={() => setPendingLanAccess(null)}
-              onOmrSave={saveOmrSettings}
-              onOmrClearToken={clearOmrToken}
               accessUrl={state?.runtime?.webBaseUrl ?? null}
               runtimeRunning={!!state?.runtime}
               storage={storageStatus}

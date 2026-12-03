@@ -122,7 +122,6 @@ export const enUS = {
     'Cleanup complete. Cache within the limit is kept and automatic cleanup continues with the current setting.',
   storageLoadFailed: 'Could not read storage usage',
   storageCleanupFailed: 'Could not clean storage',
-  remoteOmr: 'Score recognition service (OMR)',
   omrEnabled: 'Use online recognition',
   omrEnabledDescription: 'Use a remote service to recognize PDF and image scores.',
   omrService: 'Service provider',
@@ -371,6 +370,12 @@ export const enUS = {
 
   integrationGroup: 'Integrations',
   libraryGroup: 'Library',
+  modelServices: 'Model services',
+  scoreRecognition: 'Score recognition',
+  scoreRecognitionDescription:
+    'Use optical music recognition (OMR) technology to help AI understand scores in images and PDFs faster.',
+  scoreRecognitionOptional:
+    'OMR is optional. When it is off, the agent will use its vision capabilities to recognize scores, which may take longer.',
   openScoresInBrowser: 'Open My Scores in browser',
   myScores: 'My scores',
   myScoresDescription: 'Browse, search and manage scores stored on this computer.',

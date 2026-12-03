@@ -118,7 +118,6 @@ export const zhCN: Record<MessageKey, string> = {
   storageCleanupCompleted: '上次清理已完成；上限内缓存继续保留，自动清理按当前设置执行。',
   storageLoadFailed: '无法读取存储占用',
   storageCleanupFailed: '无法清理存储',
-  remoteOmr: '乐谱识别服务（OMR）',
   omrEnabled: '使用在线识别',
   omrEnabledDescription: '使用远程服务识别 PDF 和图片乐谱。',
   omrService: '服务提供方',
@@ -359,6 +358,11 @@ export const zhCN: Record<MessageKey, string> = {
 
   integrationGroup: '接入',
   libraryGroup: '资料库',
+  modelServices: '模型服务',
+  scoreRecognition: '乐谱识别',
+  scoreRecognitionDescription: '利用光学乐谱识别（OMR）技术，加速 AI 理解图像、PDF 乐谱。',
+  scoreRecognitionOptional:
+    'OMR 是可选的，没有开启时，Agent 将通过视觉能力识别乐谱，可能需要更长时间。',
   openScoresInBrowser: '在浏览器中打开我的乐谱',
   myScores: '我的乐谱',
   myScoresDescription: '浏览、搜索和管理保存在本机的乐谱。',

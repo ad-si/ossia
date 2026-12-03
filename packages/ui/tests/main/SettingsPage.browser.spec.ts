@@ -76,6 +76,14 @@ test('management descriptions wrap while controls stay on one row', async ({ pag
           await button.evaluate((element) => element.scrollHeight <= element.clientHeight),
         ).toBe(true);
       }
+      await page
+        .getByRole('button', {
+          name: language === 'en-US' ? 'Score recognition' : '乐谱识别',
+        })
+        .click();
+      if (language === 'en-US' && width === 1080) {
+        await page.screenshot({ path: testInfo.outputPath('omr-settings-english.png') });
+      }
       const keyRow = page.locator('.github-token-row').first();
       const [copyLeft, controlLeft] = await keyRow.evaluate((row) => {
         const copy = row.querySelector('.setting-copy')?.getBoundingClientRect();
@@ -88,6 +96,9 @@ test('management descriptions wrap while controls stay on one row', async ({ pag
           .locator('.page-content')
           .evaluate((element) => element.scrollWidth <= element.clientWidth),
       ).toBe(true);
+      await page
+        .getByRole('button', { name: language === 'en-US' ? 'General' : '常规', exact: true })
+        .click();
     }
   }
   await page.screenshot({ path: testInfo.outputPath('settings-wrapped-english.png') });
@@ -132,7 +143,11 @@ test('score recognition settings save a masked key and survive ordinary preferen
   await page.goto('/main.html');
   await page.getByRole('button', { name: '常规', exact: true }).click();
 
-  const omr = page.locator('.settings-group').filter({ hasText: '乐谱识别' });
+  await expect(page.getByRole('switch', { name: '使用在线识别' })).toHaveCount(0);
+  await page.getByRole('button', { name: '乐谱识别' }).click();
+  const omr = page
+    .locator('.settings-group')
+    .filter({ has: page.getByRole('switch', { name: '使用在线识别' }) });
   await expect(omr.locator('.settings-row')).toHaveCount(1);
   await expect(omr.getByRole('group', { name: '服务提供方' })).toHaveCount(0);
   await expect(omr.getByLabel('访问密钥')).toHaveCount(0);
@@ -163,10 +178,12 @@ test('score recognition settings save a masked key and survive ordinary preferen
   await expect(omr.getByRole('button', { name: '移除' })).toBeVisible();
   await expect(page.getByText('乐谱识别设置已保存')).toHaveCount(0);
 
+  await page.getByRole('button', { name: '常规', exact: true }).click();
   await page
     .getByRole('group', { name: '颜色主题' })
     .getByRole('button', { name: '浅色', exact: true })
     .click();
+  await page.getByRole('button', { name: '乐谱识别' }).click();
   await expect(omr.locator('code').last()).toHaveText('••••••••oken');
 
   await omr.getByRole('button', { name: '自定义' }).click();
@@ -221,7 +238,17 @@ test('new recognition settings default to custom service', async ({ page }) => {
   await mockManagement(page);
   await page.goto('/main.html');
   await page.getByRole('button', { name: '常规', exact: true }).click();
-  const omr = page.locator('.settings-group').filter({ hasText: '乐谱识别' });
+  await expect(page.getByRole('switch', { name: '使用在线识别' })).toHaveCount(0);
+  await page.getByRole('button', { name: '乐谱识别' }).click();
+  await expect(page.getByRole('heading', { name: '乐谱识别', exact: true })).toBeVisible();
+  await expect(
+    page.getByText('OMR 是可选的，没有开启时，Agent 将通过视觉能力识别乐谱，可能需要更长时间。'),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '乐谱识别', exact: true })).toBeVisible();
+  const omr = page
+    .locator('.settings-group')
+    .filter({ has: page.getByRole('switch', { name: '使用在线识别' }) });
   const enabled = omr.getByRole('switch', { name: '使用在线识别' });
   await expect(enabled).not.toBeChecked();
   await enabled.click();
