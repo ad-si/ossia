@@ -42,6 +42,7 @@ export function OmrSettingsPage({
   const [installStatus, setInstallStatus] = useState<AudiverisInstallStatus | null>(null);
   const lastInstallError = useRef<string | null>(null);
   const lastStatusError = useRef<string | null>(null);
+  const audiverisChange = useRef(0);
 
   useEffect(() => {
     if (!native) return;
@@ -73,11 +74,18 @@ export function OmrSettingsPage({
     const error = installStatus?.error ?? null;
     if (error && error !== lastInstallError.current) {
       notify(`${t('omrLocalInstall')}：${error}`, 'error');
+      const change = audiverisChange.current;
+      void invoke<ManagementPreferences>('management_preferences')
+        .then((value) => {
+          if (change === audiverisChange.current) onAudiverisChanged(value.audiverisEnabled);
+        })
+        .catch((reason) => notify(describe(reason), 'error'));
     }
     lastInstallError.current = error;
-  }, [installStatus, notify, t]);
+  }, [installStatus, notify, onAudiverisChanged, t]);
 
   async function toggleAudiveris() {
+    audiverisChange.current += 1;
     const enabled = !preferences?.audiverisEnabled;
     try {
       await invoke('management_audiveris_set_enabled', { enabled });

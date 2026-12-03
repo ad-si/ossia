@@ -19,6 +19,10 @@ for (const target of ['audiveris', 'eng', 'chi_sim'] as const) {
       const bridge = (window as unknown as { __TAURI_INTERNALS__: Bridge }).__TAURI_INTERNALS__;
       const original = bridge.invoke;
       bridge.invoke = async (command, args) => {
+        if (command === 'management_preferences' && target === 'audiveris') {
+          const preferences = (await original(command, args)) as Record<string, unknown>;
+          return { ...preferences, audiverisEnabled: false };
+        }
         if (command === 'management_audiveris_install_status' && target === 'audiveris') {
           return {
             supported: true,
@@ -47,6 +51,12 @@ for (const target of ['audiveris', 'eng', 'chi_sim'] as const) {
         ? 'Audiveris download checksum mismatch'
         : 'Language data checksum mismatch',
     );
+    if (target === 'audiveris') {
+      await expect(page.getByRole('switch', { name: '启用 Audiveris 本地服务' })).toHaveAttribute(
+        'aria-checked',
+        'false',
+      );
+    }
     await expect(page.locator('.settings-list [role="alert"]')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath(`${target}-error.png`) });
     await toast.getByRole('button').click();

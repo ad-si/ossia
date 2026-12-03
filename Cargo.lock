@@ -3251,6 +3251,7 @@ dependencies = [
 name = "ossia-desktop"
 version = "0.1.0"
 dependencies = [
+ "dunce",
  "ossia-backend",
  "ossia-integrations",
  "ossia-types",

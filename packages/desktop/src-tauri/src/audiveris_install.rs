@@ -109,14 +109,34 @@ impl AudiverisInstallManager {
                 let _ = receiver;
                 Err(failure("Unsupported platform"))
             };
-            let mut state = inner.lock().unwrap_or_else(|error| error.into_inner());
-            if state.generation == generation {
-                state.downloading = false;
-                state.cancel = None;
-                state.error = result.err().map(|error| error.message);
-            }
+            finish_install(&home, &inner, generation, result);
         });
     }
+}
+
+fn finish_install(home: &Path, inner: &Mutex<Inner>, generation: u64, result: Result<()>) {
+    let file_guard = ossia_backend::preferences::lock(home);
+    let mut state = inner.lock().unwrap_or_else(|error| error.into_inner());
+    if state.generation != generation {
+        return;
+    }
+    let mut error = result.err().map(|error| error.message);
+    if error.is_some() {
+        let rollback = file_guard.and_then(|_guard| {
+            let mut preferences = ossia_backend::preferences::load(home)?;
+            preferences.audiveris_enabled = false;
+            ossia_backend::preferences::save(home, &preferences)
+        });
+        if let Err(rollback_error) = rollback {
+            error = Some(format!(
+                "{}; cannot disable Audiveris: {rollback_error}",
+                error.unwrap()
+            ));
+        }
+    }
+    state.downloading = false;
+    state.cancel = None;
+    state.error = error;
 }
 
 #[cfg(any(
@@ -159,7 +179,9 @@ async fn install(
         "ac221b0d39a90e32b7f43dbf9f5d5a45ff8b5424076af21b65278955688dac71",
         85_062_430u64,
     );
-    let root = home.join("omr/audiveris");
+    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+    let home = dunce::simplified(home);
+    let root = home.join("omr").join("audiveris");
     fs::create_dir_all(&root).map_err(failure)?;
     let stage = tempfile::Builder::new()
         .prefix(".install-")
@@ -429,6 +451,48 @@ mod windows_tests {
     use super::*;
 
     #[test]
+    fn failed_install_disables_the_saved_preference() {
+        let home = tempfile::tempdir().unwrap();
+        let mut preferences = ossia_backend::preferences::load(home.path()).unwrap();
+        preferences.audiveris_enabled = true;
+        ossia_backend::preferences::save(home.path(), &preferences).unwrap();
+        let inner = Arc::new(Mutex::new(Inner {
+            generation: 1,
+            downloading: true,
+            ..Inner::default()
+        }));
+        finish_install(home.path(), &inner, 1, Err(failure("test failure")));
+        assert!(
+            !ossia_backend::preferences::load(home.path())
+                .unwrap()
+                .audiveris_enabled
+        );
+        assert_eq!(inner.lock().unwrap().error.as_deref(), Some("test failure"));
+    }
+
+    #[test]
+    fn obsolete_failure_does_not_disable_a_new_install() {
+        let home = tempfile::tempdir().unwrap();
+        let mut preferences = ossia_backend::preferences::load(home.path()).unwrap();
+        preferences.audiveris_enabled = true;
+        ossia_backend::preferences::save(home.path(), &preferences).unwrap();
+        let inner = Arc::new(Mutex::new(Inner {
+            generation: 2,
+            downloading: true,
+            ..Inner::default()
+        }));
+        finish_install(home.path(), &inner, 1, Err(failure("old failure")));
+        assert!(
+            ossia_backend::preferences::load(home.path())
+                .unwrap()
+                .audiveris_enabled
+        );
+        let state = inner.lock().unwrap();
+        assert!(state.downloading);
+        assert!(state.error.is_none());
+    }
+
+    #[test]
     fn detects_executable_in_extracted_msi() {
         let home = tempfile::tempdir().unwrap();
         assert_eq!(installed(home.path()), Some(false));
@@ -444,9 +508,10 @@ mod windows_tests {
     #[ignore = "downloads and extracts the upstream Windows MSI"]
     async fn downloads_and_extracts_upstream_msi() {
         let home = tempfile::tempdir().unwrap();
+        let canonical_home = home.path().canonicalize().unwrap();
         let (_cancel, receiver) = tokio::sync::watch::channel(false);
         install(
-            home.path(),
+            &canonical_home,
             receiver,
             Arc::new(Mutex::new(Inner::default())),
             0,
