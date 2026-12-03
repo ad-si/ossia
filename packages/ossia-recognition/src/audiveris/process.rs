@@ -84,7 +84,6 @@ pub fn run(
         .arg(input)
         .current_dir(job_dir)
         .env("HOME", &home)
-        .env("USERPROFILE", &home)
         .env("APPDATA", &xdg)
         .env("LOCALAPPDATA", &cache)
         .env("XDG_CONFIG_HOME", &xdg)
@@ -97,6 +96,9 @@ pub fn run(
         .stdin(Stdio::null())
         .stdout(log.try_clone().map_err(storage)?)
         .stderr(log);
+    // Windows shell folder lookup requires the real user profile.
+    #[cfg(not(windows))]
+    command.env("USERPROFILE", &home);
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
