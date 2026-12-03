@@ -28,26 +28,13 @@ use std::{
 ))]
 static INSTALL_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-#[cfg(target_os = "macos")]
-fn executable(home: &Path) -> std::path::PathBuf {
-    home.join("omr/audiveris/5.11.0/Audiveris.app/Contents/MacOS/Audiveris")
-}
-
 pub(crate) fn installed(home: &Path) -> Option<bool> {
-    #[cfg(target_os = "macos")]
-    {
-        Some(executable(home).is_file())
-    }
-    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-    {
-        Some(find_windows_executable(&home.join("omr/audiveris/5.11.0")).is_some())
-    }
-    #[cfg(not(any(
+    if cfg!(any(
         target_os = "macos",
         all(target_os = "windows", target_arch = "x86_64")
-    )))]
-    {
-        let _ = home;
+    )) {
+        Some(ossia_backend::audiveris::installed(home).is_some())
+    } else {
         None
     }
 }
@@ -69,9 +56,14 @@ struct Inner {
 impl AudiverisInstallManager {
     pub fn status(&self, home: &Path) -> AudiverisInstallStatus {
         let state = self.inner.lock().unwrap_or_else(|error| error.into_inner());
+        let supported = installed(home).is_some();
+        let version = ossia_backend::audiveris::installed(home).map(|(version, _)| version);
         AudiverisInstallStatus {
-            supported: installed(home).is_some(),
-            installed: installed(home) == Some(true),
+            supported,
+            installed: version.is_some(),
+            installed_version: version.map(str::to_owned),
+            target_version: supported.then(|| ossia_backend::audiveris::TARGET_VERSION.to_owned()),
+            update_available: self_update_available(home),
             downloading: state.downloading,
             progress: state.progress,
             error: state.error.clone(),
@@ -79,6 +71,14 @@ impl AudiverisInstallManager {
     }
 
     pub fn set_enabled(&self, home: std::path::PathBuf, enabled: bool) {
+        self.start(home, enabled, false);
+    }
+
+    pub fn update(&self, home: std::path::PathBuf) {
+        self.start(home, true, true);
+    }
+
+    fn start(&self, home: std::path::PathBuf, enabled: bool, update: bool) {
         let mut state = self.inner.lock().unwrap_or_else(|error| error.into_inner());
         if let Some(cancel) = state.cancel.take() {
             let _ = cancel.send(true);
@@ -87,7 +87,13 @@ impl AudiverisInstallManager {
         state.downloading = false;
         state.progress = 0;
         state.error = None;
-        if !enabled || installed(&home) != Some(false) {
+        if !enabled
+            || if update {
+                !self_update_available(&home)
+            } else {
+                installed(&home) != Some(false)
+            }
+        {
             return;
         }
         let generation = state.generation;
@@ -109,19 +115,30 @@ impl AudiverisInstallManager {
                 let _ = receiver;
                 Err(failure("Unsupported platform"))
             };
-            finish_install(&home, &inner, generation, result);
+            finish_install(&home, &inner, generation, result, !update);
         });
     }
 }
 
-fn finish_install(home: &Path, inner: &Mutex<Inner>, generation: u64, result: Result<()>) {
+fn self_update_available(home: &Path) -> bool {
+    ossia_backend::audiveris::installed(home)
+        .is_some_and(|(version, _)| version != ossia_backend::audiveris::TARGET_VERSION)
+}
+
+fn finish_install(
+    home: &Path,
+    inner: &Mutex<Inner>,
+    generation: u64,
+    result: Result<()>,
+    disable_on_error: bool,
+) {
     let file_guard = ossia_backend::preferences::lock(home);
     let mut state = inner.lock().unwrap_or_else(|error| error.into_inner());
     if state.generation != generation {
         return;
     }
     let mut error = result.err().map(|error| error.message);
-    if error.is_some() {
+    if error.is_some() && disable_on_error {
         let rollback = file_guard.and_then(|_guard| {
             let mut preferences = ossia_backend::preferences::load(home)?;
             preferences.audiveris_enabled = false;
@@ -156,18 +173,20 @@ async fn install(
     if *cancelled.borrow() {
         return Err(failure("Installation cancelled"));
     }
-    if installed(home) == Some(true) {
+    if ossia_backend::audiveris::executable(home, ossia_backend::audiveris::TARGET_VERSION)
+        .is_some()
+    {
         return Ok(());
     }
     #[cfg(target_os = "macos")]
     let (asset, expected, total) = match std::env::consts::ARCH {
         "aarch64" => (
-            "Audiveris-5.11.0-macosx-arm64.dmg",
+            "macosx-arm64.dmg",
             "17491af8b6d40153b031dd1f0815e37213f0999ef23f10586af46706e59b2eb6",
             84_929_243u64,
         ),
         "x86_64" => (
-            "Audiveris-5.11.0-macosx-x86_64.dmg",
+            "macosx-x86_64.dmg",
             "11794424c6f1698617836a77d2c5818c46405a3fe7388281c623c4e383fa33cb",
             87_065_977u64,
         ),
@@ -175,7 +194,7 @@ async fn install(
     };
     #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
     let (asset, expected, total) = (
-        "Audiveris-5.11.0-windows-x86_64.msi",
+        "windows-x86_64.msi",
         "ac221b0d39a90e32b7f43dbf9f5d5a45ff8b5424076af21b65278955688dac71",
         85_062_430u64,
     );
@@ -187,8 +206,10 @@ async fn install(
         .prefix(".install-")
         .tempdir_in(&root)
         .map_err(failure)?;
-    let package = stage.path().join(asset);
-    let url = format!("https://github.com/Audiveris/audiveris/releases/download/5.11.0/{asset}");
+    let version = ossia_backend::audiveris::TARGET_VERSION;
+    let asset = format!("Audiveris-{version}-{asset}");
+    let package = stage.path().join(&asset);
+    let url = format!("https://github.com/Audiveris/audiveris/releases/download/{version}/{asset}");
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(600))
         .build()
@@ -244,11 +265,15 @@ fn unpack(
     inner: Arc<Mutex<Inner>>,
     generation: u64,
 ) -> Result<()> {
-    let dmg = stage.path().join(if cfg!(target_arch = "aarch64") {
-        "Audiveris-5.11.0-macosx-arm64.dmg"
+    let arch = if cfg!(target_arch = "aarch64") {
+        "arm64"
     } else {
-        "Audiveris-5.11.0-macosx-x86_64.dmg"
-    });
+        "x86_64"
+    };
+    let dmg = stage.path().join(format!(
+        "Audiveris-{}-macosx-{arch}.dmg",
+        ossia_backend::audiveris::TARGET_VERSION
+    ));
     let mount = stage.path().join("mount");
     fs::create_dir(&mount).map_err(failure)?;
     let mut child = Command::new("/usr/bin/hdiutil")
@@ -307,7 +332,11 @@ fn unpack(
     if *cancelled.borrow() || state.generation != generation {
         return Err(failure("Installation cancelled"));
     }
-    fs::rename(stage.path().join("payload"), root.join("5.11.0")).map_err(failure)?;
+    fs::rename(
+        stage.path().join("payload"),
+        root.join(ossia_backend::audiveris::TARGET_VERSION),
+    )
+    .map_err(failure)?;
     Ok(())
 }
 
@@ -362,7 +391,10 @@ fn unpack(
     let mut child =
         Command::new(std::path::PathBuf::from(system_root).join("System32/msiexec.exe"))
             .arg("/a")
-            .arg(stage.path().join("Audiveris-5.11.0-windows-x86_64.msi"))
+            .arg(stage.path().join(format!(
+                "Audiveris-{}-windows-x86_64.msi",
+                ossia_backend::audiveris::TARGET_VERSION
+            )))
             .args(["/qn", "/norestart"])
             .arg(target)
             .creation_flags(0x08000000)
@@ -389,7 +421,7 @@ fn unpack(
     if *cancelled.borrow() || state.generation != generation {
         return Err(failure("Installation cancelled"));
     }
-    fs::rename(payload, root.join("5.11.0")).map_err(failure)?;
+    fs::rename(payload, root.join(ossia_backend::audiveris::TARGET_VERSION)).map_err(failure)?;
     Ok(())
 }
 
@@ -461,7 +493,7 @@ mod windows_tests {
             downloading: true,
             ..Inner::default()
         }));
-        finish_install(home.path(), &inner, 1, Err(failure("test failure")));
+        finish_install(home.path(), &inner, 1, Err(failure("test failure")), true);
         assert!(
             !ossia_backend::preferences::load(home.path())
                 .unwrap()
@@ -481,7 +513,7 @@ mod windows_tests {
             downloading: true,
             ..Inner::default()
         }));
-        finish_install(home.path(), &inner, 1, Err(failure("old failure")));
+        finish_install(home.path(), &inner, 1, Err(failure("old failure")), true);
         assert!(
             ossia_backend::preferences::load(home.path())
                 .unwrap()
@@ -519,5 +551,33 @@ mod windows_tests {
         .await
         .unwrap();
         assert_eq!(installed(home.path()), Some(true));
+    }
+}
+
+#[cfg(test)]
+mod update_tests {
+    use super::*;
+
+    #[test]
+    fn failed_update_keeps_enabled_preference() {
+        let home = tempfile::tempdir().unwrap();
+        let mut preferences = ossia_backend::preferences::load(home.path()).unwrap();
+        preferences.audiveris_enabled = true;
+        ossia_backend::preferences::save(home.path(), &preferences).unwrap();
+        let inner = Mutex::new(Inner {
+            generation: 1,
+            downloading: true,
+            ..Inner::default()
+        });
+        finish_install(home.path(), &inner, 1, Err(failure("update failed")), false);
+        assert!(
+            ossia_backend::preferences::load(home.path())
+                .unwrap()
+                .audiveris_enabled
+        );
+        assert_eq!(
+            inner.lock().unwrap().error.as_deref(),
+            Some("update failed")
+        );
     }
 }

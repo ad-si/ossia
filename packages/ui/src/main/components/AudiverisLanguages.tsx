@@ -83,16 +83,12 @@ export function AudiverisLanguages({
           language.language === 'eng'
             ? t(
                 language.installed
-                  ? language.enabled
-                    ? 'omrLanguageEnglishInstalledDescription'
-                    : 'omrLanguageEnglishInstalledDisabledDescription'
+                  ? 'omrLanguageEnglishInstalledDescription'
                   : 'omrLanguageEnglishDescription',
               )
             : t(
                 language.installed
-                  ? language.enabled
-                    ? 'omrLanguageChineseInstalledDescription'
-                    : 'omrLanguageChineseInstalledDisabledDescription'
+                  ? 'omrLanguageChineseInstalledDescription'
                   : 'omrLanguageChineseDescription',
               );
         const id = `audiveris-language-${language.language}`;

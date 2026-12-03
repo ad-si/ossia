@@ -77,7 +77,16 @@ test('installed files have installed descriptions even when a language is disabl
     const original = bridge.invoke;
     bridge.invoke = async (command, args) => {
       if (command === 'management_audiveris_install_status')
-        return { supported: true, installed: true, downloading: false, progress: 0, error: null };
+        return {
+          supported: true,
+          installed: true,
+          installedVersion: '5.11.0',
+          targetVersion: '5.11.0',
+          updateAvailable: false,
+          downloading: false,
+          progress: 0,
+          error: null,
+        };
       if (command === 'management_audiveris_languages_status')
         return [
           {
@@ -90,7 +99,7 @@ test('installed files have installed descriptions even when a language is disabl
           },
           {
             language: 'chi_sim',
-            enabled: true,
+            enabled: false,
             installed: true,
             downloading: false,
             progress: 0,
@@ -100,15 +109,19 @@ test('installed files have installed descriptions even when a language is disabl
       return original(command, args);
     };
   });
-  await expect(page.getByText('Audiveris 已下载到本地。')).toBeVisible();
-  await expect(page.getByText('用于识别英文歌词和谱面文字，已下载未启用。')).toBeVisible();
+  await expect(page.getByText('Audiveris 5.11.0 已下载到本地。')).toBeVisible();
+  await expect(page.getByText('用于识别英文歌词和谱面文字，已下载。')).toBeVisible();
   await expect(page.getByText('用于识别简体中文歌词和谱面文字，已下载。')).toBeVisible();
   await expect(page.getByRole('switch', { name: '英文识别' })).toHaveAttribute(
     'aria-checked',
     'false',
   );
+  await expect(page.getByRole('switch', { name: '简体中文识别' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
   await page.getByRole('switch', { name: '启用 Audiveris 本地服务' }).click();
-  await expect(page.getByText('Audiveris 已下载到本地，未启用。')).toBeVisible();
+  await expect(page.getByText('Audiveris 5.11.0 已下载到本地。')).toBeVisible();
 });
 
 test('remote recognition switch save failure is shown in a toast', async ({ page }, testInfo) => {

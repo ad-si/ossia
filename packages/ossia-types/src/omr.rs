@@ -116,6 +116,12 @@ pub struct AudiverisInstallStatus {
     pub supported: bool,
     /// A managed executable exists; this does not indicate service availability.
     pub installed: bool,
+    /// Version of the installed executable, if any.
+    pub installed_version: Option<String>,
+    /// Version offered for installation or update.
+    pub target_version: Option<String>,
+    /// A newer compatible release is available for manual installation.
+    pub update_available: bool,
     /// Installation is in progress, including extraction after download.
     pub downloading: bool,
     /// Downloaded package bytes as an integer percentage.

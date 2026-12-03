@@ -24,38 +24,7 @@ struct ModelCapability {
 }
 
 pub(crate) fn executable(home: &Path) -> Option<PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        let path = home.join("omr/audiveris/5.11.0/Audiveris.app/Contents/MacOS/Audiveris");
-        path.is_file().then_some(path)
-    }
-    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-    {
-        fn find(dir: &Path) -> Option<PathBuf> {
-            for entry in std::fs::read_dir(dir).ok()?.flatten() {
-                let kind = entry.file_type().ok()?;
-                let path = entry.path();
-                if kind.is_file() && entry.file_name().eq_ignore_ascii_case("Audiveris.exe") {
-                    return Some(path);
-                }
-                if kind.is_dir() {
-                    if let Some(found) = find(&path) {
-                        return Some(found);
-                    }
-                }
-            }
-            None
-        }
-        find(&home.join("omr/audiveris/5.11.0"))
-    }
-    #[cfg(not(any(
-        target_os = "macos",
-        all(target_os = "windows", target_arch = "x86_64")
-    )))]
-    {
-        let _ = home;
-        None
-    }
+    crate::audiveris::installed(home).map(|(_, path)| path)
 }
 
 pub(crate) fn languages(home: &Path, preferences: &UiPreferences) -> Vec<&'static str> {

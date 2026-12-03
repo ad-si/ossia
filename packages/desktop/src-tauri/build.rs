@@ -66,6 +66,7 @@ fn main() {
             "management_ossia_omr_settings_set",
             "management_audiveris_install_status",
             "management_audiveris_set_enabled",
+            "management_audiveris_update",
             "management_audiveris_languages_status",
             "management_audiveris_language_set_enabled",
             "management_autostart_set",

@@ -199,6 +199,7 @@ test('starts and cancels the Audiveris download independently', async ({ page })
   await page.goto('/main.html');
   await page.getByRole('button', { name: '乐谱识别' }).click();
   const toggle = page.getByRole('switch', { name: '启用 Audiveris 本地服务' });
+  await expect(page.getByText('启用后将下载 Audiveris 5.11.0，安装包约 85 MB。')).toBeVisible();
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByText('下载中…25%')).toBeVisible();
@@ -207,6 +208,45 @@ test('starts and cancels the Audiveris download independently', async ({ page })
   await expect(page.getByText('下载中…25%')).toHaveCount(0);
   await toggle.click();
   await expect(page.getByText('下载中…25%')).toBeVisible();
+});
+
+test('updates an installed Audiveris only when requested', async ({ page }, testInfo) => {
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '乐谱识别' }).click();
+  await page.evaluate(() => {
+    type Bridge = { invoke: (command: string, args?: unknown) => Promise<unknown> };
+    const bridge = (window as unknown as { __TAURI_INTERNALS__: Bridge }).__TAURI_INTERNALS__;
+    const original = bridge.invoke;
+    let updating = false;
+    bridge.invoke = async (command, args) => {
+      if (command === 'management_audiveris_update') {
+        updating = true;
+        return null;
+      }
+      if (command === 'management_audiveris_install_status')
+        return {
+          supported: true,
+          installed: true,
+          installedVersion: '5.11.0',
+          targetVersion: '5.12.0',
+          updateAvailable: true,
+          downloading: updating,
+          progress: updating ? 25 : 0,
+          error: null,
+        };
+      return original(command, args);
+    };
+  });
+  const update = page.getByRole('button', { name: '更新', exact: true });
+  await expect(update).toBeVisible();
+  await expect(page.getByText('Audiveris 5.11.0 已下载到本地。 可更新至 5.12.0。')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('audiveris-update.png') });
+  await expect(page.getByText('下载中…25%')).toHaveCount(0);
+  await update.click();
+  await expect(page.getByText('下载中…25%')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('audiveris-updating.png') });
+  await expect(update).toHaveCount(0);
 });
 
 test('downloads and cancels OCR languages independently', async ({ page }, testInfo) => {

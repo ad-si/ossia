@@ -530,6 +530,12 @@ async fn management_audiveris_set_enabled(
 }
 
 #[tauri::command]
+async fn management_audiveris_update(state: tauri::State<'_, Management>) -> Result<()> {
+    state.audiveris_install.update(config(&state)?.home);
+    Ok(())
+}
+
+#[tauri::command]
 async fn management_audiveris_languages_status(
     state: tauri::State<'_, Management>,
 ) -> Result<Vec<ossia_types::AudiverisLanguageStatus>> {
@@ -844,6 +850,7 @@ pub fn run(config: Result<server::Config>, show_main_window: bool) {
             management_ossia_omr_settings_set,
             management_audiveris_install_status,
             management_audiveris_set_enabled,
+            management_audiveris_update,
             management_audiveris_languages_status,
             management_audiveris_language_set_enabled,
             management_autostart_set,

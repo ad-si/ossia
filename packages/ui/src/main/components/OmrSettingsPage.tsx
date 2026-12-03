@@ -96,6 +96,15 @@ export function OmrSettingsPage({
     }
   }
 
+  async function updateAudiveris() {
+    try {
+      await invoke('management_audiveris_update');
+      setInstallStatus(await invoke<AudiverisInstallStatus>('management_audiveris_install_status'));
+    } catch (error) {
+      notify(describe(error), 'error');
+    }
+  }
+
   const keyConfigured =
     ossiaOmrProvider === 'ossia'
       ? Boolean(preferences?.ossiaOmrTokenMasked)
@@ -204,11 +213,19 @@ export function OmrSettingsPage({
                   <br />
                   {t(
                     installStatus?.installed
-                      ? preferences?.audiverisEnabled
-                        ? 'omrLocalInstalledDescription'
-                        : 'omrLocalInstalledDisabledDescription'
+                      ? 'omrLocalInstalledDescription'
                       : 'omrLocalDownloadDescription',
+                    {
+                      version: installStatus?.installedVersion
+                        ? ` ${installStatus.installedVersion}`
+                        : installStatus?.targetVersion && !installStatus.installed
+                          ? ` ${installStatus.targetVersion}`
+                          : '',
+                    },
                   )}
+                  {installStatus?.updateAvailable &&
+                    installStatus.targetVersion &&
+                    t('omrLocalAvailableVersion', { version: installStatus.targetVersion })}
                 </span>
                 {installStatus && !installStatus.supported && (
                   <span className="setting-note">{t('omrLocalUnsupported')}</span>
@@ -219,6 +236,16 @@ export function OmrSettingsPage({
                   <span className="setting-note" role="status">
                     {t('omrLocalDownloading', { percent: installStatus.progress })}
                   </span>
+                )}
+                {installStatus?.updateAvailable && !installStatus.downloading && (
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => void updateAudiveris()}
+                  >
+                    {t('omrLocalUpdate')}
+                  </button>
                 )}
                 <button
                   className="switch"

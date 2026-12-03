@@ -390,6 +390,9 @@ export async function mockManagement(
     const audiveris = {
       supported: true,
       installed: false,
+      installedVersion: null,
+      targetVersion: '5.11.0',
+      updateAvailable: false,
       downloading: false,
       progress: 0,
       error: null,

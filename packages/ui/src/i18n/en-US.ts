@@ -123,26 +123,24 @@ export const enUS = {
   omrUrlDescription: 'Address of a self-hosted OMR service.',
   ossiaOmrToken: 'Access key',
   omrTokenDescription: 'Used for authentication.',
+  omrLocalAvailableVersion: ' Update available: {version}.',
+  omrLocalUpdate: 'Update',
   omrLocalInstall: 'Enable the local Audiveris service',
   omrLocalLicense:
     'Audiveris is open-source OMR software licensed under AGPL-3.0-or-later. Installing it locally accepts this license.',
-  omrLocalDownloadDescription: 'Enabling downloads and installs a package of approximately 85 MB.',
-  omrLocalInstalledDescription: 'Audiveris is downloaded locally.',
-  omrLocalInstalledDisabledDescription: 'Audiveris is downloaded locally but not enabled.',
+  omrLocalDownloadDescription:
+    'Enabling downloads and installs Audiveris{version} (approximately 85 MB).',
+  omrLocalInstalledDescription: 'Audiveris{version} is downloaded locally.',
   omrDocsPunctuation: '.',
   omrLanguageEnglish: 'English recognition',
   omrLanguageEnglishDescription:
     'Recognize English lyrics and score text; download approximately 23.5 MB.',
   omrLanguageEnglishInstalledDescription: 'Recognize English lyrics and score text; downloaded.',
-  omrLanguageEnglishInstalledDisabledDescription:
-    'Recognize English lyrics and score text; downloaded but not enabled.',
   omrLanguageChinese: 'Simplified Chinese recognition',
   omrLanguageChineseDescription:
     'Recognize Simplified Chinese lyrics and score text; download approximately 44.4 MB.',
   omrLanguageChineseInstalledDescription:
     'Recognize Simplified Chinese lyrics and score text; downloaded.',
-  omrLanguageChineseInstalledDisabledDescription:
-    'Recognize Simplified Chinese lyrics and score text; downloaded but not enabled.',
   omrLocalUnsupported: 'This platform is not supported.',
   omrSelfHostedDocs: 'View the self-hosting guide on GitHub',
   omrLocalDownloading: 'Downloading…{percent}%',

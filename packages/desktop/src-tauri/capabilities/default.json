@@ -21,6 +21,7 @@
     "allow-management-ossia-omr-settings-set",
     "allow-management-audiveris-install-status",
     "allow-management-audiveris-set-enabled",
+    "allow-management-audiveris-update",
     "allow-management-audiveris-languages-status",
     "allow-management-audiveris-language-set-enabled",
     "allow-management-autostart-set",
