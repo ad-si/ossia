@@ -3,7 +3,7 @@ use crate::*;
 /// Fixed remote OMR endpoint provided by Ossia.
 pub const OSSIA_OMR_URL: &str = "https://ossia.maisow.com/omr";
 
-/// Remote OMR endpoint selected by the user.
+/// Provider of the remote Ossia OMR endpoint selected by the user.
 #[derive(
     Debug,
     Clone,
@@ -17,13 +17,13 @@ pub const OSSIA_OMR_URL: &str = "https://ossia.maisow.com/omr";
     ts_rs::TS,
 )]
 #[serde(rename_all = "snake_case")]
-pub enum OmrService {
+pub enum OssiaOmrProvider {
     #[default]
     Ossia,
     Custom,
 }
 
-/// Input formats accepted by the remote Audiveris OMR service.
+/// Input formats accepted by the current Ossia OMR protocol.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS,
 )]
@@ -62,7 +62,7 @@ impl TryFrom<InputFormat> for OmrSourceFormat {
     }
 }
 
-/// Durable state of one remote OMR job.
+/// Durable state of one job in the current Ossia OMR protocol.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
 #[serde(rename_all = "camelCase")]
 pub struct OmrJob {
@@ -80,7 +80,7 @@ pub struct OmrJob {
     pub error: Option<AppError>,
 }
 
-/// Public capabilities of one remote OMR service.
+/// Public capabilities of the current Audiveris-based Ossia OMR protocol.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
 #[serde(rename_all = "camelCase")]
 pub struct OmrCapabilities {
@@ -92,18 +92,71 @@ pub struct OmrCapabilities {
     pub max_job_seconds: u64,
 }
 
-/// Remote OMR configuration submitted by the management window.
+/// Remote Ossia OMR configuration submitted by the management window.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct OmrSettingsChange {
+pub struct OssiaOmrSettingsChange {
     #[serde(default)]
     #[ts(optional)]
     pub enabled: Option<bool>,
-    pub service: OmrService,
+    pub provider: OssiaOmrProvider,
     pub url: Option<String>,
     pub token: Option<String>,
     #[serde(default)]
     pub clear_url: bool,
     #[serde(default)]
     pub clear_token: bool,
+}
+
+/// Download state for the local Audiveris installation.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AudiverisInstallStatus {
+    /// Whether installation is supported on this platform.
+    pub supported: bool,
+    /// A managed executable exists; this does not indicate service availability.
+    pub installed: bool,
+    /// Version of the installed executable, if any.
+    pub installed_version: Option<String>,
+    /// Version offered for installation or update.
+    pub target_version: Option<String>,
+    /// A newer compatible release is available for manual installation.
+    pub update_available: bool,
+    /// Installation is in progress, including extraction after download.
+    pub downloading: bool,
+    /// Downloaded package bytes as an integer percentage.
+    pub progress: u8,
+    pub error: Option<String>,
+}
+
+/// OCR language data supported by the local Audiveris integration.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum AudiverisLanguage {
+    Eng,
+    ChiSim,
+}
+
+/// Installation and download state of one OCR language.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AudiverisLanguageStatus {
+    pub language: AudiverisLanguage,
+    /// User-selected language, independently of download or recognition availability.
+    pub enabled: bool,
+    /// The managed data file exists and has the size of a supported release.
+    pub installed: bool,
+    /// Identified installed tessdata release.
+    pub installed_version: Option<String>,
+    /// Tessdata release offered for installation or update.
+    pub target_version: String,
+    /// A newer compatible release is available for manual installation.
+    pub update_available: bool,
+    /// The language download is in progress.
+    pub downloading: bool,
+    /// Downloaded data bytes as an integer percentage.
+    pub progress: u8,
+    pub error: Option<String>,
 }

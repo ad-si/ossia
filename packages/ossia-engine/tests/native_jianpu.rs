@@ -6,7 +6,7 @@ use ossia_score::{
 };
 use std::{fs, path::PathBuf, time::Duration};
 
-const PRELUDE: &str = include_str!("../../../tests/fixtures/playback/piano-prelude.ly");
+const PRELUDE: &str = include_str!("../../../tests/fixtures/jianpu/piano-prelude.ly");
 const MARKER: &str = "% ossia:notation=jianpu\n";
 
 #[test]

@@ -12,11 +12,19 @@ fn claude_combines_hosts_and_adds_new_host_on_sync() {
     fs::write(&app, "app").unwrap();
     let cli = temp.path().join("claude");
     let cli_home = temp.path().join("code config");
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    let path = std::env::join_paths(
-        std::iter::once(temp.path().to_path_buf()).chain(std::env::split_paths(&path)),
-    )
+    let python = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+        .map(|dir| dir.join("python3"))
+        .find(|path| path.is_file())
+        .unwrap();
+    std::os::unix::fs::symlink(python, temp.path().join("python3")).unwrap();
+    let path = std::env::join_paths([
+        temp.path(),
+        std::path::Path::new("/usr/bin"),
+        std::path::Path::new("/bin"),
+    ])
     .unwrap();
+    std::env::set_var("HOME", &home);
+    std::env::set_var("SHELL", "/bin/sh");
     std::env::set_var("PATH", path);
     std::env::set_var("CLAUDE_CONFIG_DIR", &cli_home);
     let paths = HostPaths {
@@ -24,6 +32,7 @@ fn claude_combines_hosts_and_adds_new_host_on_sync() {
         dsh_home: temp.path().join("dsh"),
         workbuddy_home: home.clone(),
         workbuddy_apps: vec![],
+        claude_bin: Some(cli.clone()),
         codex_bin: Some(temp.path().join("no-codex")),
         dsh_bin: Some(temp.path().join("no-dsh")),
         launch_env: BTreeMap::new(),

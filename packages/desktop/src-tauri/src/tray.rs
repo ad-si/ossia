@@ -62,7 +62,6 @@ pub fn install(
     });
     let menu = menu(app, language).map_err(storage)?;
     let builder = TrayIconBuilder::with_id(TRAY_ID)
-        .icon(icon().map_err(storage)?)
         .tooltip("Ossia")
         .menu(&menu)
         .show_menu_on_left_click(action == TrayClickAction::Menu)
@@ -95,7 +94,9 @@ pub fn install(
             _ => {}
         });
     #[cfg(target_os = "macos")]
-    let builder = builder.icon_as_template(true);
+    let builder = builder.icon_templated(icon().map_err(storage)?);
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.icon(icon().map_err(storage)?);
     builder.build(app).map_err(storage)?;
     Ok(())
 }

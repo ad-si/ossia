@@ -2,7 +2,26 @@ import assert from 'node:assert/strict';
 
 import { test, vi } from 'vite-plus/test';
 
-import { auditJianpu, runJianpuCases } from '../../../scripts/verify/jianpu-cases.mjs';
+import {
+  auditJianpu,
+  interactionBounds,
+  runJianpuCases,
+} from '../../../scripts/verify/jianpu-cases.mjs';
+
+test('allows a small staff boundary overlap but reports a material overlap', () => {
+  const region = (staffIndex, y0, y1) => ({
+    systemIndex: 0,
+    locator: { staffIndex, measureStart: 1, measureEnd: 1, voice: null },
+    bounds: { x0: 0, x1: 10, y0, y1 },
+  });
+  const page = { page: 1, elements: [], regions: [region(0, 0, 10), region(1, 9.96, 20)] };
+  assert.deepEqual(interactionBounds({ pages: [page] }, { systems: [] }), []);
+  page.regions[1].bounds.y0 = 9.8;
+  assert.equal(
+    interactionBounds({ pages: [page] }, { systems: [] })[0].kind,
+    'overlapping-staff-selection',
+  );
+});
 
 const unsupported = {
   formatErrors: ['svg', 'pdf'].map((format) => ({

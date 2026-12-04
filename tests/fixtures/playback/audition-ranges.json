@@ -1,0 +1,210 @@
+[
+  {
+    "id": "xinhu-ledger",
+    "reason": "High ledger-line note selection",
+    "ranges": [
+      [
+        1.8,
+        2.5
+      ]
+    ]
+  },
+  {
+    "id": "majo-chord-names",
+    "reason": "Chord names and bass staff mapping",
+    "ranges": [
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  {
+    "id": "bittersweet-ties",
+    "reason": "Tied dyads and independent voices",
+    "ranges": [
+      [
+        0,
+        7
+      ]
+    ]
+  },
+  {
+    "id": "tie-across-bar",
+    "reason": "Audition and navigation across a barline tie",
+    "ranges": [
+      [
+        1,
+        3
+      ]
+    ]
+  },
+  {
+    "id": "bach-sheep-original-order",
+    "reason": "Original flute voices and playhead regression",
+    "ranges": [
+      [
+        41,
+        42
+      ]
+    ]
+  },
+  {
+    "id": "sor-original-locations",
+    "reason": "Guitar voice mapping and notation/TAB deduplication near 53.25s",
+    "ranges": [
+      [
+        52.5,
+        54
+      ]
+    ]
+  },
+  {
+    "id": "violin-pickup",
+    "reason": "Pickup and coincident violin voices",
+    "ranges": [
+      [
+        0,
+        2
+      ]
+    ]
+  },
+  {
+    "id": "hollow-knight-original",
+    "reason": "Transposed piano accompaniment",
+    "ranges": [
+      [
+        0,
+        2.5
+      ]
+    ]
+  },
+  {
+    "id": "ark-original",
+    "reason": "Voice resumes after extended silence",
+    "ranges": [
+      [
+        87,
+        90
+      ]
+    ]
+  },
+  {
+    "id": "sakura-tab",
+    "reason": "Tablature note selection and audition",
+    "ranges": [
+      [
+        0,
+        3
+      ]
+    ]
+  },
+  {
+    "id": "bach-sheep-four-hands",
+    "reason": "Four hands after extended rests",
+    "ranges": [
+      [
+        16.5,
+        20.5
+      ]
+    ]
+  },
+  {
+    "id": "rests-and-tempo",
+    "reason": "Rests, tuplets and tempo change",
+    "ranges": [
+      [
+        8,
+        10.1
+      ],
+      [
+        12,
+        13.1
+      ],
+      [
+        16,
+        20.5
+      ]
+    ]
+  },
+  {
+    "id": "bach-goldberg-aria",
+    "reason": "Ornaments, cross-staff voices, page transition and fermata",
+    "ranges": [
+      [
+        0,
+        4
+      ],
+      [
+        25.5,
+        26.5
+      ],
+      [
+        45.8,
+        46.7
+      ],
+      [
+        68.4,
+        69.1
+      ],
+      [
+        95,
+        96.8
+      ]
+    ]
+  },
+  {
+    "id": "mozart-k1a",
+    "reason": "Grace notes around a meter change",
+    "ranges": [
+      [
+        10,
+        11
+      ]
+    ]
+  },
+  {
+    "id": "swing-tuplets",
+    "reason": "Repeated notes and tuplets in simultaneous voices",
+    "ranges": [
+      [
+        4.8,
+        5.3
+      ],
+      [
+        12.8,
+        13.2
+      ]
+    ]
+  },
+  {
+    "id": "bach-sheep-voices",
+    "reason": "Independent rapid notes in simultaneous voices",
+    "ranges": [
+      [
+        0.25,
+        1.5
+      ]
+    ]
+  },
+  {
+    "id": "violin-partita",
+    "reason": "Final chord and trailing rest in the original violin score",
+    "ranges": [
+      [
+        190.7,
+        195
+      ]
+    ]
+  },
+  {
+    "id": "doraemon-original",
+    "reason": "Complete guitar score with independently checked measure count",
+    "ranges": [
+      [
+        0,
+        2
+      ]
+    ]
+  }
+]

@@ -270,25 +270,21 @@ impl Runtime {
         self.emit_locked(&mut self.state(), kind, document, hash, payload);
     }
 
-    /// Run native conversion for inspection without publishing a document.
-    pub fn convert(&self, args: ConvertArgs, bytes: Vec<u8>) -> Result<ImportReport> {
-        self.available()?;
-        let format = args
-            .format
-            .or_else(|| input_format_from_path(&args.path))
-            .ok_or_else(|| invalid("convert format is required when it cannot be inferred"))?;
-        let context = if format.is_omr() {
-            RunContext::new(std::time::Duration::from_secs(30 * 60))
-        } else {
-            RunContext::default()
-        };
+    pub(crate) fn model_services(&self) -> Result<Vec<omr::services::ModelService>> {
+        omr::list(self.library.home())
+    }
+
+    fn convert_candidate(
+        &self,
+        args: ConvertArgs,
+        bytes: Vec<u8>,
+        format: InputFormat,
+        context: &RunContext,
+    ) -> Result<ImportReport> {
         let mut report = if args.migrate_lilypond {
-            if format != InputFormat::Ly {
-                return Err(invalid("migrateLilypond requires LilyPond input"));
-            }
-            self.engine.migrate_lilypond(&bytes, &context)?
+            self.engine.migrate_lilypond(&bytes, context)?
         } else {
-            self.engine.convert(&bytes, format, None, &context)?
+            self.engine.convert(&bytes, format, None, context)?
         };
         if args.verify_render && report.status != ImportStatus::Refused {
             if let Some(source) = report.source.as_deref() {
@@ -300,7 +296,7 @@ impl Runtime {
                         point_and_click: true,
                     },
                     &self.library.artifact_root()?,
-                    &context,
+                    context,
                 )?;
                 if let Some(error) = render
                     .format_errors
@@ -333,6 +329,7 @@ impl Runtime {
                             &serde_json::to_vec(&(
                                 &report.input_hash,
                                 &report.engine_build_id,
+                                &context.model_service,
                                 &report.source_hash,
                                 &report.losses,
                                 error,

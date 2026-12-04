@@ -1,97 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-import type { GeometryElement } from '../../src/generated/protocol.ts';
+import {
+  element,
+  clickScore,
+  scorePoint,
+  dragScore,
+  enableAnnotations,
+  submitText,
+} from './annotation-fixture.ts';
 import { firstId, mockScoreRuntime } from './score-runtime.ts';
-
-const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
-
-function element(id: string, kind: string, x: number, y: number): GeometryElement {
-  return {
-    systemIndex: null,
-    bounds: { x0: x, x1: x + 2, y0: y, y1: y + 2 },
-    priority: 0,
-    hitBounds: [],
-    graphicIds: [id],
-    linkedTargets: [{ kind: 'element', elementId: id }],
-    region: {
-      target: { kind: 'element', elementId: id },
-      label: kind,
-      elementKind: kind,
-      spans: [
-        {
-          byteStart: 0,
-          byteEnd: 1,
-          start: { byte: 0, line: 1, column: 1 },
-          end: { byte: 1, line: 1, column: 2 },
-        },
-      ],
-      occurrences: [],
-      insertionAnchor: null,
-      staffIndex: null,
-      voice: null,
-      reason: null,
-    },
-  };
-}
-
-async function clickScore(
-  page: import('@playwright/test').Page,
-  x: number,
-  y: number,
-  options: { modifiers?: Array<'Meta' | 'Control'> } = {},
-  pageIndex = 0,
-) {
-  const overlay = page.locator('.overlay').nth(pageIndex);
-  const box = (await overlay.boundingBox())!;
-  await overlay.click({
-    position: { x: box.width * x, y: (box.height * y) / 140 },
-    modifiers: options.modifiers,
-  });
-}
-
-async function scorePoint(
-  page: import('@playwright/test').Page,
-  pageIndex: number,
-  x: number,
-  y: number,
-) {
-  const box = (await page.locator('.overlay').nth(pageIndex).boundingBox())!;
-  return {
-    x: box.x + box.width * x,
-    y: box.y + (box.height * y) / 140,
-  };
-}
-
-async function dragScore(
-  page: import('@playwright/test').Page,
-  start: { x: number; y: number },
-  end: { x: number; y: number },
-  holdMs = 0,
-) {
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
-  await page.mouse.move(end.x, end.y, { steps: 8 });
-  if (holdMs) await page.waitForTimeout(holdMs);
-  await page.mouse.up();
-}
-
-async function enableAnnotations(page: import('@playwright/test').Page) {
-  await expect(page.locator('.score-image')).toHaveCount(2);
-  await page.keyboard.press('e');
-  await expect(page.getByRole('button', { name: '关闭标注' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.getByRole('button', { name: '关闭标注' })).toHaveAttribute(
-    'data-tooltip',
-    '关闭标注（E）',
-  );
-}
-
-async function submitText(page: import('@playwright/test').Page, text: string) {
-  await page.getByRole('textbox', { name: '标注' }).fill(text);
-  await page.getByRole('button', { name: '提交标注' }).click();
-}
 
 test('dragging blank space frames all touched elements into one annotation', async ({
   context,
@@ -125,38 +42,6 @@ test('dragging blank space frames all touched elements into one annotation', asy
   expect(boxes?.[0]?.page).toBe(1);
   expect(boxes?.[0]?.pin).toBe(true);
   expect(runtime.selections.get(firstId)?.targets).toEqual([]);
-});
-
-test('@platform-keyboard modifier-drag accumulates separate marquee regions into one draft group', async ({
-  context,
-  page,
-}) => {
-  const runtime = await mockScoreRuntime(context, {
-    elementsByPage: {
-      1: [element('first-note', 'NoteHead', 30, 24), element('second-note', 'NoteHead', 60, 24)],
-    },
-  });
-  await page.goto(`/scores?documentId=${firstId}`);
-  await enableAnnotations(page);
-  await page.keyboard.down(modifier);
-  await dragScore(page, await scorePoint(page, 0, 0.05, 10), await scorePoint(page, 0, 0.4, 30));
-  await expect(page.locator('.score-annotation-pin.is-draft')).toHaveCount(1);
-  await expect(page.locator('.score-annotation-box.is-draft')).toHaveCount(1);
-  await expect(page.getByRole('textbox', { name: '标注' })).toHaveCount(0);
-  await dragScore(page, await scorePoint(page, 0, 0.5, 10), await scorePoint(page, 0, 0.7, 30));
-  await expect(page.locator('.score-annotation-pin.is-draft')).toHaveCount(2);
-  await expect(page.locator('.score-annotation-box.is-draft')).toHaveCount(2);
-  await expect(page.getByRole('textbox', { name: '标注' })).toHaveCount(0);
-  await page.keyboard.up(modifier);
-  await submitText(page, '两次框选同组');
-
-  await expect
-    .poll(() => runtime.selections.get(firstId)?.annotations[0]?.targets)
-    .toEqual([
-      { kind: 'element', elementId: 'first-note' },
-      { kind: 'element', elementId: 'second-note' },
-    ]);
-  expect(runtime.selections.get(firstId)?.annotations[0]?.boxes).toHaveLength(2);
 });
 
 test('marquee groups may share elements and expose each group through stacked pins', async ({
@@ -414,27 +299,6 @@ test('escape exits annotation mode and discards the current editor', async ({ co
   await expect(page.getByRole('main')).toBeFocused();
 });
 
-test('@platform-keyboard holding the annotation modifier defers one editor for multiple targets', async ({
-  context,
-  page,
-}) => {
-  const runtime = await mockScoreRuntime(context);
-  await page.goto(`/scores?documentId=${firstId}`);
-  await enableAnnotations(page);
-  await page.keyboard.down(modifier);
-  await clickScore(page, 0.4, 25, { modifiers: [modifier] });
-  await clickScore(page, 0.4, 55, { modifiers: [modifier] });
-  await expect(page.getByRole('textbox', { name: '标注' })).toHaveCount(0);
-  await expect(page.locator('.score-annotation-pin')).toHaveCount(2);
-  await expect(page.locator('.score-annotation-pin.is-draft')).toHaveText(['1', '1']);
-  await page.keyboard.up(modifier);
-  await expect(page.getByRole('textbox', { name: '标注' })).toBeVisible();
-  await submitText(page, '这两处一起改');
-
-  await expect(page.getByRole('button', { name: '1. 这两处一起改' })).toHaveCount(2);
-  await expect.poll(() => runtime.selections.get(firstId)?.annotations[0]?.targets.length).toBe(2);
-});
-
 test('clicking the same single annotation target keeps the editor and draft text', async ({
   context,
   page,
@@ -453,37 +317,6 @@ test('clicking the same single annotation target keeps the editor and draft text
   await expect(input).toHaveValue('未提交的草稿');
   await expect(editor).toHaveAttribute('data-test-editor', 'original');
   await expect(page.locator('.annotation-box')).toHaveCount(1);
-});
-
-test('@platform-keyboard modifier-clicking a selected target removes it from the annotation group', async ({
-  context,
-  page,
-}) => {
-  const runtime = await mockScoreRuntime(context);
-  await page.goto(`/scores?documentId=${firstId}`);
-  await enableAnnotations(page);
-  await page.keyboard.down(modifier);
-  await clickScore(page, 0.4, 25, { modifiers: [modifier] });
-  await clickScore(page, 0.4, 55, { modifiers: [modifier] });
-  const draftPins = page.locator('.score-annotation-pin.is-draft');
-  await expect(draftPins).toHaveCount(2);
-
-  await clickScore(page, 0.4, 25, { modifiers: [modifier] });
-  await expect(draftPins).toHaveCount(1);
-  await clickScore(page, 0.4, 25, { modifiers: [modifier] });
-  await expect(draftPins).toHaveCount(2);
-  await clickScore(page, 0.4, 25, { modifiers: [modifier] });
-  await expect(draftPins).toHaveCount(1);
-
-  await page.keyboard.up(modifier);
-  await submitText(page, '只保留第二处');
-  await expect.poll(() => runtime.selections.get(firstId)?.annotations[0]?.targets.length).toBe(1);
-  expect(runtime.selections.get(firstId)?.annotations[0]?.targets).toEqual([
-    {
-      kind: 'measure',
-      locator: { staffIndex: 1, measureStart: 1, measureEnd: 1, voice: null },
-    },
-  ]);
 });
 
 test('submitted pins remain editable after annotation mode is closed', async ({
@@ -652,42 +485,6 @@ test('different annotation groups paint their source graphics with distinct colo
     .first()
     .evaluate((node) => getComputedStyle(node).fill);
   expect(firstFill).not.toBe(secondFill);
-});
-
-test('@platform-keyboard measure pins stay inside their measure and draft groups share one color', async ({
-  context,
-  page,
-}) => {
-  await mockScoreRuntime(context);
-  await page.goto(`/scores?documentId=${firstId}`);
-  await enableAnnotations(page);
-  await page.keyboard.down(modifier);
-  await clickScore(page, 0.4, 25, { modifiers: [modifier] });
-  await clickScore(page, 0.4, 55, { modifiers: [modifier] });
-  const draftPins = page.locator('.score-annotation-pin.is-draft');
-  await expect(draftPins).toHaveCount(2);
-  const draftColors = await draftPins.evaluateAll((nodes) =>
-    nodes.map((node) => getComputedStyle(node).backgroundColor),
-  );
-  expect(new Set(draftColors).size).toBe(1);
-  await page.keyboard.up(modifier);
-  await submitText(page, '同一组');
-
-  const firstPin = page.getByRole('button', { name: '1. 同一组' }).first();
-  const pinBox = (await firstPin.boundingBox())!;
-  const hostBox = (await page.locator('.page-host').first().boundingBox())!;
-  const measure = {
-    x0: hostBox.x + hostBox.width * 0.1,
-    x1: hostBox.x + hostBox.width * 0.8,
-    y0: hostBox.y + (hostBox.height * 20) / 140,
-    y1: hostBox.y + (hostBox.height * 30) / 140,
-  };
-  const pinX = pinBox.x + pinBox.width / 2;
-  const pinY = pinBox.y + pinBox.height / 2;
-  expect(pinX).toBeGreaterThan(measure.x0);
-  expect(pinX).toBeLessThan(measure.x1);
-  expect(pinY).toBeGreaterThan(measure.y0);
-  expect(pinY).toBeLessThan(measure.y1);
 });
 
 test('note annotations color the note and place the pin away from it', async ({

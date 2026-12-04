@@ -14,6 +14,10 @@ The constants in `src/lib.rs` have separate purposes: `PROTOCOL_VERSION` identif
 
 Rust owns the frontend contract. Add or change DTOs here, register frontend exports in [`src/bin/generate-types.rs`](src/bin/generate-types.rs), then run `pnpm generate:types` from the repository root. MCP schemas instead come from `ossia_backend::mcp::tools()`; run `pnpm generate:mcp` after changing those tool contracts. Generated files are outputs, not editing points.
 
+The frontend types are ignored by Git. `pnpm check` generates them before
+checking the UI, and `pnpm check:types` compares the local generated file with
+the current Rust definitions.
+
 ## Checks
 
 ```sh

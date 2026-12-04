@@ -33,10 +33,14 @@
 .page-intro p,
 .page-description {
   margin: 0;
-  max-inline-size: 68ch;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.55;
+}
+
+.page-intro p,
+.page-description {
+  max-inline-size: 720px;
 }
 
 .page-section h1 svg,
@@ -122,6 +126,15 @@ code.setting-value {
   border-radius: 8px;
   background: var(--surface);
   font-size: 12px;
+}
+
+.page-content[data-preferences-saving]
+  :is(.settings-select, .segment-button, .switch):disabled:not(
+    [data-unavailable],
+    [data-unavailable] *
+  ) {
+  cursor: pointer;
+  opacity: 1;
 }
 
 .switch {
@@ -246,4 +259,26 @@ code.setting-value {
   margin: 0;
   color: var(--muted);
   font-size: 12px;
+}
+
+.omr-install-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.omr-docs-link {
+  display: inline-flex;
+  color: inherit;
+  vertical-align: -0.15em;
+}
+
+.omr-docs-link svg {
+  width: 1em;
+  height: 1em;
+}
+
+.audiveris-link {
+  margin-inline-start: 4px;
 }

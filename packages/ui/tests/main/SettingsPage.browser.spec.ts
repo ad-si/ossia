@@ -2,6 +2,64 @@ import { expect, test, type Locator } from '@playwright/test';
 
 import { mockManagement } from './management.ts';
 
+test('about description keeps a consistent maximum width across fonts', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 720 });
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '关于', exact: true }).click();
+  const description = page.locator('.about-page > .page-description');
+  await description.evaluate((element) => {
+    element.textContent = '说明内容 '.repeat(100);
+  });
+  for (const font of ['Arial', 'monospace']) {
+    await description.evaluate((element, fontFamily) => {
+      element.style.fontFamily = fontFamily;
+    }, font);
+    expect((await description.boundingBox())!.width).toBeCloseTo(720, 0);
+  }
+  await page.setViewportSize({ width: 580, height: 720 });
+  expect(await description.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+    true,
+  );
+});
+
+test('page introductions limit their width and wrap on narrow windows', async ({ page }) => {
+  await page.setViewportSize({ width: 1020, height: 720 });
+  await mockManagement(page);
+  await page.goto('/main.html');
+  for (const name of ['技能', '乐谱识别']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    const intro = page.locator('.page-intro');
+    const description = intro.locator('p');
+    await expect(description).toBeVisible();
+    const widths = await description.evaluate((element) => ({
+      description: element.getBoundingClientRect().width,
+      available: element.parentElement!.getBoundingClientRect().width,
+    }));
+    expect(widths.description).toBeCloseTo(widths.available, 0);
+    if (name === '乐谱识别') {
+      const lines = await description.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return new Set([...range.getClientRects()].map((rect) => rect.top)).size;
+      });
+      expect(lines).toBe(2);
+    }
+    await page.setViewportSize({ width: 1600, height: 720 });
+    const wideWidths = await description.evaluate((element) => ({
+      description: element.getBoundingClientRect().width,
+      available: element.parentElement!.getBoundingClientRect().width,
+    }));
+    expect(wideWidths.description).toBeLessThan(wideWidths.available);
+    expect(wideWidths.description).toBeCloseTo(720, 0);
+    await page.setViewportSize({ width: 580, height: 720 });
+    expect(
+      await description.evaluate((element) => element.scrollWidth <= element.clientWidth),
+    ).toBe(true);
+    await page.setViewportSize({ width: 1020, height: 720 });
+  }
+});
+
 test('enabled settings selectors show the pointer cursor', async ({ page }) => {
   await mockManagement(page);
   await page.goto('/main.html');
@@ -11,6 +69,47 @@ test('enabled settings selectors show the pointer cursor', async ({ page }) => {
   );
   await page.getByRole('button', { name: '常规', exact: true }).click();
   await expect(page.getByLabel('语言')).toHaveCSS('cursor', 'pointer');
+});
+
+test('settings keep their pointer cursor while preferences are saving', async ({ page }) => {
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '常规', exact: true }).click();
+  await page.evaluate(() => {
+    const target = window as unknown as {
+      __TAURI_INTERNALS__: { invoke: (command: string, args?: unknown) => Promise<unknown> };
+      finishPreferenceSave: () => void;
+    };
+    const original = target.__TAURI_INTERNALS__.invoke;
+    target.__TAURI_INTERNALS__.invoke = async (command, args) => {
+      if (command === 'management_preferences_change') {
+        await new Promise<void>((resolve) => {
+          target.finishPreferenceSave = resolve;
+        });
+      }
+      return original(command, args);
+    };
+  });
+  const light = page.getByRole('group', { name: '颜色主题' }).getByRole('button', { name: '浅色' });
+  const language = page.getByLabel('语言');
+  await language.evaluate((element) => {
+    (window as unknown as { originalControl: Element }).originalControl = element;
+  });
+  const originalOpacity = await language.evaluate((element) => getComputedStyle(element).opacity);
+  await light.click();
+  await expect(light).toBeDisabled();
+  await expect(light).toHaveCSS('cursor', 'pointer');
+  await expect(language).toHaveCSS('cursor', 'pointer');
+  await expect(language).toHaveCSS('opacity', originalOpacity);
+  expect(
+    await language.evaluate(
+      (element) => element === (window as unknown as { originalControl: Element }).originalControl,
+    ),
+  ).toBe(true);
+  await page.evaluate(() =>
+    (window as unknown as { finishPreferenceSave: () => void }).finishPreferenceSave(),
+  );
+  await expect(light).toBeEnabled();
 });
 
 test('startup behavior is saved alongside other preferences', async ({ page }) => {
@@ -48,7 +147,7 @@ test('external language changes update management settings', async ({ page }) =>
 });
 
 test('management descriptions wrap while controls stay on one row', async ({ page }, testInfo) => {
-  await mockManagement(page, { omrEnabled: true });
+  await mockManagement(page, { ossiaOmrEnabled: true });
   await page.goto('/main.html');
   await page.getByRole('button', { name: '常规', exact: true }).click();
   for (const language of ['zh-CN', 'en-US']) {
@@ -76,6 +175,14 @@ test('management descriptions wrap while controls stay on one row', async ({ pag
           await button.evaluate((element) => element.scrollHeight <= element.clientHeight),
         ).toBe(true);
       }
+      await page
+        .getByRole('button', {
+          name: language === 'en-US' ? 'Score recognition' : '乐谱识别',
+        })
+        .click();
+      if (language === 'en-US' && width === 1080) {
+        await page.screenshot({ path: testInfo.outputPath('omr-settings-english.png') });
+      }
       const keyRow = page.locator('.github-token-row').first();
       const [copyLeft, controlLeft] = await keyRow.evaluate((row) => {
         const copy = row.querySelector('.setting-copy')?.getBoundingClientRect();
@@ -88,6 +195,9 @@ test('management descriptions wrap while controls stay on one row', async ({ pag
           .locator('.page-content')
           .evaluate((element) => element.scrollWidth <= element.clientWidth),
       ).toBe(true);
+      await page
+        .getByRole('button', { name: language === 'en-US' ? 'General' : '常规', exact: true })
+        .click();
     }
   }
   await page.screenshot({ path: testInfo.outputPath('settings-wrapped-english.png') });
@@ -125,18 +235,147 @@ test('LAN access requires confirmation and shows the restarted service address',
   await expect(lan).toBeChecked();
 });
 
+test('starts and cancels the Audiveris download independently', async ({ page }) => {
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '乐谱识别' }).click();
+  const toggle = page.getByRole('switch', { name: '启用 Audiveris 本地服务' });
+  await expect(page.getByText('启用后将下载 Audiveris 5.11.0，安装包约 85 MB。')).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText('下载中…25%')).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByText('下载中…25%')).toHaveCount(0);
+  await toggle.click();
+  await expect(page.getByText('下载中…25%')).toBeVisible();
+});
+
+test('updates an installed Audiveris only when requested', async ({ page }, testInfo) => {
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '乐谱识别' }).click();
+  await page.evaluate(() => {
+    type Bridge = { invoke: (command: string, args?: unknown) => Promise<unknown> };
+    const bridge = (window as unknown as { __TAURI_INTERNALS__: Bridge }).__TAURI_INTERNALS__;
+    const original = bridge.invoke;
+    let updating = false;
+    bridge.invoke = async (command, args) => {
+      if (command === 'management_audiveris_update') {
+        updating = true;
+        return null;
+      }
+      if (command === 'management_audiveris_install_status')
+        return {
+          supported: true,
+          installed: true,
+          installedVersion: '5.11.0',
+          targetVersion: '5.12.0',
+          updateAvailable: true,
+          downloading: updating,
+          progress: updating ? 25 : 0,
+          error: null,
+        };
+      return original(command, args);
+    };
+  });
+  const update = page.getByRole('button', { name: '更新', exact: true });
+  await expect(update).toBeVisible();
+  await expect(page.getByText('Audiveris 5.11.0 已下载到本地。可更新至 5.12.0。')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('audiveris-update.png') });
+  await expect(page.getByText('下载中…25%')).toHaveCount(0);
+  await update.click();
+  await expect(page.getByText('下载中…25%')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('audiveris-updating.png') });
+  await expect(update).toHaveCount(0);
+});
+
+test('updates each OCR language only when requested', async ({ page }, testInfo) => {
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '乐谱识别' }).click();
+  await page.getByRole('switch', { name: '启用 Audiveris 本地服务' }).click();
+  await page.evaluate(() => {
+    type Bridge = { invoke: (command: string, args?: { language?: string }) => Promise<unknown> };
+    const bridge = (window as unknown as { __TAURI_INTERNALS__: Bridge }).__TAURI_INTERNALS__;
+    const original = bridge.invoke;
+    let updating: string | null = null;
+    bridge.invoke = async (command, args) => {
+      if (command === 'management_audiveris_language_update') {
+        updating = args?.language ?? null;
+        return null;
+      }
+      if (command === 'management_audiveris_languages_status')
+        return ['eng', 'chi_sim'].map((language) => ({
+          language,
+          enabled: language === 'eng',
+          installed: true,
+          installedVersion: '4.1.0',
+          targetVersion: '4.2.0',
+          updateAvailable: true,
+          downloading: updating === language,
+          progress: updating === language ? 40 : 0,
+          error: null,
+        }));
+      return original(command, args);
+    };
+  });
+  const english = page.getByRole('button', { name: '更新英文识别数据' });
+  const chinese = page.getByRole('button', { name: '更新简体中文识别数据' });
+  await expect(english).toBeVisible();
+  await expect(chinese).toBeVisible();
+  await expect(page.getByText(/版本：4.1.0（已下载），可更新至 4.2.0。/)).toHaveCount(2);
+  await page.screenshot({ path: testInfo.outputPath('ocr-updates.png') });
+  await english.click();
+  await expect(page.getByText('下载中…40%')).toHaveCount(1);
+  await expect(english).toHaveCount(0);
+  await expect(chinese).toBeVisible();
+  await expect(page.getByRole('switch', { name: '英文识别' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(page.getByRole('switch', { name: '简体中文识别' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+});
+
+test('downloads and cancels OCR languages independently', async ({ page }, testInfo) => {
+  await mockManagement(page);
+  await page.goto('/main.html');
+  await page.getByRole('button', { name: '乐谱识别' }).click();
+  await page.getByRole('switch', { name: '启用 Audiveris 本地服务' }).click();
+  const english = page.getByRole('switch', { name: '英文识别' });
+  const chinese = page.getByRole('switch', { name: '简体中文识别' });
+  await english.click();
+  await expect(english).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText('下载中…40%')).toHaveCount(1);
+  await chinese.click();
+  await expect(chinese).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText('下载中…40%')).toHaveCount(2);
+  await page.screenshot({ path: testInfo.outputPath('audiveris-languages.png') });
+  await english.click();
+  await expect(english).toHaveAttribute('aria-checked', 'false');
+  await expect(chinese).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText('下载中…40%')).toHaveCount(1);
+});
+
 test('score recognition settings save a masked key and survive ordinary preference saves', async ({
   page,
 }) => {
-  await mockManagement(page, { omrService: 'ossia' });
+  await mockManagement(page, { ossiaOmrProvider: 'ossia' });
   await page.goto('/main.html');
   await page.getByRole('button', { name: '常规', exact: true }).click();
 
-  const omr = page.locator('.settings-group').filter({ hasText: '乐谱识别' });
+  await expect(page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' })).toHaveCount(0);
+  await page.getByRole('button', { name: '乐谱识别' }).click();
+  const omr = page
+    .locator('.settings-group')
+    .filter({ has: page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' }) });
   await expect(omr.locator('.settings-row')).toHaveCount(1);
   await expect(omr.getByRole('group', { name: '服务提供方' })).toHaveCount(0);
   await expect(omr.getByLabel('访问密钥')).toHaveCount(0);
-  const enabled = omr.getByRole('switch', { name: '使用在线识别' });
+  const enabled = omr.getByRole('switch', { name: '启用 Ossia OMR 识别服务' });
   await expect(enabled).toHaveAttribute('aria-checked', 'false');
   await enabled.click();
   await expect(enabled).toHaveAttribute('aria-checked', 'true');
@@ -145,6 +384,10 @@ test('score recognition settings save a masked key and survive ordinary preferen
   await enabled.click();
   await expect(enabled).toHaveAttribute('aria-checked', 'true');
   await expect(omr.getByRole('group', { name: '服务提供方' })).toBeVisible();
+  await omr.getByRole('link', { name: '在 GitHub 查看自部署文档' }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as Window & { openedLinks?: string[] }).openedLinks))
+    .toContain('https://github.com/micooz/ossia/blob/main/packages/ossia-api/deploy/README.md');
   await expect(omr.getByLabel('服务地址')).toHaveCount(0);
   await expect(omr.getByLabel('访问密钥')).toHaveAttribute('placeholder', '访问密钥');
   const center = (locator: Locator) =>
@@ -163,10 +406,12 @@ test('score recognition settings save a masked key and survive ordinary preferen
   await expect(omr.getByRole('button', { name: '移除' })).toBeVisible();
   await expect(page.getByText('乐谱识别设置已保存')).toHaveCount(0);
 
+  await page.getByRole('button', { name: '常规', exact: true }).click();
   await page
     .getByRole('group', { name: '颜色主题' })
     .getByRole('button', { name: '浅色', exact: true })
     .click();
+  await page.getByRole('button', { name: '乐谱识别' }).click();
   await expect(omr.locator('code').last()).toHaveText('••••••••oken');
 
   await omr.getByRole('button', { name: '自定义' }).click();
@@ -176,7 +421,7 @@ test('score recognition settings save a masked key and survive ordinary preferen
     page.evaluate(
       () =>
         (window as Window & { managementCommands?: string[] }).managementCommands?.filter(
-          (command) => command === 'management_omr_settings_set',
+          (command) => command === 'management_ossia_omr_settings_set',
         ).length ?? 0,
     );
   const address = omr.getByLabel('服务地址');
@@ -221,8 +466,18 @@ test('new recognition settings default to custom service', async ({ page }) => {
   await mockManagement(page);
   await page.goto('/main.html');
   await page.getByRole('button', { name: '常规', exact: true }).click();
-  const omr = page.locator('.settings-group').filter({ hasText: '乐谱识别' });
-  const enabled = omr.getByRole('switch', { name: '使用在线识别' });
+  await expect(page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' })).toHaveCount(0);
+  await page.getByRole('button', { name: '乐谱识别' }).click();
+  await expect(page.getByRole('heading', { name: '乐谱识别', exact: true })).toBeVisible();
+  await expect(
+    page.getByText('OMR 是可选的，没有配置时，Agent 将使用自身能力识别乐谱，可能需要更长时间。'),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '乐谱识别', exact: true })).toBeVisible();
+  const omr = page
+    .locator('.settings-group')
+    .filter({ has: page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' }) });
+  const enabled = omr.getByRole('switch', { name: '启用 Ossia OMR 识别服务' });
   await expect(enabled).not.toBeChecked();
   await enabled.click();
   await expect(enabled).toBeChecked();

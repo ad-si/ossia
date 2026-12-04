@@ -33,9 +33,16 @@ fn catalog(snapshot: &SkillsSnapshot) -> Vec<AgentSkillSummary> {
     items
 }
 
-/// List built-in skills and Ossia-managed skills without their full content.
-pub fn agent_list(home: &Path) -> Result<Vec<AgentSkillSummary>> {
-    Ok(catalog(&state(home)?))
+/// List skills matching the requested state without their full content.
+pub fn agent_list(home: &Path, filter: AgentSkillFilter) -> Result<Vec<AgentSkillSummary>> {
+    Ok(catalog(&state(home)?)
+        .into_iter()
+        .filter(|skill| match filter {
+            AgentSkillFilter::Enabled => skill.enabled,
+            AgentSkillFilter::Disabled => !skill.enabled,
+            AgentSkillFilter::All => true,
+        })
+        .collect())
 }
 
 fn detail(snapshot: &SkillsSnapshot, id: &str) -> Result<AgentSkillDetail> {

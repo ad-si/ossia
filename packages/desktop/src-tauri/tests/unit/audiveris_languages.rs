@@ -1,0 +1,97 @@
+use super::*;
+
+#[test]
+fn status_tracks_enabled_and_existing_files_independently() {
+    let home = tempfile::tempdir().unwrap();
+    let manager = AudiverisLanguageManager::default();
+    let states = manager.status(home.path(), &[AudiverisLanguage::Eng]);
+    assert!(states[0].enabled);
+    assert!(!states[0].installed);
+    assert!(!states[1].enabled);
+}
+
+#[tokio::test]
+async fn cancelled_download_does_not_create_language_data() {
+    let home = tempfile::tempdir().unwrap();
+    let (cancel, receiver) = tokio::sync::watch::channel(false);
+    cancel.send(true).unwrap();
+    let tasks = Arc::new(Mutex::new(HashMap::new()));
+    assert!(
+        download(home.path(), AudiverisLanguage::Eng, receiver, tasks, 0)
+            .await
+            .is_err()
+    );
+    assert!(!installed(home.path(), AudiverisLanguage::Eng));
+}
+
+#[tokio::test]
+#[ignore = "downloads upstream OCR language data"]
+async fn downloads_and_checks_both_languages() {
+    let home = tempfile::tempdir().unwrap();
+    let tasks = Arc::new(Mutex::new(HashMap::new()));
+    for language in LANGUAGES {
+        tasks.lock().unwrap().insert(language, Task::default());
+        let (_cancel, receiver) = tokio::sync::watch::channel(false);
+        download(home.path(), language, receiver, tasks.clone(), 0)
+            .await
+            .unwrap();
+        assert!(installed(home.path(), language));
+    }
+}
+
+#[test]
+fn identifies_older_data_by_checksum_until_replaced() {
+    static RELEASES: &[ocr_data::Release] = &[
+        ocr_data::Release {
+            version: "old",
+            english: (
+                3,
+                "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4",
+            ),
+            chinese: (0, ""),
+        },
+        ocr_data::Release {
+            version: "new",
+            english: (
+                3,
+                "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437",
+            ),
+            chinese: (0, ""),
+        },
+    ];
+    let home = tempfile::tempdir().unwrap();
+    let path = ocr_data::path(home.path(), AudiverisLanguage::Eng);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, b"old").unwrap();
+    assert_eq!(
+        version_from(home.path(), AudiverisLanguage::Eng, RELEASES),
+        Some("old")
+    );
+    fs::write(&path, b"new").unwrap();
+    assert_eq!(
+        version_from(home.path(), AudiverisLanguage::Eng, RELEASES),
+        Some("new")
+    );
+    fs::write(&path, b"bad").unwrap();
+    assert_eq!(
+        version_from(home.path(), AudiverisLanguage::Eng, RELEASES),
+        None
+    );
+}
+
+#[tokio::test]
+async fn cancelled_update_keeps_existing_file() {
+    let home = tempfile::tempdir().unwrap();
+    let path = ocr_data::path(home.path(), AudiverisLanguage::Eng);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, b"old data").unwrap();
+    let (cancel, receiver) = tokio::sync::watch::channel(false);
+    cancel.send(true).unwrap();
+    let tasks = Arc::new(Mutex::new(HashMap::new()));
+    assert!(
+        download(home.path(), AudiverisLanguage::Eng, receiver, tasks, 0)
+            .await
+            .is_err()
+    );
+    assert_eq!(fs::read(path).unwrap(), b"old data");
+}

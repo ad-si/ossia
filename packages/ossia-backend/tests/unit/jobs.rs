@@ -3,6 +3,8 @@ use super::*;
 #[test]
 fn long_score_import_has_more_time_than_an_ordinary_check() {
     let work = Work::Import(ImportWork {
+        model_service: None,
+        model_service_config: None,
         title: "Long score".into(),
         format: InputFormat::Ly,
         author: "test".into(),

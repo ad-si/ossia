@@ -5,7 +5,7 @@ use sha2::{Digest, Sha256};
 use std::{fmt, fmt::Write as _, str::FromStr};
 use uuid::Uuid;
 
-pub const PROTOCOL_VERSION: u32 = 14;
+pub const PROTOCOL_VERSION: u32 = 15;
 /// Version of interactive SVG metadata and derived render caches.
 pub const INTERACTION_VERSION: u32 = 12;
 pub const SCHEMA_VERSION: u32 = 4;
@@ -304,7 +304,10 @@ pub struct ImportReport {
     pub status: ImportStatus,
     pub input_hash: ContentHash,
     pub engine_build_id: String,
-    /// Retained remote-OMR MusicXML for this conversion, when applicable.
+    /// Model service used for this conversion, when applicable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_service: Option<String>,
+    /// Retained recognition MusicXML for this conversion, when applicable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub omr_source: Option<String>,
     /// Converted candidate source when readable; status controls publication.

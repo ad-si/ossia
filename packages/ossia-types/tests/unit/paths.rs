@@ -36,17 +36,8 @@ fn extended_windows_paths_are_removed_from_display_text() {
 }
 
 #[cfg(windows)]
-#[test]
-fn windows_display_paths_use_backslashes() {
-    assert_eq!(
-        normalize_path(r"\\?\E:/Projects/ossia/.ossia"),
-        r"E:\Projects\ossia\.ossia"
-    );
-    assert_eq!(
-        normalize_path(r"E:\Projects/ossia\.ossia"),
-        r"E:\Projects\ossia\.ossia"
-    );
-}
+#[path = "paths_windows.rs"]
+mod windows;
 
 #[test]
 fn outbound_normalization_covers_arrays_and_agent_conflict_targets() {

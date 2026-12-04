@@ -189,7 +189,8 @@ pub async fn call(endpoint: &str, method: &str, params: Value) -> Result<Value> 
     .await?;
     let response_timeout = match method {
         "docs" => Duration::from_secs(60),
-        "import"
+        "convert"
+        | "import"
         | "check"
         | "restore"
         | "output"
@@ -283,8 +284,11 @@ pub fn dispatch(runtime: &Runtime, method: &str, params: Value) -> Result<Value>
             value(runtime.agent_status()?)
         }
         "skills_list" => {
-            let _: EmptyArgs = decode(params)?;
-            value(crate::skills::agent_list(runtime.library.home())?)
+            let args: AgentSkillsListArgs = decode(params)?;
+            value(crate::skills::agent_list(
+                runtime.library.home(),
+                args.filter,
+            )?)
         }
         "skills_read" => {
             let args: AgentSkillReadArgs = decode(params)?;
@@ -309,13 +313,17 @@ pub fn dispatch(runtime: &Runtime, method: &str, params: Value) -> Result<Value>
         "management-score-preview" => value(runtime.management_score_preview(decode(params)?)?),
         "management-archive-score" => value(runtime.management_archive_score(decode(params)?)?),
         "management-score-url" => value(runtime.management_score_url(decode(params)?)?),
+        "model_services" => {
+            let _: EmptyArgs = decode(params)?;
+            value(runtime.model_services()?)
+        }
         "list" => value(runtime.agent_list(decode(params)?)?),
         "update_metadata" => value(runtime.update_metadata(decode(params)?)?),
         "context" => value(runtime.agent_context(decode::<ContextArgs>(params)?.document_id)?),
         "convert" => {
             let args: ConvertArgs = decode(params)?;
             let bytes = read_input_file(&args.path, "convert")?;
-            value(runtime.convert(args, bytes)?)
+            value(crate::agent::summarize_job(runtime.convert(args, bytes)?))
         }
         "import" => {
             let args: ImportArgs = decode(params)?;

@@ -107,6 +107,25 @@ pub struct AgentSkillSummary {
     pub enabled: bool,
 }
 
+/// Filter for the agent skill catalog.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+#[serde(rename_all = "kebab-case")]
+pub enum AgentSkillFilter {
+    #[default]
+    Enabled,
+    Disabled,
+    All,
+}
+
+/// Options for listing agent skills.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
+#[serde(deny_unknown_fields)]
+pub struct AgentSkillsListArgs {
+    /// Enabled skills by default; disabled includes unadded built-in skills.
+    #[serde(default)]
+    pub filter: AgentSkillFilter,
+}
+
 /// A skill ID to read.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
 pub struct AgentSkillReadArgs {

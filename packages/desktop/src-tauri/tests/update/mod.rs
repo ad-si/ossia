@@ -1,6 +1,4 @@
-use super::{
-    feed, github, install, notes, target::PackageManagers, verify, version, UpdateService,
-};
+use super::{feed, github, install, notes, verify, version, UpdateService};
 use ossia_types::{ReleaseNote, UpdateChannel, UpdateChannelPreference, UpdateSource, UpdateState};
 use std::{
     io::{Read, Write},
@@ -176,48 +174,27 @@ fn auto_channel_follows_release_build_shape() {
 #[test]
 fn targets_match_published_asset_names() {
     assert_eq!(
-        super::target::target_for("macos", "aarch64", PackageManagers::default(),)
+        super::target::target_for("macos", "aarch64",)
             .unwrap()
             .asset_name(),
         "ossia-darwin-arm64.zip"
     );
-    let intel = super::target::target_for("macos", "x86_64", PackageManagers::default()).unwrap();
+    let intel = super::target::target_for("macos", "x86_64").unwrap();
     assert_eq!(intel.asset_name(), "ossia-darwin-amd64.zip");
     assert_eq!(intel.feed_slug(), "darwin-amd64");
     assert_eq!(
-        super::target::target_for("windows", "x86_64", PackageManagers::default(),)
+        super::target::target_for("windows", "x86_64",)
             .unwrap()
             .asset_name(),
         "ossia-windows-amd64.exe"
     );
-    assert_eq!(
-        super::target::target_for(
-            "linux",
-            "x86_64",
-            PackageManagers {
-                dpkg: false,
-                rpm: true,
-            },
-        )
-        .unwrap()
-        .asset_name(),
-        "ossia-linux-amd64.rpm"
-    );
-    assert!(super::target::target_for(
-        "linux",
-        "aarch64",
-        PackageManagers {
-            dpkg: true,
-            rpm: true,
-        },
-    )
-    .is_none());
+    assert!(super::target::target_for("linux", "x86_64").is_none());
 }
 
 #[test]
 fn checksums_accept_digest_or_sums() {
     let asset = feed::Asset {
-        name: "ossia-linux-amd64.deb".into(),
+        name: "ossia-windows-amd64.exe".into(),
         url: "https://api.github.com/assets/1".into(),
         size: 10,
         digest: Some(format!("sha256:{}", "a".repeat(64))),
@@ -227,7 +204,7 @@ fn checksums_accept_digest_or_sums() {
         digest: None,
         ..asset
     };
-    let sums = format!("{}  ossia-linux-amd64.deb\n", "b".repeat(64));
+    let sums = format!("{}  ossia-windows-amd64.exe\n", "b".repeat(64));
     assert_eq!(
         verify::expected(&asset, Some(&sums)).unwrap(),
         "b".repeat(64)
@@ -519,7 +496,7 @@ fn ossia_feed_uses_the_target_manifest_and_resolves_relative_assets() {
         github_repository: Arc::from("micooz/ossia"),
         ossia_base: Arc::from(mock.base.as_str()),
     };
-    let target = super::target::target_for("macos", "aarch64", PackageManagers::default()).unwrap();
+    let target = super::target::target_for("macos", "aarch64").unwrap();
     let releases = feed::releases(
         &endpoints,
         UpdateSource::Ossia,
@@ -549,7 +526,7 @@ fn ossia_feed_rejects_unknown_schema_and_wrong_target() {
     let mock = Mock::start(Arc::new(move |_, _| {
         MockResponse::json(bad_schema.to_string())
     }));
-    let target = super::target::target_for("macos", "aarch64", PackageManagers::default()).unwrap();
+    let target = super::target::target_for("macos", "aarch64").unwrap();
     let error =
         super::ossia::releases(&mock.base, target, None, UpdateChannel::Stable).unwrap_err();
     assert!(error.to_string().contains("unsupported schema version"));

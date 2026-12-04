@@ -89,11 +89,12 @@ pub fn tools() -> Vec<Tool> {
             "ossia_status",
             "Inspect backend, engine, library, documentation, active jobs and the desktop updater's last check. update is null when unknown; checkedAt is Unix seconds and stale marks an outdated result. Returns AgentStatus.",
         ),
+        read_tool::<EmptyArgs>("ossia_model_services", "List enabled model services, their capabilities, location and configuration status. See the import guide for choosing a recognition service."),
         read_tool::<ListArgs>(
             "ossia_list",
             "List compact documents with limit/offset. Returns DocumentPage; does not load render or check history.",
         ),
-        read_tool::<EmptyArgs>("ossia_skills_list", "List built-in and managed skills without their full content."),
+        read_tool::<AgentSkillsListArgs>("ossia_skills_list", "List skills without full content. Defaults to enabled; filter may be enabled, disabled (including unadded built-ins), or all."),
         read_tool::<AgentSkillReadArgs>("ossia_skills_read", "Read a skill's SKILL.md and contentHash, including unadded built-in skills."),
         write_tool::<AgentSkillChange>("ossia_skills_change", "Add, create, update, enable, disable or delete an Ossia-managed skill. Update and delete require the contentHash from skills_read; deletion removes the whole managed directory and any attached files. Mutate only on user request.", true),
         tool::<UpdateMetadataArgs>(
@@ -107,7 +108,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         read_tool::<ConvertArgs>(
             "ossia_convert",
-            "Inspect or migrate a local score file without importing it. Returns an ImportReport; set includeSource to read the candidate. See the import guide for formats and migration.",
+            "Inspect or migrate a local score file without importing it. Returns a job; set includeSource to read the candidate. See the import guide.",
         ),
         write_tool::<ImportArgs>(
             "ossia_import",
@@ -283,6 +284,7 @@ mod tests {
             vec![
                 "ossia_guide",
                 "ossia_status",
+                "ossia_model_services",
                 "ossia_list",
                 "ossia_skills_list",
                 "ossia_skills_read",

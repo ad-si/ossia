@@ -50,7 +50,7 @@
 }
 
 .scores-state p {
-  max-width: 52ch;
+  max-width: 400px;
   margin: 0;
   font-size: 12px;
 }

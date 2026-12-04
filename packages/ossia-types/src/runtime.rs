@@ -188,6 +188,10 @@ pub struct RuntimeEvent {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ImportArgs {
+    /// Selected enabled model service for recognition inputs.
+    #[serde(default)]
+    #[ts(optional)]
+    pub model_service: Option<String>,
     pub title: Option<String>,
     pub format: Option<InputFormat>,
     pub path: String,
@@ -202,6 +206,10 @@ pub struct ImportArgs {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ConvertArgs {
+    /// Selected enabled model service for recognition inputs.
+    #[serde(default)]
+    #[ts(optional)]
+    pub model_service: Option<String>,
     /// Absolute input file path; maximum size 128 MiB.
     pub path: String,
     /// Inferred from the file extension when omitted.
@@ -215,6 +223,8 @@ pub struct ConvertArgs {
     /// Migrate LilyPond with bundled convert-ly on a temporary copy; use includeSource to read it.
     #[serde(default)]
     pub migrate_lilypond: bool,
+    /// Wait up to 30 seconds for the conversion job.
+    pub wait_ms: Option<u64>,
 }
 
 fn default_verify_render() -> bool {

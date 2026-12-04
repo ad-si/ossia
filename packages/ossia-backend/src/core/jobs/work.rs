@@ -6,6 +6,7 @@ pub(crate) enum Work {
     Evidence,
     VersionRender(DocumentId, VersionId),
     Import(ImportWork),
+    Convert(ConvertWork),
     Restore(RestoreArgs),
     Output(
         OutputArgs,
@@ -29,12 +30,22 @@ pub(crate) enum OutputDestination {
 }
 
 pub(crate) struct ImportWork {
+    pub(super) model_service: Option<String>,
+    pub(super) model_service_config: Option<ContentHash>,
     pub(super) title: String,
     pub(super) format: InputFormat,
     pub(super) author: String,
     pub(super) confirmation: Option<ContentHash>,
     pub(super) expect: Option<MusicExpectation>,
     pub(super) reference: Option<ReferenceMusic>,
+    pub(super) bytes: Vec<u8>,
+}
+
+pub(crate) struct ConvertWork {
+    pub(super) args: ConvertArgs,
+    pub(super) format: InputFormat,
+    pub(super) model_service: Option<String>,
+    pub(super) model_service_config: Option<ContentHash>,
     pub(super) bytes: Vec<u8>,
 }
 

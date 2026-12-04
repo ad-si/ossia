@@ -1,4 +1,4 @@
-use super::config::OmrConfig;
+use super::config::OssiaOmrConfig;
 use crate::{invalid, storage, Result};
 use ossia_engine::RunContext;
 use ossia_types::{AppError, Diagnostic, ErrorCode, JobId, JobState, OmrJob, OmrSourceFormat};
@@ -32,13 +32,13 @@ fn phase<T>(name: &'static str, work: impl FnOnce() -> Result<T>) -> Result<T> {
     result
 }
 
-pub(crate) struct OmrClient {
+pub(crate) struct OssiaOmrClient {
     http: Client,
-    config: OmrConfig,
+    config: OssiaOmrConfig,
 }
 
-impl OmrClient {
-    pub fn new(config: OmrConfig) -> Result<Self> {
+impl OssiaOmrClient {
+    pub fn new(config: OssiaOmrConfig) -> Result<Self> {
         let http = Client::builder()
             .connect_timeout(Duration::from_secs(15))
             .timeout(Duration::from_secs(30 * 60))
@@ -294,7 +294,7 @@ mod tests {
         });
         let url = format!("http://{address}");
         let (bytes, diagnostics) = tokio::task::spawn_blocking(move || {
-            let client = OmrClient::new(OmrConfig {
+            let client = OssiaOmrClient::new(OssiaOmrConfig {
                 url,
                 token: "test-token".into(),
             })

@@ -13,7 +13,7 @@ ossia-engine = { path = "../ossia-engine" }
 serde.workspace = true
 serde_json.workspace = true
 regex.workspace = true
-rusqlite = { version = "0.42.0", default-features = false, features = ["bundled"] }
+rusqlite = { version = "0.43.0", default-features = false, features = ["bundled"] }
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 fs2 = "0.4"

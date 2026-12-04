@@ -94,21 +94,31 @@ pub struct UiPreferences {
     #[serde(default)]
     pub github_token: Option<String>,
     #[serde(default)]
-    pub omr_service: OmrService,
+    #[serde(alias = "omrService")]
+    pub ossia_omr_provider: OssiaOmrProvider,
+    /// User intent to enable local Audiveris; this does not indicate service availability.
+    #[serde(default)]
+    pub audiveris_enabled: bool,
+    #[serde(default)]
+    pub audiveris_languages: Vec<AudiverisLanguage>,
     /// None denotes preferences saved before the explicit OMR switch existed.
     #[serde(default)]
-    pub omr_enabled: Option<bool>,
+    #[serde(alias = "omrEnabled")]
+    pub ossia_omr_enabled: Option<bool>,
     /// Custom OMR server address; unused by the built-in Ossia OMR service.
     #[serde(default)]
-    pub omr_url: Option<String>,
+    #[serde(alias = "omrUrl")]
+    pub ossia_omr_url: Option<String>,
     /// Persisted only; management UI receives a masked snapshot.
     #[ts(skip)]
     #[serde(default)]
-    pub omr_token: Option<String>,
+    #[serde(alias = "omrToken")]
+    pub ossia_omr_token: Option<String>,
     /// Persisted only; management UI receives a masked snapshot.
     #[ts(skip)]
     #[serde(default)]
-    pub omr_custom_token: Option<String>,
+    #[serde(alias = "omrCustomToken")]
+    pub ossia_omr_custom_token: Option<String>,
 }
 
 fn default_storage_auto_cleanup() -> bool {
@@ -133,20 +143,23 @@ impl Default for UiPreferences {
             update_source: UpdateSource::Ossia,
             update_channel: UpdateChannelPreference::Auto,
             github_token: None,
-            omr_service: OmrService::Custom,
-            omr_enabled: Some(false),
-            omr_url: None,
-            omr_token: None,
-            omr_custom_token: None,
+            ossia_omr_provider: OssiaOmrProvider::Custom,
+            audiveris_enabled: false,
+            audiveris_languages: Vec::new(),
+            ossia_omr_enabled: Some(false),
+            ossia_omr_url: None,
+            ossia_omr_token: None,
+            ossia_omr_custom_token: None,
         }
     }
 }
 
 impl UiPreferences {
     /// Resolve OMR state for both current and legacy preferences.
-    pub fn omr_enabled(&self) -> bool {
-        self.omr_enabled
-            .unwrap_or(self.omr_service == OmrService::Custom || self.omr_token.is_some())
+    pub fn ossia_omr_enabled(&self) -> bool {
+        self.ossia_omr_enabled.unwrap_or(
+            self.ossia_omr_provider == OssiaOmrProvider::Custom || self.ossia_omr_token.is_some(),
+        )
     }
 }
 
@@ -166,12 +179,14 @@ pub struct ManagementPreferences {
     pub update_channel_preference: UpdateChannelPreference,
     pub update_source: UpdateSource,
     pub github_token_masked: Option<String>,
-    pub omr_service: OmrService,
-    pub omr_enabled: bool,
-    pub omr_ossia_url: String,
-    pub omr_url: Option<String>,
-    pub omr_token_masked: Option<String>,
-    pub omr_custom_token_masked: Option<String>,
+    pub ossia_omr_provider: OssiaOmrProvider,
+    /// User intent to enable local Audiveris, independently of installation or readiness.
+    pub audiveris_enabled: bool,
+    pub ossia_omr_enabled: bool,
+    pub ossia_omr_official_url: String,
+    pub ossia_omr_url: Option<String>,
+    pub ossia_omr_token_masked: Option<String>,
+    pub ossia_omr_custom_token_masked: Option<String>,
     pub launch_at_login: bool,
     pub launch_at_login_editable: bool,
     pub app_version: String,

@@ -45,5 +45,8 @@ sha2 = { workspace = true, optional = true }
 uuid = { workspace = true, optional = true }
 tempfile.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+dunce = "1"
+
 [dev-dependencies]
 tempfile.workspace = true

@@ -6,6 +6,8 @@ fn embedded_documents_are_selected_without_arbitrary_file_access() {
     let index = crate::guide::document(home.path(), None).unwrap();
     assert!(index.text.contains("# Ossia guide"));
     for name in [
+        "mcp-cli",
+        "skills",
         "editing",
         "import",
         "evidence",
@@ -37,6 +39,11 @@ fn guide_is_materialized_in_the_data_directory() {
     assert_eq!(std::fs::read(&path).unwrap(), GUIDE.as_bytes());
 
     let docs = [
+        (
+            "mcp-cli.md",
+            include_str!("../../resources/guide/mcp-cli.md"),
+        ),
+        ("skills.md", include_str!("../../resources/guide/skills.md")),
         (
             "editing.md",
             include_str!("../../resources/guide/editing.md"),
@@ -87,6 +94,8 @@ fn all_guide_text() -> String {
     crate::guide::outcome(home.path()).unwrap();
     let mut text = GUIDE.to_owned();
     for name in [
+        "mcp-cli.md",
+        "skills.md",
         "editing.md",
         "import.md",
         "evidence.md",
@@ -140,22 +149,15 @@ fn guide_lists_import_inputs_and_limits() {
 }
 
 #[test]
-fn guide_documents_remote_omr_configuration() {
+fn guide_documents_model_service_selection() {
     for required in [
-        "Settings → General → Score recognition",
-        "MCP and",
-        "CLI do not expose a settings command",
-        "**Ossia OMR**",
-        "**Access key** (访问密钥)",
-        "`OSSIA_OMR_TOKEN`",
-        "`Remote OMR token is not configured`",
-        "`Custom remote OMR URL is not configured`",
-        "Remote OMR is optional",
-        "do not silently fall back to visual transcription",
-        "`omr-not-configured`",
-        "`omr-configuration-invalid`",
-        "transcribe the\nmusic into a self-contained LilyPond file",
-        "edit `preferences.json` directly",
+        "ossia_model_services",
+        "model-services",
+        "modelService",
+        "enabled it is selected automatically",
+        "remote service uploads",
+        "omr-not-configured",
+        "Do not probe the endpoint with a guessed key",
     ] {
         assert!(all_guide_text().contains(required), "{required}");
     }

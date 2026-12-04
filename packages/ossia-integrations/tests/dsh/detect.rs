@@ -40,6 +40,7 @@ fn detection_runs_a_cmd_launcher_from_a_path_with_spaces() {
         dsh_home: root.path().join("dsh"),
         workbuddy_home: root.path().join("home"),
         workbuddy_apps: Vec::new(),
+        claude_bin: None,
         codex_bin: None,
         dsh_bin: Some(script.clone()),
         launch_env: BTreeMap::new(),

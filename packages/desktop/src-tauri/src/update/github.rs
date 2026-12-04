@@ -15,8 +15,6 @@ const FEED_LIMIT: u64 = 8 * 1024 * 1024;
 pub enum PackageKind {
     MacApp,
     WindowsSetup,
-    Deb,
-    Rpm,
 }
 
 impl PackageKind {
@@ -24,8 +22,6 @@ impl PackageKind {
         match self {
             Self::MacApp => ".zip",
             Self::WindowsSetup => ".exe",
-            Self::Deb => ".deb",
-            Self::Rpm => ".rpm",
         }
     }
 }

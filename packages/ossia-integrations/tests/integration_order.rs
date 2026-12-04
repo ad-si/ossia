@@ -19,6 +19,7 @@ fn connection_order_survives_sync_reopen_and_reinstallation() {
         dsh_home: root.path().join("dsh"),
         workbuddy_home: root.path().join("home"),
         workbuddy_apps: Vec::new(),
+        claude_bin: None,
         codex_bin: Some(host.clone()),
         dsh_bin: Some(host),
         launch_env: BTreeMap::new(),

@@ -33,6 +33,7 @@ fn old_store_initializes_order_once_from_last_known_timestamps() {
         dsh_home: root.path().join("dsh"),
         workbuddy_home: root.path().join("home"),
         workbuddy_apps: Vec::new(),
+        claude_bin: None,
         codex_bin: Some(root.path().join("missing")),
         dsh_bin: Some(root.path().join("missing")),
         launch_env: BTreeMap::new(),

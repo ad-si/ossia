@@ -21,11 +21,66 @@ interface Fixture {
 }
 const input = process.env.OSSIA_AUDITION_FIXTURES;
 const loadedFixtures: Fixture[] = input ? JSON.parse(readFileSync(input, 'utf8')) : [];
+interface AuditionCase {
+  id: string;
+  reason: string;
+  ranges: [number, number][];
+}
+const focusedCases: AuditionCase[] =
+  process.env.OSSIA_AUDITION_SUITE !== 'full'
+    ? JSON.parse(
+        readFileSync(
+          new URL('../../../../tests/fixtures/playback/audition-ranges.json', import.meta.url),
+          'utf8',
+        ),
+      )
+    : [];
+if (input && process.env.OSSIA_AUDITION_SUITE !== 'full' && !focusedCases.length)
+  throw new Error('Audition verification requires at least one selected range');
+const rangesById = new Map(focusedCases.map(({ id, ranges }) => [id, ranges]));
+if (rangesById.size !== focusedCases.length) throw new Error('Duplicate audition fixture range');
+const inRange = (fixture: Fixture, time: number | null) =>
+  focusedCases.length === 0 ||
+  (time !== null &&
+    rangesById.get(fixture.id)!.some(([start, end]) => time >= start && time <= end));
+const selected = loadedFixtures;
+if (input && focusedCases.length) {
+  for (const fixture of loadedFixtures) {
+    const { id } = fixture;
+    const ranges = rangesById.get(id);
+    if (!ranges) throw new Error(`Missing audition ranges: ${id}`);
+    if (!ranges.length) throw new Error(`Missing audition ranges: ${id}`);
+    const pageElementIds = new Set(
+      fixture.geometry.pages.flatMap(({ elements }) =>
+        elements.flatMap(({ region }) =>
+          ['NoteHead', 'TabNoteHead', 'Rest', 'MultiMeasureRest'].includes(
+            region.elementKind ?? '',
+          ) && region.target.kind === 'element'
+            ? [region.target.elementId]
+            : [],
+        ),
+      ),
+    );
+    for (const [start, end] of ranges) {
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start > end)
+        throw new Error(`Invalid audition range: ${id} ${start}-${end}`);
+      const hasGroup = fixture.playback.groups.some(
+        ({ startSeconds, elementIds }) =>
+          startSeconds !== null &&
+          startSeconds >= start &&
+          startSeconds <= end &&
+          elementIds.some((id) => pageElementIds.has(id)),
+      );
+      const hasFrame = fixture.trace.some(({ time }) => time >= start && time <= end);
+      if (!hasGroup || !hasFrame) throw new Error(`Empty audition range: ${id} ${start}-${end}`);
+    }
+  }
+}
 // Spread the long complete scores across Playwright's contiguous test shards.
-const midpoint = Math.ceil(loadedFixtures.length / 2);
-const fixtures = loadedFixtures.flatMap((_, index) =>
+const midpoint = Math.ceil(selected.length / 2);
+const fixtures = selected.flatMap((_, index) =>
   index < midpoint
-    ? [loadedFixtures[index], loadedFixtures[index + midpoint]].filter(
+    ? [selected[index], selected[index + midpoint]].filter(
         (fixture): fixture is Fixture => fixture !== undefined,
       )
     : [],
@@ -141,6 +196,19 @@ for (const fixture of fixtures) {
   }
 
   for (const scorePage of fixture.geometry.pages) {
+    const selectedIds = new Set(
+      fixture.playback.groups
+        .filter((group) => inRange(fixture, group.startSeconds))
+        .flatMap((group) => group.elementIds),
+    );
+    if (
+      focusedCases.length &&
+      !scorePage.elements.some(
+        ({ region }) =>
+          region.target.kind === 'element' && selectedIds.has(region.target.elementId),
+      )
+    )
+      continue;
     test(`${fixture.id}: page ${scorePage.page} noteheads, arrows and Alt audition`, async ({
       context,
       page,
@@ -173,14 +241,19 @@ for (const fixture of fixtures) {
               element.region.elementKind ?? '',
             ) &&
             element.region.target.kind === 'element' &&
+            selectedIds.has(element.region.target.elementId) &&
             timeline.groups.some(
               (group) =>
                 element.region.target.kind === 'element' &&
                 group.elementIds.includes(element.region.target.elementId),
             ),
         );
-        const heads = scorePage.elements.filter((element) =>
-          ['NoteHead', 'TabNoteHead'].includes(element.region.elementKind ?? ''),
+        const heads = scorePage.elements.filter(
+          (element) =>
+            ['NoteHead', 'TabNoteHead'].includes(element.region.elementKind ?? '') &&
+            (!focusedCases.length ||
+              (element.region.target.kind === 'element' &&
+                selectedIds.has(element.region.target.elementId))),
         );
         expect(playable.length).toBeGreaterThan(0);
         const groupFor = (element: GeometryElement) =>
@@ -335,7 +408,10 @@ for (const fixture of fixtures) {
     });
   }
 
-  test(`${fixture.id}: playhead visits every onset on every page`, async ({ context, page }) => {
+  test(`${fixture.id}: playhead visits ${focusedCases.length ? 'selected' : 'every'} onset`, async ({
+    context,
+    page,
+  }) => {
     test.setTimeout(180_000);
     await openFixture(context, page, fixture);
     await page.evaluate(
@@ -362,7 +438,7 @@ for (const fixture of fixtures) {
     await page.getByRole('button', { name: '播放', exact: true }).click();
     await expect(page.getByRole('button', { name: '暂停', exact: true })).toBeVisible();
     let currentPage = 0;
-    for (const frame of fixture.trace) {
+    for (const frame of fixture.trace.filter(({ time }) => inRange(fixture, time))) {
       if (currentPage !== frame.page) {
         await showPage(page, frame.page);
         currentPage = frame.page;

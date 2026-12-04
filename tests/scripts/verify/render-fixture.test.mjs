@@ -25,24 +25,33 @@ afterEach(() => vi.unstubAllEnvs());
 
 const name = process.platform === 'win32' ? 'playback-fixture.exe' : 'playback-fixture';
 
-test('builds the fixture binary once and renders each requested source with the bundled engine', () => {
-  const render = fixtureRenderer();
-  assert.deepEqual(render({ source: 'first.ly' }), { pages: [], source: 'c4' });
-  assert.deepEqual(render({ source: 'second.ly' }), { pages: [], source: 'c4' });
-  assert.deepEqual(execFileSync.mock.calls[0], [
-    'cargo',
-    ['build', '--quiet', '-p', 'ossia-engine', '--bin', 'playback-fixture'],
-    { cwd: root, stdio: 'inherit' },
-  ]);
-  assert.equal(execFileSync.mock.calls.length, 3);
-  assert.deepEqual(readFileSync.mock.calls, [
-    [path.join(fixtures, 'first.ly'), 'utf8'],
-    [path.join(fixtures, 'second.ly'), 'utf8'],
-  ]);
-  assert.deepEqual(execFileSync.mock.calls[1].slice(0, 2), [
-    path.join(root, 'target', 'debug', name),
-    [path.join(root, 'bundled-engine'), path.join(fixtures, 'first.ly')],
-  ]);
+test.each([
+  ['linux', 'playback-fixture'],
+  ['win32', 'playback-fixture.exe'],
+])('builds and renders fixtures on %s', (platform, executable) => {
+  const descriptor = Object.getOwnPropertyDescriptor(process, 'platform');
+  Object.defineProperty(process, 'platform', { value: platform });
+  try {
+    const render = fixtureRenderer();
+    assert.deepEqual(render({ source: 'first.ly' }), { pages: [], source: 'c4' });
+    assert.deepEqual(render({ source: 'second.ly' }), { pages: [], source: 'c4' });
+    assert.deepEqual(execFileSync.mock.calls[0], [
+      'cargo',
+      ['build', '--quiet', '-p', 'ossia-engine', '--bin', 'playback-fixture'],
+      { cwd: root, stdio: 'inherit' },
+    ]);
+    assert.equal(execFileSync.mock.calls.length, 3);
+    assert.deepEqual(readFileSync.mock.calls, [
+      [path.join(fixtures, 'first.ly'), 'utf8'],
+      [path.join(fixtures, 'second.ly'), 'utf8'],
+    ]);
+    assert.deepEqual(execFileSync.mock.calls[1].slice(0, 2), [
+      path.join(root, 'target', 'debug', executable),
+      [path.join(root, 'bundled-engine'), path.join(fixtures, 'first.ly')],
+    ]);
+  } finally {
+    Object.defineProperty(process, 'platform', descriptor);
+  }
 });
 
 test('honors engine and target overrides and passes selection mode for absolute library files', () => {

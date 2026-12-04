@@ -3,7 +3,7 @@
   <p><strong>AI-native music notation software, built for a great experience.</strong></p>
   <p>
     <a href="https://github.com/micooz/ossia/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/micooz/ossia/check.yml?branch=main&amp;label=CI&amp;style=flat-square" alt="CI"></a>
-    <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-1.91%2B-b7410e?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust 1.91 or later"></a>
+    <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-1.92%2B-b7410e?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust 1.92 or later"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-111111?style=flat-square" alt="License: GPL-3.0-or-later"></a>
   </p>
   <p>
@@ -25,7 +25,7 @@ Ossia is AI-native music notation software that gives AI agents the tools and gu
 Ossia connects to popular AI agents (see [Connect an agent](#2-connect-an-agent) for the full list). It also lets you:
 
 - Create scores for piano, guitar, ukulele, violin, ensembles, and more, including numbered notation.
-- Import MusicXML, MIDI, PDF, and images of scores, with help from an Ossia OMR service where appropriate.
+- Import MusicXML, MIDI, PDF, and images of scores, with optional local or online OMR for recognition.
 - Export scores or audio as PDF, PNG, SVG, MusicXML, MIDI, and WAV.
 - Annotate individual score elements and draw freely.
 - Browse scores on touchscreens.
@@ -166,11 +166,11 @@ Under **Settings → About**, you can enable automatic update downloads and choo
 
 ### Can Ossia import scores from PDFs or images?
 
-Yes. You can configure an optical music recognition (OMR) service under **Settings → General → Score recognition service (OMR)** to help convert PDFs or images into scores.
+Yes. For optical music recognition (OMR), under **Model services → Score recognition**, you can enable local Audiveris or configure Ossia OMR or a self-hosted online service to help convert PDFs or images into scores. Local Audiveris requires a download; optional language data supports English and Simplified Chinese lyrics and score text. Online services upload the original file.
 
-OMR is optional. Without it, your agent may still be able to recognize a score when using a capable model.
+OMR is optional. Without a configured service, your agent may still be able to recognize a score when using a capable model. Check the result against the original.
 
-> To run your own service, see the [Ossia OMR self-hosting guide](packages/ossia-omr/deploy/README.md).
+> To run your own service, see the [Ossia API self-hosting guide](packages/ossia-api/deploy/README.md).
 
 ### Can Ossia transcribe audio?
 
@@ -203,9 +203,12 @@ pnpm dev:desktop
 
 Ossia is made possible by open-source software and its community. Thanks to these projects and their contributors:
 
+### Software
+
 | Project                                                      | Use                                      | License                                                                                                                                                 |
 | ------------------------------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [LilyPond](https://lilypond.org/)                            | Music engraving and format conversion    | The main program is [GPL-3.0-or-later](https://github.com/lilypond/lilypond/blob/master/LICENSE); documentation, fonts, and some files have other terms |
+| [Audiveris](https://github.com/Audiveris/audiveris)          | Optical music recognition                | [AGPL-3.0-or-later](https://github.com/Audiveris/audiveris/blob/master/LICENSE)                                                                         |
 | [Rust](https://www.rust-lang.org/)                           | Core application and backend development | Primarily [MIT and Apache-2.0](https://github.com/rust-lang/rust#license); some components use other licenses                                           |
 | [Tauri](https://tauri.app/)                                  | Desktop application framework            | [MIT or Apache-2.0](https://github.com/tauri-apps/tauri/blob/dev/ARCHITECTURE.md#license)                                                               |
 | [React](https://react.dev/)                                  | User interface                           | [MIT](https://github.com/facebook/react/blob/main/LICENSE)                                                                                              |
@@ -216,7 +219,18 @@ Ossia is made possible by open-source software and its community. Thanks to thes
 
 - These are major projects, not a complete list.
 - The installer includes `THIRD-PARTY-NOTICES.md` and `licenses/` with further dependency and license information.
-- Audio sample sources and licenses are listed in the [sample manifest](packages/ui/public/audio/manifest.json).
+
+### Data and audio samples
+
+| Resource                                                                                                                                                      | Use                                                                 | License                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [Tesseract tessdata](https://github.com/tesseract-ocr/tessdata)                                                                                               | Optional English and Simplified Chinese language data for Audiveris | [Apache-2.0](https://github.com/tesseract-ocr/tessdata/blob/main/LICENSE) |
+| [Salamander Grand Piano V2](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html) by Alexander Holm                                                   | Piano samples                                                       | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)                 |
+| [Meta Nylon Guitar](https://github.com/facebookincubator/Meta-open-sound)                                                                                     | Guitar samples                                                      | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)             |
+| [FreePats Ukulele](https://freepats.zenvoid.org/GuitarFamily/ukulele.html)                                                                                    | Ukulele samples                                                     | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)             |
+| [FluidR3 GM Violin (MIDI.js Soundfonts)](https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js) | Violin samples                                                      | [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/)           |
+
+See the [sample manifest](packages/ui/public/audio/manifest.json) for attribution and processing details.
 
 ## License
 

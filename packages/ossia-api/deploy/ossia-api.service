@@ -1,0 +1,30 @@
+[Unit]
+Description=Ossia model API service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ossia-api
+Group=ossia-api
+EnvironmentFile=/etc/ossia-api.env
+ExecStart=/usr/local/bin/ossia-api serve
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+MemoryHigh=1100M
+MemoryMax=1300M
+MemorySwapMax=2G
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/ossia-api
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

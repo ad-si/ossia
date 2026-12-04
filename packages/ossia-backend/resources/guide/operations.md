@@ -1,49 +1,5 @@
 # Operations
 
-For workflow-specific instructions, use [the task index](../guide.md).
-
-## CLI transport
-
-Use MCP when available. If its tools are unavailable or the MCP server cannot
-connect, use the CLI command bound to this instance in the installed Skill.
-Ossia publishes `<data-root>/ossia` on macOS and `<data-root>\ossia.exe` on
-Windows at startup. Keep `--home` and any resource options from that command so
-both transports address the same library.
-
-CLI subcommands use kebab-case names derived from the MCP tool without the
-`ossia_` prefix: `ossia_update_metadata` becomes `update-metadata`,
-`ossia_write_source` becomes `write-source`, and `ossia_read_source` becomes
-`read-source`. Operations with parameters accept a single JSON object argument
-with the same fields as MCP. For example, `ossia_list` becomes
-`list '{"limit":20}'`, `ossia_job` becomes
-`job '{"action":"get","jobId":"…"}'`, and `ossia_output` becomes `output`.
-CLI `doctor` provides offline diagnostics. Run `guide` to get the manual's path,
-byte size and line count; `--help` lists commands and options. CLI results are
-JSON. Score operations start the resident backend on demand.
-For an operation's JSON schema, run `ossia schema <command>` (CLI or `ossia_`
-tool name); this does not start the backend.
-
-An operation error does not mean MCP is unavailable. If a write loses its
-response, inspect current state before retrying through another transport.
-
-## Managing skills
-
-Only change skills when the user requests it. `ossia_skills_list` lists built-in
-and managed skills without their instructions. `ossia_skills_read` accepts
-`{"id":"…"}` and returns the full SKILL.md and `contentHash`; unadded built-ins
-can also be read. Use `ossia_skills_change` to add an embedded skill with
-`{"action":"add","id":"…"}`, create a custom skill with `action:"create"`,
-`title`, `description` and `body`, or set its state with
-`{"action":"set-enabled","id":"…","enabled":false}`. Create generates a
-stable ID; use the returned ID for future operations.
-
-To edit, first read the skill, then send `action:"update"`, `id`,
-`expectedContentHash`, and any of `title`, `description`, or `body`. To delete,
-send `action:"delete"`, `id`, and `expectedContentHash`. If the content changed,
-read it again before deciding what to do. Deletion removes the entire
-Ossia-managed directory, including any additional files. These tools only edit
-SKILL.md; they do not manage auxiliary files or external skill directories.
-
 ## Background jobs and paged responses
 
 CLI/MCP `status` and `context` always return compact Agent responses. `status`
@@ -58,8 +14,13 @@ summary by default; `detail:"full"` is available for diagnostics. Use `section`
 (`performance`, `source`, `differences`), zero-based `offset` and optional `limit`
 (1..512, default 64) to read bounded evidence from a completed import/check;
 `job.result` is then null and evidence is in `analysis`. Follow `nextOffset` until
-null. Pass `waitMs` (0..30000) to wait for a running job. For a version or a job
+null. For a version or a job
 without stored analysis, use `ossia_evidence` instead.
+
+Pass `waitMs` to wait for a job to reach a terminal state; it defaults to 0.
+`waitMs` is limited to 30 seconds. Poll `ossia_job` with `action:"get"` and the
+job ID, or use `action:"cancel"` to cancel it. Failures appear in `job.error`;
+submit interrupted work again. The CLI `job` command accepts the same arguments.
 
 For live export progress, poll `ossia_job` with `action:"get"` and the output
 job ID. While the job runs, `progress` may contain `phase`, `completed` and
@@ -67,8 +28,7 @@ job ID. While the job runs, `progress` may contain `phase`, `completed` and
 as a percentage out of 100. Counts may be null when a phase cannot be measured,
 and `progress` is null when unavailable, queued, cancelling or finished. Counts
 apply only to the current phase; use `job.state` to determine whether the whole
-job has finished. `waitMs` waits for a terminal state or timeout, not for each
-progress update.
+job has finished. Progress updates do not end the wait.
 
 The default check result summarizes `render` with `pageCount`, `pdfAvailable`,
 `midiAvailable`, `sourceHash`, `diagnostics` and `formatErrors`. Output job
@@ -88,8 +48,5 @@ seconds; `stale` means the result is older than the channel's check interval
 uses the desktop's configured source and channel. The backend does not check
 for updates; the desktop application performs the checks.
 
-When `update.state` is `found` or `ready` and `stale` is false, briefly mention
-the new version after completing the user's task and suggest updating from
-Ossia's About page. Do not proactively mention other states. If asked about
-updates, report the actual state and check time, including when it is stale or
-unknown.
+If asked about updates, report the actual state and check time, including when
+it is stale or unknown.

@@ -178,10 +178,6 @@ fn native_musicxml_exports_editable_notation() {
 >> }"#,
         ),
         (
-            "piano",
-            include_str!("../../../tests/fixtures/playback/piano-prelude.ly"),
-        ),
-        (
             "cross-staff",
             r#"\version "2.26.0"
 \score { \new PianoStaff <<
@@ -196,23 +192,23 @@ fn native_musicxml_exports_editable_notation() {
         ),
         (
             "same-staff-voices",
-            include_str!("../../../tests/fixtures/playback/bach-sheep-voices.ly"),
+            include_str!("../../../tests/fixtures/musicxml/bach-sheep-voices.ly"),
         ),
         (
             "polyphonic-pickup",
-            include_str!("../../../tests/fixtures/playback/violin-pickup.ly"),
+            include_str!("../../../tests/fixtures/musicxml/violin-pickup.ly"),
         ),
         (
             "piano-harmony",
-            include_str!("../../../tests/fixtures/playback/majo-chord-names.ly"),
+            include_str!("../../../tests/fixtures/musicxml/majo-chord-names.ly"),
         ),
         (
             "repeat",
-            include_str!("../../../tests/fixtures/inputs/repeat.ly"),
+            include_str!("../../../tests/fixtures/musicxml/repeat.ly"),
         ),
         (
             "doraemon-three-endings",
-            include_str!("../../../tests/fixtures/playback/doraemon-original.ly"),
+            include_str!("../../../tests/fixtures/musicxml/doraemon-original.ly"),
         ),
         (
             "shared-endings",
@@ -240,7 +236,7 @@ fn native_musicxml_exports_editable_notation() {
         ),
         (
             "sor-original",
-            include_str!("../../../tests/fixtures/playback/sor-original.ly"),
+            include_str!("../../../tests/fixtures/musicxml/sor-original.ly"),
         ),
         (
             "selective-chord-tie",
@@ -249,7 +245,7 @@ fn native_musicxml_exports_editable_notation() {
         ),
         (
             "absolute",
-            include_str!("../../../tests/fixtures/inputs/absolute.ly"),
+            include_str!("../../../tests/fixtures/musicxml/absolute.ly"),
         ),
         (
             "guitar-tab",
@@ -293,7 +289,7 @@ harmony = \chordmode { f1/a b1:m }
         ),
         (
             "goldberg-aria",
-            include_str!("../../../tests/fixtures/playback/bach-goldberg-aria.ly"),
+            include_str!("../../../tests/fixtures/musicxml/bach-goldberg-aria.ly"),
         ),
         (
             "grace-pickup-cross-staff",
@@ -317,7 +313,7 @@ harmony = \chordmode { f1/a b1:m }
         ),
         (
             "compressed-rest",
-            include_str!("../../../tests/fixtures/inputs/compressed-rest.ly"),
+            include_str!("../../../tests/fixtures/musicxml/compressed-rest.ly"),
         ),
         (
             "split-score",
@@ -728,7 +724,7 @@ harmony = \chordmode { f1/a b1:m }
                     Some("2")
                 );
             }
-            "piano" | "piano-harmony" => {
+            "piano-harmony" => {
                 assert_eq!(value(named(measures[0], "attributes")[0], "staves"), "2");
                 assert!(!named(measures[0], "backup").is_empty(), "{name}");
                 assert!(named(measures[0], "note")
@@ -793,7 +789,7 @@ harmony = \chordmode { f1/a b1:m }
 
     let imported = engine
         .convert(
-            include_bytes!("../../../tests/fixtures/inputs/xml-clean.musicxml"),
+            include_bytes!("../../../tests/fixtures/musicxml/xml-clean.musicxml"),
             InputFormat::MusicXml,
             None,
             &run,

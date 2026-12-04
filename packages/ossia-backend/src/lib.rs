@@ -1,5 +1,6 @@
 mod agent;
 mod agent_response;
+pub mod audiveris;
 mod browser;
 pub mod cli;
 mod core;
@@ -8,6 +9,7 @@ mod guide;
 pub mod http;
 pub mod ipc;
 pub mod mcp;
+pub mod ocr_data;
 pub mod preferences;
 mod runtime_spawn;
 pub mod server;

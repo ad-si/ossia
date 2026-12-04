@@ -28,7 +28,8 @@ pnpm verify:selection doraemon-original bach-sheep-four-hands sor-original-locat
 
 ## MusicXML export
 
-Run `pnpm verify:musicxml` with the installed LilyPond engine. The suite checks
+Run `pnpm verify:musicxml` with the installed LilyPond engine. CI runs this
+suite on Linux. It checks
 complete scores and focused excerpts covering grace notes, cross-staff voices,
 guitar tablature, chord diagrams, mid-measure repeats, and alternative endings.
 
@@ -93,7 +94,8 @@ timed groups and playhead movement across every page. Any finding fails the
 suite, including cases with an empty `checks` array. Manual checkpoints add
 independent pitch, timing and source-position expectations; they must not be
 copied from current output.
-CI installs the locked LilyPond engine on macOS and runs `pnpm verify`.
+CI installs the locked Linux LilyPond engine for the score fixtures. Local and
+CI audition browser tests run the same selected regression ranges.
 
 To add a case, add a self-contained `.ly` source and an entry in `cases.json`.
 Confirm the case fails for the reported problem before applying its fix; retain
@@ -125,17 +127,23 @@ onset. Every sounding onset also compares the combined audition's pitches and
 counts with the MIDI attacks, including independent unison performers.
 
 The command also runs Chrome against the generated SVG, geometry and playback
-data. It clicks every notehead on every page, walks each voice forwards and
+data. It clicks the noteheads in selected ranges, walks each voice forwards and
 backwards through notes and rests, checks selection highlighting, and compares
 Alt/Option-click against simultaneous MIDI attacks. It records calls to the
 real audio player while allowing playback to run, including duplicate-attack detection across notation
 and TAB. This checks scheduled pitches, not the sound heard through speakers.
 A separate browser test advances a controlled audio clock through every group
-onset and checks the displayed playhead against the audited trace across every
-page and system. Sound output is stubbed for this positioning test. Independent
+onset in those ranges and checks the displayed playhead against the audited trace.
+Sound output is stubbed for this positioning test. Independent
 fixture checkpoints and the structural audit validate the trace itself.
 Browser cases run in parallel after all data audits pass.
 Install Chrome with `pnpm --filter @ossia/ui exec playwright install chrome`.
+
+Local and CI runs use `tests/fixtures/playback/audition-ranges.json`. The ranges
+cover historical failures and distinct score features, including ties,
+tablature, long rests, cross-staff voices, page transitions and ornaments.
+Set `OSSIA_AUDITION_SUITE=full` to exercise every page and onset in the browser
+for the retained fixtures.
 
 To audit the current library without changing scores:
 
@@ -219,3 +227,33 @@ the intended score. Simultaneous voices need not all move the playhead. The
 audit does not exercise the browser, audio output, seeking, repeats or the
 visible animation in real time. Verify confirmed failures with independent
 score or MIDI evidence and add a focused regression test before fixing them.
+
+## Native integration tests
+
+CI runs the MusicXML export and playback ornament Rust tests with the locked
+engine. The `@ci-native` browser tests exercise the real backend, Jianpu
+playback, score editing, drawing, history and exports.
+
+The native browser tests use the installed engine for the current platform and
+the built backend by default. `OSSIA_TEST_LILYPOND_ROOT` and
+`OSSIA_TEST_EXECUTABLE` select other builds; `OSSIA_TEST_SELECTION_SOURCE` can
+replace the included score for the audition test.
+
+Other ignored Rust tests cover native engine selection and conversion, library
+recovery and outputs, backend CLI/MCP lifecycle, and installed Agent hosts.
+Their prerequisites are stated on each test; run selected targets with
+`cargo test -p <crate> --test <target> -- --ignored` after setting the required
+paths. External-score and host tests also require the corresponding input or
+installed application. Ignored subprocess fixtures are invoked by their
+parent tests and are not standalone checks.
+
+macOS app-bundle and OS-specific path and command tests live in `macos.rs`,
+`*_windows.rs` and `*_unix.rs` alongside their owning modules. Windows registry integration
+tests live in `tests/scripts/platform/windows/`;
+the registry cleanup logic is tested independently of the OS. Browser
+modifier-key tests live in `packages/ui/tests/score/annotation-platform.browser.spec.ts`
+and run on each supported CI platform.
+
+CI runs portable script tests and Unix-specific tests on Linux, and
+Windows-specific tests on Windows. Put native script tests under
+`tests/scripts/platform/unix/` or `tests/scripts/platform/windows/`.

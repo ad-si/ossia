@@ -64,7 +64,7 @@ function overlappingRhythms(layout, lineOffset) {
   return issues;
 }
 
-function interactionBounds(geometry, playback) {
+export function interactionBounds(geometry, playback) {
   const issues = [];
   const overlaps = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0.01;
   for (const page of geometry.pages) {
@@ -79,16 +79,21 @@ function interactionBounds(geometry, playback) {
       if (headers.some((header) => overlapsY(header) && overlapsX(header))) {
         issues.push({ kind: 'measure-overlaps-header', ...location });
       }
-      if (
-        page.regions.some(
-          (other) =>
-            other.systemIndex === systemIndex &&
-            other.locator.staffIndex < locator.staffIndex &&
-            overlapsY(other.bounds) &&
-            overlapsX(other.bounds),
-        )
-      ) {
-        issues.push({ kind: 'overlapping-staff-selection', ...location });
+      const overlappingStaff = page.regions.find(
+        (other) =>
+          other.systemIndex === systemIndex &&
+          other.locator.staffIndex < locator.staffIndex &&
+          Math.min(bounds.y1, other.bounds.y1) - Math.max(bounds.y0, other.bounds.y0) > 0.1 &&
+          overlapsX(other.bounds),
+      );
+      if (overlappingStaff) {
+        issues.push({
+          kind: 'overlapping-staff-selection',
+          ...location,
+          bounds,
+          otherLocator: overlappingStaff.locator,
+          otherBounds: overlappingStaff.bounds,
+        });
       }
     }
     const spans = new Map();

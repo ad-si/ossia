@@ -8,7 +8,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Routes score conversion between the local engine and optional remote OMR.
+/// Routes score conversion between the local engine and recognition services.
 ///
 /// Rendering, rasterization and audio generation always delegate to the local engine.
 pub(crate) struct RuntimeEngine {
@@ -35,9 +35,11 @@ impl RuntimeEngine {
         input: &[u8],
         confirmation: Option<&ContentHash>,
         diagnostics: Vec<Diagnostic>,
+        context: &RunContext,
     ) -> Result<ImportReport> {
         report.input_hash = ContentHash::of(input);
         report.engine_build_id = self.build_id.clone();
+        report.model_service.clone_from(&context.model_service);
         if report.status == ImportStatus::Refused && confirmation.is_some() {
             return Err(AppError::new(
                 ErrorCode::ImportRefused,
@@ -49,6 +51,7 @@ impl RuntimeEngine {
                 &serde_json::to_vec(&(
                     &report.input_hash,
                     &self.build_id,
+                    &context.model_service,
                     &report.source_hash,
                     &report.losses,
                 ))
@@ -99,7 +102,7 @@ impl EngineBackend for RuntimeEngine {
 
     fn migrate_lilypond(&self, input: &[u8], context: &RunContext) -> Result<ImportReport> {
         let report = self.engine.migrate_lilypond(input, context)?;
-        self.report(report, input, None, Vec::new())
+        self.report(report, input, None, Vec::new(), context)
     }
     fn render_wav(&self, playback: &ScorePlayback, context: &RunContext) -> Result<Vec<u8>> {
         let root = self.audio_root.as_deref().ok_or_else(|| {
@@ -161,7 +164,12 @@ impl EngineBackend for RuntimeEngine {
                     ignore_page_layout: true,
                 },
             )?;
-            match omr::retain_musicxml(&self.home, input, &musicxml) {
+            match omr::retain_musicxml(
+                &self.home,
+                input,
+                &musicxml,
+                context.model_service.as_deref().unwrap_or("unknown"),
+            ) {
                 Ok(path) => report.omr_source = Some(path_text(&path)),
                 Err(error) => diagnostics.push(Diagnostic {
                     severity: Severity::Warning,
@@ -170,10 +178,10 @@ impl EngineBackend for RuntimeEngine {
                     position: None,
                 }),
             }
-            self.report(report, input, confirmation, diagnostics)
+            self.report(report, input, confirmation, diagnostics, context)
         } else {
             let report = self.engine.convert(input, format, None, context)?;
-            self.report(report, input, confirmation, Vec::new())
+            self.report(report, input, confirmation, Vec::new(), context)
         }
     }
 

@@ -5,10 +5,55 @@ use serde_json::json;
 use std::fs;
 
 #[tokio::test]
+async fn skill_catalog_filters_enabled_disabled_and_unadded() {
+    let f = Fixture::new(false).await;
+    let list = |args| ipc::dispatch(&f.runtime, "skills_list", args).unwrap();
+    let contains = |items: &serde_json::Value, id: &str| {
+        items
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| item["id"] == id)
+    };
+    assert!(!contains(&list(json!({})), "create-score"));
+    assert!(contains(
+        &list(json!({"filter":"disabled"})),
+        "create-score"
+    ));
+    ipc::dispatch(
+        &f.runtime,
+        "skills_change",
+        json!({"action":"add", "id":"create-score"}),
+    )
+    .unwrap();
+    let custom = ipc::dispatch(
+        &f.runtime,
+        "skills_change",
+        json!({"action":"create", "title":"Test", "description":"Test skill", "body":"Test"}),
+    )
+    .unwrap();
+    let id = custom["skill"]["id"].as_str().unwrap();
+    assert!(contains(&list(json!({})), "create-score"));
+    assert_eq!(list(json!({})), list(json!({"filter":"enabled"})));
+    ipc::dispatch(
+        &f.runtime,
+        "skills_change",
+        json!({"action":"set-enabled", "id":id, "enabled":false}),
+    )
+    .unwrap();
+    assert!(!contains(&list(json!({})), id));
+    assert!(contains(&list(json!({"filter":"disabled"})), id));
+    let all = list(json!({"filter":"all"}));
+    assert!(contains(&all, "create-score") && contains(&all, id));
+    assert!(ipc::dispatch(&f.runtime, "skills_list", json!({"filter":"invalid"})).is_err());
+    f.finish().await;
+}
+
+#[tokio::test]
 async fn skill_operations_share_state_across_ipc_and_desktop() {
     let f = Fixture::new(false).await;
     let home = f.runtime.library.home();
-    let catalog = ipc::dispatch(&f.runtime, "skills_list", json!({})).unwrap();
+    let catalog = ipc::dispatch(&f.runtime, "skills_list", json!({"filter":"all"})).unwrap();
     assert!(catalog
         .as_array()
         .unwrap()
@@ -147,18 +192,42 @@ async fn doctor_reports_a_normalized_data_root() {
     assert!(!report.home.contains(r"\\?\"));
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn convert_returns_a_retrievable_job_without_publishing() {
+    let f = Fixture::new(true).await;
+    let path = f.root.path().join("candidate.ly");
+    fs::write(&path, SOURCE).unwrap();
+    let submitted = ipc::dispatch(
+        &f.runtime,
+        "convert",
+        json!({"path": path.to_string_lossy(), "includeSource": true, "waitMs": 0}),
+    )
+    .unwrap();
+    let job: Job = serde_json::from_value(submitted).unwrap();
+    let completed = f.runtime.wait_for_job(job.job_id, Some(30_000)).unwrap();
+    assert_eq!(completed.state, JobState::Done);
+    let report: ImportReport = serde_json::from_value(completed.result.unwrap()).unwrap();
+    assert_eq!(
+        report.source.as_deref(),
+        Some(std::str::from_utf8(SOURCE).unwrap())
+    );
+    assert_eq!(f.runtime.library.document_count().unwrap(), 1);
+    f.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn convert_inspects_a_candidate_without_publishing_a_document() {
-    let f = Fixture::new(false).await;
+    let f = Fixture::new(true).await;
     let path = f.root.path().join("candidate.ly");
     fs::write(&path, SOURCE).unwrap();
     let report: ImportReport = serde_json::from_value(
         ipc::dispatch(
             &f.runtime,
             "convert",
-            json!({"path": path.to_string_lossy(), "includeSource": true}),
+            json!({"path": path.to_string_lossy(), "includeSource": true, "waitMs": 5000}),
         )
-        .unwrap(),
+        .unwrap()["result"]
+            .clone(),
     )
     .unwrap();
     assert_eq!(report.status, ImportStatus::Clean);
@@ -399,6 +468,7 @@ async fn list_defaults_to_twenty_items() {
             .runtime
             .import(
                 ImportArgs {
+                    model_service: None,
                     title: Some(format!("extra-{index}")),
                     format: Some(InputFormat::Ly),
                     path: format!("extra-{index}.ly"),
@@ -446,6 +516,7 @@ async fn import_infers_path_metadata_and_can_wait_for_completion() {
         .runtime
         .import(
             ImportArgs {
+                model_service: None,
                 title: None,
                 format: None,
                 path: input.to_string_lossy().into_owned(),
@@ -479,14 +550,16 @@ async fn convert_and_import_share_the_playback_confirmation() {
         ipc::dispatch(
             &f.runtime,
             "convert",
-            json!({"path": path.to_string_lossy()}),
+            json!({"path": path.to_string_lossy(), "waitMs": 5000}),
         )
-        .unwrap(),
+        .unwrap()["result"]
+            .clone(),
     )
     .unwrap();
     assert_eq!(report.status, ImportStatus::NeedsConfirmation);
     assert!(report.playback_error.is_some());
     let args = ImportArgs {
+        model_service: None,
         title: None,
         format: None,
         path: path.to_string_lossy().into_owned(),
@@ -571,6 +644,7 @@ async fn layout_reports_page_structure_from_a_completed_job() {
         .runtime
         .import(
             ImportArgs {
+                model_service: None,
                 title: Some("layout".into()),
                 format: Some(InputFormat::Ly),
                 path: String::new(),
@@ -593,5 +667,52 @@ async fn layout_reports_page_structure_from_a_completed_job() {
         layout.pages[0].capability,
         LocationCapability::Measure
     ));
+    f.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn model_service_is_required_and_playback_confirmation_is_bound_to_it() {
+    let f = Fixture::new(true).await;
+    f.engine
+        .midi
+        .store(false, std::sync::atomic::Ordering::Release);
+    let preferences = UiPreferences {
+        audiveris_enabled: true,
+        ossia_omr_enabled: Some(true),
+        ossia_omr_provider: OssiaOmrProvider::Ossia,
+        ossia_omr_token: Some("test-token".into()),
+        ..UiPreferences::default()
+    };
+    preferences::save(f.root.path(), &preferences).unwrap();
+    let path = f.root.path().join("score.pdf");
+    fs::write(&path, SOURCE).unwrap();
+    let input = path.to_string_lossy();
+    let error = ipc::dispatch(&f.runtime, "convert", json!({"path":input})).unwrap_err();
+    assert_eq!(error.detail.unwrap()["reason"], "model-service-required");
+    let report: ImportReport = serde_json::from_value(
+        ipc::dispatch(
+            &f.runtime,
+            "convert",
+            json!({"path":input,"modelService":"audiveris", "waitMs":5000}),
+        )
+        .unwrap()["result"]
+            .clone(),
+    )
+    .unwrap();
+    assert_eq!(report.status, ImportStatus::NeedsConfirmation);
+    let args = ImportArgs {
+        model_service: Some("ossia".into()),
+        title: None,
+        format: None,
+        path: input.into_owned(),
+        confirmation: report.confirmation,
+        author: None,
+        expect: None,
+        reference: None,
+        wait_ms: Some(5_000),
+    };
+    let job = f.runtime.import(args, SOURCE.to_vec()).unwrap();
+    assert_eq!(job.state, JobState::Error);
+    assert_eq!(job.error.unwrap().code, ErrorCode::Conflict);
     f.finish().await;
 }

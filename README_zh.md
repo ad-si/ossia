@@ -3,7 +3,7 @@
   <p><strong>体验极佳的 AI 原生乐谱制作软件</strong></p>
   <p>
     <a href="https://github.com/micooz/ossia/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/micooz/ossia/check.yml?branch=main&amp;label=CI&amp;style=flat-square" alt="CI"></a>
-    <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-1.91%2B-b7410e?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust 1.91 或更新版本"></a>
+    <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-1.92%2B-b7410e?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust 1.92 或更新版本"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-111111?style=flat-square" alt="许可证：GPL-3.0-or-later"></a>
   </p>
   <p>
@@ -25,7 +25,7 @@ Ossia 是一款体验极佳的 AI 原生乐谱制作软件，它为 AI Agent 提
 Ossia 可以一键接入常见 AI Agent（完整列表见[接入 Agent](#2-接入-agent)），除此之外，它还提供如下功能：
 
 - 支持制作钢琴、吉他、尤克里里、小提琴及多重奏乐谱，也支持制作和改编简谱。
-- 支持导入 MusicXML/MIDI/PDF 以及图片乐谱（借助 Ossia OMR 服务）。
+- 支持导入 MusicXML、MIDI、PDF 和图片乐谱，可选用本地或在线 OMR 辅助识别。
 - 支持导出 PDF、PNG、SVG、MusicXML、MIDI 和 WAV 格式的乐谱或音频文件。
 - 支持细粒度乐谱元素标注和自由绘画。
 - 支持在触控屏幕上浏览乐谱。
@@ -166,11 +166,11 @@ Ossia 将乐谱库、导入原件和版本历史保存在本地，可以从管�
 
 ### Q: Ossia 支持导入 PDF、图片乐谱吗？
 
-支持。你也可以在「设置 → 常规 → 乐谱识别服务（OMR）」中配置光学乐谱识别（OMR）服务，OMR 可以加速将 PDF 或图片转换成乐谱。
+支持。你可以在「模型服务 → 乐谱识别」中启用光学乐谱识别（OMR）服务，包括本地 Audiveris、Ossia OMR 和自部署在线服务，辅助将 PDF 或图片转换成乐谱。本地 Audiveris 需要下载安装，还可以按需下载语言数据，识别英文和简体中文歌词及谱面文字。在线服务会上传原文件。
 
-OMR 是可选的，即便没有它，你的 Agent（配合强大的模型）仍可能识别出乐谱。
+OMR 是可选的；没有配置服务时，配合能力较强的模型，Agent 仍可能识别出乐谱。识别结果需要对照原谱检查。
 
-> 如果你想自己部署服务，请参阅 [Ossia OMR 自部署指南](packages/ossia-omr/deploy/README.md)。
+> 如果你想自己部署服务，请参阅 [Ossia API 自部署指南](packages/ossia-api/deploy/README_zh.md)。
 
 ### Q: Ossia 支持音频扒谱吗？
 
@@ -203,9 +203,12 @@ pnpm dev:desktop
 
 Ossia 的诞生离不开开源软件和社区，感谢以下开源项目及其贡献者：
 
+### 软件
+
 | 项目                                                         | 用途               | 许可证                                                                                                                  |
 | ------------------------------------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | [LilyPond](https://lilypond.org/)                            | 乐谱排版与格式转换 | 主程序为 [GPL-3.0-or-later](https://github.com/lilypond/lilypond/blob/master/LICENSE)；文档、字体及部分文件采用其他条款 |
+| [Audiveris](https://github.com/Audiveris/audiveris)          | 光学乐谱识别       | [AGPL-3.0-or-later](https://github.com/Audiveris/audiveris/blob/master/LICENSE)                                         |
 | [Rust](https://www.rust-lang.org/)                           | 核心程序与后端开发 | 主要为 [MIT 和 Apache-2.0](https://github.com/rust-lang/rust#license)；部分组件采用其他许可证                           |
 | [Tauri](https://tauri.app/)                                  | 桌面应用框架       | [MIT 或 Apache-2.0](https://github.com/tauri-apps/tauri/blob/dev/ARCHITECTURE.md#license)                               |
 | [React](https://react.dev/)                                  | 用户界面           | [MIT](https://github.com/facebook/react/blob/main/LICENSE)                                                              |
@@ -216,7 +219,18 @@ Ossia 的诞生离不开开源软件和社区，感谢以下开源项目及其�
 
 - 这里列出的是主要项目，并非完整清单。
 - 发行安装包中的 `THIRD-PARTY-NOTICES.md` 和 `licenses/` 包含更多依赖及许可信息。
-- 音频样本的来源和授权见[样本清单](packages/ui/public/audio/manifest.json)。
+
+### 数据与音频采样
+
+| 资源                                                                                                                                                          | 用途                                   | 许可证                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------- |
+| [Tesseract tessdata](https://github.com/tesseract-ocr/tessdata)                                                                                               | Audiveris 可选的英文和简体中文语言数据 | [Apache-2.0](https://github.com/tesseract-ocr/tessdata/blob/main/LICENSE) |
+| [Salamander Grand Piano V2](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html)，作者 Alexander Holm                                                | 钢琴采样                               | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)                 |
+| [Meta Nylon Guitar](https://github.com/facebookincubator/Meta-open-sound)                                                                                     | 吉他采样                               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)             |
+| [FreePats Ukulele](https://freepats.zenvoid.org/GuitarFamily/ukulele.html)                                                                                    | 尤克里里采样                           | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)             |
+| [FluidR3 GM Violin (MIDI.js Soundfonts)](https://github.com/gleitz/midi-js-soundfonts/blob/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-ogg.js) | 小提琴采样                             | [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/)           |
+
+音频采样的署名与处理详情见[样本清单](packages/ui/public/audio/manifest.json)。
 
 ## 许可证
 

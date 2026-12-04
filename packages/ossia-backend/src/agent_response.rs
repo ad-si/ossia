@@ -77,6 +77,7 @@ fn compact_job(job: &mut Value) -> Result<()> {
             }
         }
         "output" => compact_output(result)?,
+        "convert" => remove(result, &["engineBuildId"])?,
         _ => {}
     }
     Ok(())
@@ -105,9 +106,8 @@ pub(crate) fn compact(method: &str, args: &Value, mut result: Value) -> Result<V
                 remove(render, &["renderKey"])?;
             }
         }
-        "convert" => remove(&mut result, &["engineBuildId"])?,
         "docs" => remove(&mut result, &["root"])?,
-        "check" | "import" | "output" => compact_job(&mut result)?,
+        "check" | "convert" | "import" | "output" => compact_job(&mut result)?,
         "job" if args.get("detail").and_then(Value::as_str) != Some("full") => {
             let job = result
                 .get_mut("job")

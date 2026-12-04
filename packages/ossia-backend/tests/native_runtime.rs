@@ -178,6 +178,8 @@ async fn real_mcp_cli_http_native_loop_and_runtime_lifecycle() {
         "library.md",
         "output.md",
         "operations.md",
+        "mcp-cli.md",
+        "skills.md",
     ] {
         let child = format!("guide/{name}");
         assert!(GUIDE.contains(&format!("]({child})")));
